@@ -46,6 +46,12 @@ name = "BeurlingDensity"
 [[lean_lib]]
 name = "FiniteRiemannSurfaces"
 
+# Hörmander's theorem in pseudoconvex domains: PaperLib of google-deepmind/formal-papers.
+[[lean_lib]]
+name = "PaperLib"
+[lean_lib.leanOptions]
+maxSynthPendingDepth = 3
+
 # Self-contained statements file and its solution, checked by the comparator (see comparator/).
 [[lean_lib]]
 name = "TesiOrtegaCerdaChallenge"

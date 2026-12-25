@@ -16,13 +16,13 @@ public import TauCeti.Geometry.Manifold.PartitionOfUnity.CechSplitting
 # Theorem 1.2: the first Cousin problem
 
 The argument of the thesis: split the cocycle with a partition of unity and correct the splitting
-with a solution of `∂̄u = ω`. In the plane and in the bidisc the problem is solvable
-unconditionally.
+with a solution of `∂̄u = ω`. In the plane and in the bidisc the solvability of `∂̄` is elementary;
+for the domains of holomorphy see `TesiOrtegaCerda.Chapter0.DomainOfHolomorphy`.
 
 ## Implementation notes
 
 * NOTEBOOK: the sign in the thesis, `g_i = ∑ ρ_k f_ki`, gives `g_i - g_j = -f_ij`.
-* NOTEBOOK: the thesis uses that `Ω` is a domain of holomorphy only to solve `∂̄u = ω`; this is the
+* The thesis uses that `Ω` is a domain of holomorphy only to solve `∂̄u = ω`; here this is the
   hypothesis `DbarSolvable Ω`.
 -/
 
@@ -144,9 +144,9 @@ private theorem exists_smooth_splitting [FiniteDimensional ℂ E] {ι : Type v} 
     exact (contMDiffAt_iff_contDiffAt.1 (hgz.extend_subtypeVal 0)).contDiffWithinAt
   · rw [hG i (hUs i hz.1), hG j (hUs i hz.1), hgξ i j ⟨z, hUs i hz.1⟩ hz, one_smul]
 
-/-- **Theorem 1.2**, the argument of the thesis: if `∂̄u = ω` is solvable in `Ω`, the first Cousin
+/-- The argument of the thesis for Theorem 1.2: if `∂̄u = ω` is solvable in `Ω`, the first Cousin
 problem is always solvable. -/
-theorem theorem1_2 [FiniteDimensional ℂ E] {Ω : Set E} (h : DbarSolvable Ω) :
+theorem theorem1_2_of_dbarSolvable [FiniteDimensional ℂ E] {Ω : Set E} (h : DbarSolvable Ω) :
     CousinOne.{u, v} Ω := by
   classical
   intro ι U f hU hUΩ hf hanti hco
@@ -219,78 +219,94 @@ theorem theorem1_2_plane {Ω : Set ℂ} : CousinOne.{0, v} Ω := by
   exact ⟨b, hb, fun i j z hz ↦ (h i j z hz).symm⟩
 
 /-- A real linear map `A` with `A (i a) = -i A a` is antilinear. -/
-private theorem apply_smul_of_antilinear (A : ℂ × ℂ → ℂ) (hadd : ∀ a b, A (a + b) = A a + A b)
+private theorem apply_smul_of_antilinear (A : E → ℂ) (hadd : ∀ a b, A (a + b) = A a + A b)
     (hsmul : ∀ (t : ℝ) a, A (t • a) = t * A a) (hI : ∀ a, A (I • a) = -I * A a) (c : ℂ)
-    (a : ℂ × ℂ) : A (c • a) = conj c * A a := by
+    (a : E) : A (c • a) = conj c * A a := by
   have : c • a = c.re • a + c.im • (I • a) := by
     rw [← Complex.coe_smul, ← Complex.coe_smul, smul_smul, ← add_smul, Complex.re_add_im]
   rw [this, hadd, hsmul, hsmul, hI, ← mul_assoc]
   conv_rhs => rw [← Complex.re_add_im c]
   simp only [map_add, map_mul, Complex.conj_ofReal, Complex.conj_I]; ring
 
-/-- The equation `∂̄u = ω` is solvable in the bidisc. -/
-theorem dbarSolvable_bidisc : DbarSolvable (ZB.bidisc : Set (ℂ × ℂ)) := by
+/-- If the system `∂u/∂z̄_j = f_j` is solvable in linear coordinates `e : ℂⁿ ≃ E`, the equation
+`∂̄u = η` is solvable. -/
+theorem dbarSolvable_of_coordinates {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (e : (ι → ℂ) ≃L[ℂ] E) {Ω : Set E} (hΩ : IsOpen Ω)
+    (h : ∀ f : ι → (ι → ℂ) → ℂ, (∀ j, ContDiffOn ℝ ∞ (f j) (e ⁻¹' Ω)) →
+      (∀ w ∈ e ⁻¹' Ω, ∀ i j, TauCeti.conjWirtingerDeriv (f j) w (Pi.single i 1) =
+        TauCeti.conjWirtingerDeriv (f i) w (Pi.single j 1)) →
+      ∃ u : (ι → ℂ) → ℂ, ContDiffOn ℝ ∞ u (e ⁻¹' Ω) ∧
+        ∀ w ∈ e ⁻¹' Ω, ∀ j, TauCeti.conjWirtingerDeriv u w (Pi.single j 1) = f j w) :
+    DbarSolvable Ω := by
   intro η hη hanti hcl
-  let e : (Fin 2 → ℂ) ≃L[ℂ] ℂ × ℂ := ContinuousLinearEquiv.finTwoArrow ℂ ℂ
-  let eR : (Fin 2 → ℂ) ≃L[ℝ] ℂ × ℂ := ContinuousLinearEquiv.finTwoArrow ℝ ℂ
-  have hpre : ∀ w, w ∈ (univ.pi fun _ : Fin 2 ↦ ball (0 : ℂ) 1) ↔
-      e w ∈ (ZB.bidisc : Set (ℂ × ℂ)) := by
-    intro w
-    simp only [mem_univ_pi, Fin.forall_fin_two]; rfl
-  have hmaps : MapsTo e (univ.pi fun _ : Fin 2 ↦ ball (0 : ℂ) 1) ZB.bidisc :=
-    fun w hw ↦ (hpre w).1 hw
-  have hηd : ∀ z ∈ (ZB.bidisc : Set (ℂ × ℂ)), DifferentiableAt ℝ η z := fun z hz ↦
-    (hη.contDiffAt (ZB.bidisc.isOpen.mem_nhds hz)).differentiableAt (by simp)
-  have hder : ∀ w ∈ (univ.pi fun _ : Fin 2 ↦ ball (0 : ℂ) 1), ∀ a v,
+  let eR : (ι → ℂ) ≃L[ℝ] E :=
+    { e.toLinearEquiv.restrictScalars ℝ with
+      continuous_toFun := e.continuous
+      continuous_invFun := e.symm.continuous }
+  have heR : ∀ w, eR w = e w := fun _ ↦ rfl
+  have heRs : ∀ z, eR.symm z = e.symm z := fun _ ↦ rfl
+  have hopen : IsOpen (e ⁻¹' Ω) := hΩ.preimage e.continuous
+  have hηd : ∀ z ∈ Ω, DifferentiableAt ℝ η z := fun z hz ↦
+    (hη.contDiffAt (hΩ.mem_nhds hz)).differentiableAt (by simp)
+  have hder : ∀ w ∈ e ⁻¹' Ω, ∀ a v,
       fderiv ℝ (fun w ↦ η (e w) a) w v = fderiv ℝ η (e w) (e v) a := by
     intro w hw a v
-    have h1 := (hηd _ (hmaps hw)).hasFDerivAt.comp w eR.hasFDerivAt
+    have h1 := (hηd _ hw).hasFDerivAt.comp w eR.hasFDerivAt
     have h2 := (h1.clm_apply (hasFDerivAt_const a w)).fderiv
     change fderiv ℝ (fun w ↦ (η ∘ e) w a) w v = _
     rw [h2]
-    simp [e, eR]
-  obtain ⟨u, hu, hud⟩ := TauCeti.exists_contDiffOn_conjWirtingerDeriv_apply_single_eq_of_polydisc
-    (c := fun _ : Fin 2 ↦ (0 : ℂ)) (r := fun _ ↦ 1)
-    (f := fun j w ↦ η (e w) (e (Pi.single j 1)))
-    (fun j ↦ (hη.comp eR.contDiff.contDiffOn hmaps).clm_apply contDiffOn_const)
+    simp [heR]
+  obtain ⟨u, hu, hud⟩ := h (fun j w ↦ η (e w) (e (Pi.single j 1)))
+    (fun j ↦ (hη.comp eR.contDiff.contDiffOn fun _ hw ↦ hw).clm_apply contDiffOn_const)
     (fun w hw i j ↦ by
       simp only [TauCeti.conjWirtingerDeriv_apply, hder w hw, map_smul]
-      have := hcl (e w) (hmaps hw) (e (Pi.single i 1)) (e (Pi.single j 1))
+      have := hcl (e w) hw (e (Pi.single i 1)) (e (Pi.single j 1))
       simp only [smul_eq_mul] at this ⊢
       rw [this])
   refine ⟨u ∘ e.symm, hu.comp eR.symm.contDiff.contDiffOn
-    fun z hz ↦ (hpre _).2 (by simpa using hz), fun z hz v ↦ ?_⟩
-  have hw := (hpre (e.symm z)).2 (by simpa using hz)
-  have hopen : IsOpen (univ.pi fun _ : Fin 2 ↦ ball (0 : ℂ) 1) :=
-    isOpen_set_pi finite_univ fun _ _ ↦ isOpen_ball
+    fun z hz ↦ by simpa [heRs] using hz, fun z hz v ↦ ?_⟩
+  have hw : e.symm z ∈ e ⁻¹' Ω := by simpa using hz
   have hdu : ∀ a, fderiv ℝ (u ∘ e.symm) z a = fderiv ℝ u (e.symm z) (e.symm a) := fun a ↦ by
     have h1 := ((hu.contDiffAt (hopen.mem_nhds hw)).differentiableAt (by simp)).hasFDerivAt.comp z
       eR.symm.hasFDerivAt
     exact congrArg (fun L ↦ L a) h1.fderiv
-  have hsum : v = v.1 • e (Pi.single 0 1) + v.2 • e (Pi.single 1 1) := by
-    ext <;> simp [e]
-  let B : ℂ × ℂ → ℂ := fun v ↦
+  let B : E → ℂ := fun v ↦
     (fderiv ℝ (u ∘ e.symm) z v + I * fderiv ℝ (u ∘ e.symm) z (I • v)) / 2
-  have hB := apply_smul_of_antilinear B (fun a b ↦ by simp only [B, smul_add, map_add]; ring)
+  have hBa : ∀ a b, B (a + b) = B a + B b := fun a b ↦ by simp only [B, smul_add, map_add]; ring
+  have hB := apply_smul_of_antilinear B hBa
     (fun t a ↦ by simp only [B, smul_comm I t a, map_smul, Complex.real_smul]; ring)
     (fun a ↦ by
       have : I • I • a = -a := by rw [smul_smul, I_mul_I, neg_one_smul]
       simp only [B, this, map_neg]
       linear_combination ((fderiv ℝ (u ∘ e.symm) z (I • a)) / 2) * I_sq)
-  have hE := apply_smul_of_antilinear (η z) (map_add _) 
-    (fun t a ↦ by rw [map_smul, Complex.real_smul])
-    (hanti z hz)
+  have hE := apply_smul_of_antilinear (η z) (map_add _)
+    (fun t a ↦ by rw [map_smul, Complex.real_smul]) (hanti z hz)
   have hj : ∀ j, B (e (Pi.single j 1)) = η z (e (Pi.single j 1)) := fun j ↦ by
     have := hud _ hw j
     rw [TauCeti.conjWirtingerDeriv_apply, e.apply_symm_apply] at this
     rw [← this]
     simp only [B, hdu, map_smul, e.symm_apply_apply, smul_eq_mul]; ring
-  have hBa : ∀ a b, B (a + b) = B a + B b := fun a b ↦ by simp only [B, smul_add, map_add]; ring
-  change B v = η z v
-  rw [hsum, hBa, map_add, hB, hB, hE, hE, hj, hj]
+  have hsum : v = ∑ j, e.symm v j • e (Pi.single j 1) := by
+    conv_lhs => rw [← e.apply_symm_apply v, pi_eq_sum_univ' (e.symm v), map_sum]
+    exact Finset.sum_congr rfl fun j _ ↦ map_smul e _ _
+  let B' : E →+ ℂ := AddMonoidHom.mk' B hBa
+  change B' v = η z v
+  rw [hsum, map_sum, map_sum]
+  exact Finset.sum_congr rfl fun j _ ↦ (hB _ _).trans (by rw [hj, hE])
+
+/-- The equation `∂̄u = ω` is solvable in the bidisc. -/
+theorem dbarSolvable_bidisc : DbarSolvable (ZB.bidisc : Set (ℂ × ℂ)) := by
+  refine dbarSolvable_of_coordinates (ContinuousLinearEquiv.finTwoArrow ℂ ℂ) ZB.bidisc.isOpen ?_
+  have hpre : (ContinuousLinearEquiv.finTwoArrow ℂ ℂ) ⁻¹' (ZB.bidisc : Set (ℂ × ℂ)) =
+      univ.pi fun _ : Fin 2 ↦ ball (0 : ℂ) 1 := by
+    ext w
+    simp only [mem_univ_pi, Fin.forall_fin_two]; rfl
+  rw [hpre]
+  exact fun f hf hcl ↦
+    TauCeti.exists_contDiffOn_conjWirtingerDeriv_apply_single_eq_of_polydisc hf hcl
 
 /-- **Theorem 1.2** in the bidisc. -/
 theorem theorem1_2_bidisc : CousinOne.{0, v} (ZB.bidisc : Set (ℂ × ℂ)) :=
-  theorem1_2 dbarSolvable_bidisc
+  theorem1_2_of_dbarSolvable dbarSolvable_bidisc
 
 end Tesi.Cousin

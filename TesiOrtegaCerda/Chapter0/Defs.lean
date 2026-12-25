@@ -12,7 +12,8 @@ public import ZeroSetsBidisk.Defs
 # Divisors and the Cousin problems
 
 The definitions of §1 of chapter 0, for an open set `Ω` of a complex normed space: the first and
-the second Cousin problem, Cousin data, and principal divisors.
+the second Cousin problem, Cousin data, and principal divisors; domains of holomorphy, pseudoconvex
+sets, analytic sets of pure dimension `n - 1`, and the condition `H²(Ω, ℤ) = 0`.
 -/
 
 open Set Complex MeasureTheory
@@ -84,6 +85,46 @@ def DbarSolvable (Ω : Set E) : Prop :=
       fderiv ℝ η z w v + I * fderiv ℝ η z (I • w) v) →
     ∃ u : E → ℂ, ContDiffOn ℝ ∞ u Ω ∧
       ∀ z ∈ Ω, ∀ v, (fderiv ℝ u z v + I * fderiv ℝ u z (I • v)) / 2 = η z v
+
+/-- `Ω` is a **domain of holomorphy** (Hörmander's definition): it is open, and there are no open
+sets `∅ ≠ U₁ ⊆ Ω ∩ U₂`, with `U₂` connected and not contained in `Ω`, such that every `f ∈ H(Ω)`
+agrees on `U₁` with a function holomorphic in `U₂`. -/
+def IsDomainOfHolomorphy (Ω : Set E) : Prop :=
+  IsOpen Ω ∧ ∀ U₁ U₂ : Set E, IsOpen U₁ → IsOpen U₂ → U₁.Nonempty → U₁ ⊆ Ω ∩ U₂ →
+    IsConnected U₂ → ¬ U₂ ⊆ Ω →
+    ∃ f : E → ℂ, DifferentiableOn ℂ f Ω ∧ ∀ g : E → ℂ, DifferentiableOn ℂ g U₂ → ¬ EqOn f g U₁
+
+/-- `Ω` is **pseudoconvex**: it is open and has a continuous plurisubharmonic exhaustion `ψ`. That
+`ψ` is plurisubharmonic means that `ψ z` is at most the mean of `ψ` on the circle `z + ζ v`,
+`|ζ| = 1`, if the closed disc `z + ζ v`, `|ζ| ≤ 1`, is contained in `Ω`. -/
+def IsPseudoconvex (Ω : Set E) : Prop :=
+  IsOpen Ω ∧ ∃ ψ : E → ℝ, ContinuousOn ψ Ω ∧
+    (∀ z ∈ Ω, ∀ v : E, (∀ ζ : ℂ, ‖ζ‖ ≤ 1 → z + ζ • v ∈ Ω) →
+      ψ z ≤ Real.circleAverage (fun ζ ↦ ψ (z + ζ • v)) 0 1) ∧
+    ∀ c : ℝ, IsCompact {z ∈ Ω | ψ z ≤ c}
+
+/-- The second Čech cohomology group of `Ω` with integer coefficients is zero, `Ȟ²(Ω, ℤ) = 0`: every
+2-cocycle of locally constant integer functions `c_ijk` on an open cover `(U_i)` is a coboundary
+on a refinement `(V_a)`, `V_a ⊆ U_τ(a)`. Index sets in the universe of `E` are enough, because every
+cover has a refinement indexed by the points of `Ω`. If `Ω` is not open the condition is empty. -/
+def CechH2Zero (Ω : Set E) : Prop :=
+  ∀ (ι : Type u) (U : ι → Set E) (c : ι → ι → ι → E → ℤ), (∀ i, IsOpen (U i)) → ⋃ i, U i = Ω →
+    (∀ i j k, ContinuousOn (c i j k) (U i ∩ U j ∩ U k)) →
+    (∀ i j k l, ∀ z ∈ U i ∩ U j ∩ U k ∩ U l,
+      c j k l z - c i k l z + c i j l z - c i j k z = 0) →
+    ∃ (κ : Type u) (V : κ → Set E) (τ : κ → ι) (b : κ → κ → E → ℤ),
+      (∀ a, IsOpen (V a)) ∧ ⋃ a, V a = Ω ∧ (∀ a, V a ⊆ U (τ a)) ∧
+      (∀ a a', ContinuousOn (b a a') (V a ∩ V a')) ∧
+      ∀ a a' a'', ∀ z ∈ V a ∩ V a' ∩ V a'',
+        c (τ a) (τ a') (τ a'') z = b a' a'' z - b a a'' z + b a a' z
+
+/-- `X` is an **analytic set of pure dimension `n - 1`** in `Ω ⊆ ℂⁿ` (or empty): every `p ∈ Ω` has
+an open neighbourhood `V ⊆ Ω` and `f ∈ H(V)`, not identically zero on any nonempty open subset of
+`V`, with `X ∩ V = {f = 0}`. -/
+def IsAnalyticHypersurface (Ω X : Set E) : Prop :=
+  X ⊆ Ω ∧ ∀ p ∈ Ω, ∃ (V : Set E) (f : E → ℂ), IsOpen V ∧ p ∈ V ∧ V ⊆ Ω ∧
+    DifferentiableOn ℂ f V ∧ (∀ W ⊆ V, IsOpen W → W.Nonempty → ∃ z ∈ W, f z ≠ 0) ∧
+    X ∩ V = {z ∈ V | f z = 0}
 
 /-- `Θ` is the **current of the divisor** of the Cousin datum `(U_i, f_i)` of the bidisc:
 `Θ = i∂∂̄ log|f_i|` in `U_i`, that is, `θ_jk = ∂_j ∂̄_k log|f_i|` as distributions in `U_i`. -/
