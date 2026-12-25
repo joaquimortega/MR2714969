@@ -21,6 +21,7 @@ namespace ComplexOrder end ComplexOrder
 namespace ContDiff end ContDiff
 namespace ENNReal end ENNReal
 namespace Filter end Filter
+namespace Gauss end Gauss
 namespace GraphCurrent end GraphCurrent
 namespace InnerProductSpace end InnerProductSpace
 namespace LineDeriv end LineDeriv
@@ -35,6 +36,7 @@ namespace Real end Real
 namespace RudinShapiro end RudinShapiro
 namespace SchwartzMap end SchwartzMap
 namespace Set end Set
+namespace Tesi.Chapter1 end Tesi.Chapter1
 namespace Tesi.Growth.Sym end Tesi.Growth.Sym
 namespace TopologicalSpace end TopologicalSpace
 namespace Topology end Topology
@@ -647,6 +649,33 @@ end
 end
 
 run_cmd do
+  let source := `TesiOrtegaCerda.Chapter1.BellerStrict
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+@[expose] public section
+
+open MeasureTheory Metric Set Filter Complex
+
+open scoped ENNReal NNReal Topology
+
+noncomputable section
+
+namespace Tesi.Chapter1
+
+open BrOC
+
+/-- §7: the class AB_p is strictly larger than B_p, for p > 1. -/
+theorem beller_strict {p : ℝ} (hp : 1 < p) : ∃ f : ℂ → ℂ, BrOC.MemW p f ∧ ¬ BrOC.MemB p f := by
+  sorry
+
+end Tesi.Chapter1
+
+end
+
+end
+
+run_cmd do
   let source := `BrunaOrtegaCerda.Harmonic.Tent
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
@@ -1220,6 +1249,34 @@ end
 end
 
 run_cmd do
+  let source := `TesiOrtegaCerda.Chapter1.Toeplitz.PseudoDisc
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+@[expose] public section
+
+open MeasureTheory Metric Set
+
+open scoped ENNReal
+
+namespace Tesi.Toeplitz
+
+open BrOC Tesi.Chapter1
+
+/-- **Theorem 4.1 of chapter 1**, item (1): for `1 ≤ p < ∞` and `0 < ε < 1`, the condition of the
+thesis, `ν(D_z(ε))/|D_z(ε)| ∈ L^p(𝔻)` with pseudo-hyperbolic discs, is equivalent to the one used in
+`theorem4_1`. -/
+theorem theorem4_1_pseudoDisc {p : ℝ} (hp : 1 ≤ p) {ε : ℝ} (hε : ε ∈ Ioo (0 : ℝ) 1)
+    {ν : Measure ℂ} (hν : ∀ K : Set ℂ, IsCompact K → K ⊆ disc → ν K < ∞) :
+    ∫⁻ z in disc, (ν (pseudoDisc z ε) / volume (pseudoDisc z ε)) ^ p < ∞ ↔
+      ∫⁻ z in disc, Disc.bergmanRatio ν (1 / 2) z ^ p < ∞ := by
+  sorry
+
+end Tesi.Toeplitz
+
+end
+
+run_cmd do
   let source := `TesiOrtegaCerda.Chapter1.Toeplitz.BergmanSpace
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
@@ -1399,6 +1456,13 @@ theorem theorem4_1_four_five {p : ℝ} (hp : 1 ≤ p) {ν : Measure ℂ}
 theorem theorem4_1_berezin {p : ℝ} (hp : 1 < p) {ν : Measure ℂ} :
     ∫⁻ z in BrOC.disc, BrOC.Disc.bergmanRatio ν (1 / 2) z ^ p < ∞ ↔
       ∫⁻ z in BrOC.disc, BrOC.berezin ν z ^ p < ∞ := by
+  sorry
+
+/-- **Theorem 4.1 of chapter 1**, (5) ⇒ (1), also for `p = 1`; (2) and (3) follow from
+`theorem4_1`. -/
+theorem theorem4_1_five_one {p : ℝ} (hp : 1 ≤ p) {ν : Measure ℂ}
+    (h : ∫⁻ z in BrOC.disc, BrOC.berezin ν z ^ p < ∞) :
+    ∫⁻ z in BrOC.disc, BrOC.Disc.bergmanRatio ν (1 / 2) z ^ p < ∞ := by
   sorry
 
 /-- **Theorem 4.1 of chapter 1**, (1) ⟺ (2) ⟺ (3), `1 ≤ p < ∞`. The thesis assumes
@@ -1630,6 +1694,268 @@ end
 end
 
 run_cmd do
+  let source := `TesiOrtegaCerda.Chapter2.Bounded.Defs
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public noncomputable section
+
+open MeasureTheory Metric Set ProbabilityTheory
+
+open scoped ENNReal ComplexConjugate Distributions
+
+namespace Tesi.Bounded
+
+/-- The support of `θ₁₂` does not meet the open set `U`. -/
+def VanishesOn (Θ : ZB.ClosedPositiveCurrent) (U : Set (ℂ × ℂ)) : Prop :=
+  ∀ φ : 𝓓(ZB.bidisc, ℂ), tsupport φ ⊆ U → Θ.coeff 0 1 φ = 0
+
+/-- The mass `∫ δ (θ₁₁ + θ₂₂)`, where `δ(z) = min (1 - |z₁|) (1 - |z₂|)` is the distance to the
+boundary of the bidisc, in terms of the slices of the current. It is comparable to the mass
+`∫ δ |Θ|` of the thesis, because `2 |θ₁₂| ≤ θ₁₁ + θ₂₂`. -/
+def blaschkeMass (κ₁ κ₂ : Kernel ℂ ℂ) : ℝ≥0∞ :=
+  (∫⁻ w in ZB.disc, ∫⁻ ζ, ENNReal.ofReal (min (1 - ‖ζ‖) (1 - ‖w‖)) ∂κ₁ w) +
+    ∫⁻ w in ZB.disc, ∫⁻ ζ, ENNReal.ofReal (min (1 - ‖w‖) (1 - ‖ζ‖)) ∂κ₂ w
+
+/-- The coefficient `θ_jk = ∂_j ∂̄_k u` of `i∂∂̄u`, for a smooth function `u`. -/
+def leviCoeff (u : ℂ × ℂ → ℝ) (j k : Fin 2) : ℂ × ℂ → ℂ := ZB.dz j (ZB.dzbar k fun z ↦ (u z : ℂ))
+
+/-- The integral of `u` over the torus `|z₁| = |z₂| = t`, with respect to `dθ₁ dθ₂`. -/
+def torusIntegral (u : ℂ × ℂ → ℝ) (t : ℝ) : ℝ :=
+  ∫ s₁ in (0)..(2 * Real.pi), ∫ s₂ in (0)..(2 * Real.pi), u (circleMap 0 t s₁, circleMap 0 t s₂)
+
+/-- The integral of `u` over `(D_t × T_t) ∪ (T_t × D_t)`, with respect to `dm × dθ`. -/
+def crossIntegral (u : ℂ × ℂ → ℝ) (t : ℝ) : ℝ :=
+  (∫ s in (0)..(2 * Real.pi), ∫ ζ in ball (0 : ℂ) t, u (ζ, circleMap 0 t s)) +
+    ∫ s in (0)..(2 * Real.pi), ∫ ζ in ball (0 : ℂ) t, u (circleMap 0 t s, ζ)
+
+/-- The logarithmic potentials of the slices of `θ₁₁` and `θ₂₂` in Lemma 2.5, for
+`θ_jk = ∂_j∂̄_k u`:
+`(2 / π) (∫ log |1 - ζ̄ z₁| θ₁₁(ζ, z₂) dm(ζ) + ∫ log |1 - ζ̄ z₂| θ₂₂(z₁, ζ) dm(ζ))`. -/
+def slicePotential (u : ℂ × ℂ → ℝ) (z : ℂ × ℂ) : ℝ :=
+  2 / Real.pi * ((∫ ζ in ZB.disc, Real.log ‖1 - conj ζ * z.1‖ * (leviCoeff u 0 0 (ζ, z.2)).re) +
+    ∫ ζ in ZB.disc, Real.log ‖1 - conj ζ * z.2‖ * (leviCoeff u 1 1 (z.1, ζ)).re)
+
+/-- The term of Lemma 2.5 over `Δ = {|ζ₁| = |ζ₂|}`. As the form integrated there is exact, it is the
+integral over the torus `∂Δ = T²`
+`(1 / 2π²) Re ∫ log (1 - ζ̄₁ z₁) log (1 - ζ₂ z̄₂) (a - ā)(ζ) dθ₁ dθ₂`, `a = ζ₁ ζ̄₂ θ₁₂`. -/
+def torusTerm (u : ℂ × ℂ → ℝ) (z : ℂ × ℂ) : ℝ :=
+  1 / (2 * Real.pi ^ 2) * (∫ s₁ in (0)..(2 * Real.pi), ∫ s₂ in (0)..(2 * Real.pi),
+    Complex.log (1 - conj (circleMap 0 1 s₁) * z.1) *
+      Complex.log (1 - circleMap 0 1 s₂ * conj z.2) *
+      (circleMap 0 1 s₁ * conj (circleMap 0 1 s₂) *
+          leviCoeff u 0 1 (circleMap 0 1 s₁, circleMap 0 1 s₂) -
+        conj (circleMap 0 1 s₁ * conj (circleMap 0 1 s₂) *
+          leviCoeff u 0 1 (circleMap 0 1 s₁, circleMap 0 1 s₂)))).re
+
+end Tesi.Bounded
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter2.Bounded.Lemma24Slices
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Filter ProbabilityTheory
+
+open scoped ENNReal ContDiff Distributions
+
+public noncomputable section
+
+namespace Tesi.Bounded
+
+variable {Θ : ZB.ClosedPositiveCurrent} {κ₁ κ₂ : Kernel ℂ ℂ}
+
+/-- **Lemma 2.4**, first part: near the tori of the curve `θ₁₂` vanishes and the masses of the
+slices are constant, `π / 2` times the numbers of zeros. -/
+theorem lemma2_4_slices {h : ℂ × ℂ → ℂ} (hh : DifferentiableOn ℂ h (ball 0 1)) {η₁ η₂ : ℝ → ℝ}
+    (hη : COC.IsRadiusCurve η₁ η₂) (hE : COC.AvoidsTori h η₁ η₂)
+    (hΘ : ZB.IsSolution Θ fun z ↦ Real.log ‖h z‖) (hκ : ZB.IsSlicing Θ κ₁ κ₂) :
+    ∃ M N : ℕ, ∀ t ∈ Ico (0 : ℝ) 1, ∃ U : Set (ℂ × ℂ), IsOpen U ∧ COC.torus (η₁ t) (η₂ t) ⊆ U ∧
+      VanishesOn Θ U ∧ ∀ᵐ z ∂volume.restrict (U ∩ ball 0 1),
+        κ₁ z.2 (ball 0 (η₁ t)) = ENNReal.ofReal (Real.pi / 2) * M ∧
+          κ₂ z.1 (ball 0 (η₂ t)) = ENNReal.ofReal (Real.pi / 2) * N := by
+  sorry
+
+end Tesi.Bounded
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter2.Bounded.Lemma24
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Filter ProbabilityTheory Real
+
+open scoped ENNReal Topology
+
+public noncomputable section
+
+namespace Tesi.Bounded
+
+section
+
+variable {h : ℂ × ℂ → ℂ} {S t ρ : ℝ}
+
+end
+
+variable {Θ : ZB.ClosedPositiveCurrent} {κ₁ κ₂ : Kernel ℂ ℂ}
+
+/-- **Lemma 2.4**, second part: the Blaschke condition, in a stronger form. -/
+theorem lemma2_4_blaschke {h : ℂ × ℂ → ℂ} (hh : DifferentiableOn ℂ h (ball 0 1)) {η₁ η₂ : ℝ → ℝ}
+    (hη : COC.IsRadiusCurve η₁ η₂) (hE : COC.AvoidsTori h η₁ η₂)
+    (hΘ : ZB.IsSolution Θ fun z ↦ Real.log ‖h z‖) (hκ : ZB.IsSlicing Θ κ₁ κ₂) :
+    (∫⁻ w in ZB.disc, ∫⁻ ζ, ENNReal.ofReal (1 - ‖ζ‖) ∂κ₁ w) < ⊤ ∧
+      (∫⁻ w in ZB.disc, ∫⁻ ζ, ENNReal.ofReal (1 - ‖ζ‖) ∂κ₂ w) < ⊤ ∧
+        blaschkeMass κ₁ κ₂ < ⊤ := by
+  sorry
+
+end Tesi.Bounded
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter2.Bounded.Lemma27
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public section
+
+open MeasureTheory Metric Set Filter Laplacian
+
+open scoped ENNReal Topology Real
+
+namespace Tesi.Bounded
+
+variable {u : ℂ × ℂ → ℝ} {r t : ℝ}
+
+/-- **Lemma 2.7** (a formula of Jensen type in the bidisc). -/
+theorem lemma2_7 {u : ℂ × ℂ → ℝ} {r₀ r : ℝ} (hu : ContDiffOn ℝ 2 u (closedBall 0 r))
+    (h0 : 0 ≤ r₀) (hr : r₀ ≤ r) :
+    crossIntegral u r = 2 * (∫ t in r₀..r, t * torusIntegral u t) + crossIntegral u r₀ +
+      4 * ∫ t in r₀..r, (∫ z in ball (0 : ℂ × ℂ) t,
+        ((leviCoeff u 0 0 z).re + (leviCoeff u 1 1 z).re)) / t := by
+  sorry
+
+end Tesi.Bounded
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter2.Bounded.Lemma25Main
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Metric Set Filter Laplacian
+
+open scoped Topology Real ComplexConjugate ContDiff
+
+namespace Tesi.Bounded
+
+variable {u : ℂ × ℂ → ℝ}
+
+/-- **Lemma 2.5**, with the sign of the last term corrected, for `Θ = i∂∂̄u` with `u` smooth in
+`ℂ²`: the equation `i∂∂̄v = Θ` has a solution, smooth up to the boundary, with explicit values on
+the torus. The thesis starts from a real form `Θ`, smooth in the closed bidisc; it must be closed.
+-/
+theorem lemma2_5 {u : ℂ × ℂ → ℝ} (hu : ContDiff ℝ ∞ u) :
+    ∃ v : ℂ × ℂ → ℝ, ContDiffOn ℝ ∞ v (closedBall 0 1) ∧
+      (∃ G : ℂ × ℂ → ℂ, DifferentiableOn ℂ G (ball 0 1) ∧ ∀ z ∈ ball 0 1, v z = u z + (G z).re) ∧
+        ∀ z ∈ COC.torus 1 1, v z = slicePotential u z + torusTerm u z := by
+  sorry
+
+end Tesi.Bounded
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter2.Bounded.Lemma26
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public noncomputable section
+
+open MeasureTheory Metric Set Filter AnalysisToolkit ProbabilityTheory
+
+open scoped Topology Real ENNReal NNReal ComplexConjugate ContDiff Distributions
+
+namespace Tesi.Bounded
+
+/-- **Lemma 2.6**: Rudin's theorem with bounds, for currents. The constant is absolute. -/
+theorem lemma2_6 : ∃ C : ℝ≥0, ∀ (Θ : ZB.ClosedPositiveCurrent) (κ₁ κ₂ : Kernel ℂ ℂ) (r : ℝ)
+    (M A : ℝ≥0), ZB.IsSlicing Θ κ₁ κ₂ → r < 1 → VanishesOn Θ (COC.corner r) →
+      (∀ᵐ z ∂volume.restrict (COC.corner r), κ₁ z.2 ZB.disc + κ₂ z.1 ZB.disc ≤ M) →
+        blaschkeMass κ₁ κ₂ ≤ A → ∃ u, ZB.IsSolution Θ u ∧
+          (∀ᵐ z ∂volume.restrict (ZB.bidisc : Set (ℂ × ℂ)), u z ≤ 0) ∧
+            ∫⁻ z in (ZB.bidisc : Set (ℂ × ℂ)), ‖u z‖ₑ ≤ C * (M + A) := by
+  sorry
+
+end Tesi.Bounded
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter2.Bounded.Theorem21Prime
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Metric Set Filter ProbabilityTheory
+
+open scoped Topology Real ENNReal NNReal ComplexConjugate ContDiff Distributions
+
+namespace Tesi.Bounded
+
+/-- **Theorem 2.1'**. -/
+theorem theorem2_1_prime : ∃ C : ℝ≥0, ∀ (Θ : ZB.ClosedPositiveCurrent) (κ₁ κ₂ : Kernel ℂ ℂ)
+    (r₁ r₂ : ℕ → ℝ) (M A : ℝ≥0), ZB.IsSlicing Θ κ₁ κ₂ → (∀ n, r₁ n < 1) → (∀ n, r₂ n < 1) →
+      Tendsto r₁ atTop (𝓝 1) → Tendsto r₂ atTop (𝓝 1) →
+        (∀ n, ∃ U : Set (ℂ × ℂ), IsOpen U ∧ COC.torus (r₁ n) (r₂ n) ⊆ U ∧ VanishesOn Θ U) →
+        (∀ n, ∃ U : Set (ℂ × ℂ), IsOpen U ∧ COC.torus (r₁ n) (r₂ n) ⊆ U ∧
+          ∀ᵐ z ∂volume.restrict U, κ₁ z.2 (ball 0 (r₁ n)) + κ₂ z.1 (ball 0 (r₂ n)) ≤ M) →
+        blaschkeMass κ₁ κ₂ ≤ A → ∃ u, ZB.IsSolution Θ u ∧
+          (∀ᵐ z ∂volume.restrict (ZB.bidisc : Set (ℂ × ℂ)), u z ≤ 0) ∧
+            ∫⁻ z in (ZB.bidisc : Set (ℂ × ℂ)), ‖u z‖ₑ ≤ C * (M + A) := by
+  sorry
+
+end Tesi.Bounded
+
+end
+
+end
+
+run_cmd do
   let source := `TesiOrtegaCerda.Chapter2.Results
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
@@ -1808,17 +2134,66 @@ theorem example_amar_bounded {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f (bal
         {z ∈ ball (0 : ℂ × ℂ) 1 | z.2 ^ 2 ≠ z.1} := by
   sorry
 
-/-- **Theorem 2.8.** (Gauss), for `u = log |g|` with `g` holomorphic near `|w| ≤ r` without zeros
-in `r₀ ≤ |w| ≤ r`, `0 < r₀ ≤ r`:
+/-- **Theorem 2.8** (Gauss), the case `u = log |g|` with `g` holomorphic near `|w| ≤ r`
+without zeros in `r₀ ≤ |w| ≤ r`, `0 < r₀ ≤ r`:
 `∫₀^{2π} u(re^{it}) dt - ∫₀^{2π} u(r₀e^{it}) dt = log (r/r₀) ∫_{D_{r₀}} Δu`, where
-`∫_{D_{r₀}} Δu = 2π · #(zeros of g in D_{r₀})`.  The thesis states it for every subharmonic `u`;
-that case is not proved here. -/
-theorem theorem2_8 {g : ℂ → ℂ} {r₀ r : ℝ} (hr₀ : 0 < r₀) (hr : r₀ ≤ r) {U : Set ℂ}
+`∫_{D_{r₀}} Δu = 2π · #(zeros of g in D_{r₀})`.  The thesis states it for every subharmonic `u`:
+see `Tesi.Chapter2.theorem2_8`. -/
+theorem theorem2_8_log {g : ℂ → ℂ} {r₀ r : ℝ} (hr₀ : 0 < r₀) (hr : r₀ ≤ r) {U : Set ℂ}
     (hU : IsOpen U) (hrU : closedBall (0 : ℂ) r ⊆ U) (hg : DifferentiableOn ℂ g U)
     (hne : ∀ w : ℂ, r₀ ≤ ‖w‖ → ‖w‖ ≤ r → g w ≠ 0) :
     (∫ t in (0 : ℝ)..2 * Real.pi, Real.log ‖g (circleMap 0 r t)‖) -
         (∫ t in (0 : ℝ)..2 * Real.pi, Real.log ‖g (circleMap 0 r₀ t)‖) =
       Real.log (r / r₀) * (2 * Real.pi * COC.zeroCount g r₀) := by
+  sorry
+
+end Tesi.Chapter2
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter2.Complements.AmarFunction
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Filter Complex
+
+open scoped ENNReal NNReal Topology Real
+
+@[expose] public noncomputable section
+
+namespace Tesi.Chapter2
+
+/-- **§2, Amar's example, the function.** There is `f ∈ L²(𝔻) ∩ H(𝔻)`, `f ≢ 0`, with a sequence of
+distinct zeros `a_i ∈ 𝔻` such that `∑ (1 - |a_i|) = ∞`. -/
+theorem exists_amar_function :
+    ∃ (f : ℂ → ℂ) (a : ℕ → ℂ) (L : ℝ), DifferentiableOn ℂ f (ball 0 1) ∧
+      (∃ w ∈ ball (0 : ℂ) 1, f w ≠ 0) ∧ 0 ≤ L ∧
+      (∫⁻ w in ball (0 : ℂ) 1, ENNReal.ofReal (‖f w‖ ^ 2)) ≤ ENNReal.ofReal (L ^ 2) ∧
+      Function.Injective a ∧ (∀ i, a i ∈ ball (0 : ℂ) 1) ∧ (∀ i, f (a i) = 0) ∧
+      ¬ Summable (fun i ↦ 1 - ‖a i‖) := by
+  sorry
+
+/-- **§2, Amar's example**, without hypotheses: there is a divisor `X = Z(g)` of the bidisc,
+`g(z) = f((z₁ + z₂²)/2)` with `f ∈ L²(𝔻)`, which is not the zero set of any bounded holomorphic
+function, while `k = g (z₂² - z₁)²` is bounded; `X ≤ Z(k)`, and `X`, `Z(k)` agree off
+`{z₂² = z₁}`, in particular on `{0 < |z₁| = |z₂|}`. -/
+theorem exists_amar_example :
+    ∃ f : ℂ → ℂ, DifferentiableOn ℂ f (ball 0 1) ∧ (∃ w ∈ ball (0 : ℂ) 1, f w ≠ 0) ∧
+      (∫⁻ w in ball (0 : ℂ) 1, ENNReal.ofReal (‖f w‖ ^ 2)) < ∞ ∧
+      (¬ ∃ h : ℂ × ℂ → ℂ, COC.IsBoundedHolomorphicOn h (ball 0 1) ∧
+        {z ∈ ball (0 : ℂ × ℂ) 1 | h z = 0} =
+          {z ∈ ball (0 : ℂ × ℂ) 1 | f ((z.1 + z.2 ^ 2) / 2) = 0}) ∧
+      COC.IsBoundedHolomorphicOn
+        (fun z : ℂ × ℂ ↦ f ((z.1 + z.2 ^ 2) / 2) * (z.2 ^ 2 - z.1) ^ 2) (ball 0 1) ∧
+      COC.DivisorLEOn (fun z : ℂ × ℂ ↦ f ((z.1 + z.2 ^ 2) / 2))
+        (fun z : ℂ × ℂ ↦ f ((z.1 + z.2 ^ 2) / 2) * (z.2 ^ 2 - z.1) ^ 2) (ball 0 1) ∧
+      COC.SameDivisorOn (fun z : ℂ × ℂ ↦ f ((z.1 + z.2 ^ 2) / 2) * (z.2 ^ 2 - z.1) ^ 2)
+        (fun z : ℂ × ℂ ↦ f ((z.1 + z.2 ^ 2) / 2)) {z ∈ ball (0 : ℂ × ℂ) 1 | z.2 ^ 2 ≠ z.1} := by
   sorry
 
 end Tesi.Chapter2
@@ -1861,6 +2236,156 @@ theorem example_finiteArea_exists :
       ¬ ∃ f : ℂ × ℂ → ℂ, COC.IsBoundedHolomorphicOn f (ball 0 1) ∧
         {z ∈ ball (0 : ℂ × ℂ) 1 | f z = 0} =
           ⋃ i, {z ∈ ball (0 : ℂ × ℂ) 1 | z.1 + z.2 = 2 * a i} := by
+  sorry
+
+end Tesi.Chapter2
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter2.Complements.GaussBasic
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public noncomputable section
+
+open MeasureTheory Metric Set Filter
+
+open scoped ENNReal Topology
+
+namespace Tesi.Chapter2
+
+/-- `u : Ω → [-∞, ∞)` is **subharmonic** on `Ω ⊆ ℂ`: it is upper semicontinuous and, for every
+closed disc contained in `Ω`, its value at the centre is at most its mean over the circle. The mean
+is that of `M - u ≥ 0`, for any upper bound `M` of `u` on the circle; it may be infinite. -/
+structure IsSubharmonicOn (Ω : Set ℂ) (u : ℂ → EReal) : Prop where
+  upperSemicontinuousOn : UpperSemicontinuousOn u Ω
+  lt_top : ∀ z ∈ Ω, u z < ⊤
+  submean : ∀ (z : ℂ) (r : ℝ), 0 < r → closedBall z r ⊆ Ω → ∀ M : ℝ,
+    (∀ w ∈ sphere z r, u w ≤ M) →
+      ∫⁻ t in Ioc 0 (2 * Real.pi), ((M : EReal) - u (circleMap z r t)).toENNReal ≤
+        ENNReal.ofReal (2 * Real.pi) * ((M : EReal) - u z).toENNReal
+
+end Tesi.Chapter2
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter2.Complements.Gauss
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public noncomputable section
+
+open MeasureTheory Metric Set Filter Laplacian
+
+open scoped ENNReal Topology ContDiff
+
+namespace Tesi.Chapter2
+
+open Gauss in
+/-- **Theorem 2.8** (Gauss). -/
+theorem theorem2_8 {u : ℂ → EReal} (hu : IsSubharmonicOn (ball 0 1) u)
+    (hne : ∃ z ∈ ball (0 : ℂ) 1, u z ≠ ⊥) {μ : Measure ℂ}
+    (hμ : ∀ K : Set ℂ, IsCompact K → K ⊆ ball 0 1 → μ K < ⊤)
+    (hΔ : BrOC.IsWeakLaplacian (ball 0 1) (fun z ↦ (u z).toReal) μ) {r₀ r : ℝ} (h0 : 0 < r₀)
+    (hr : r₀ < r) (hr1 : r < 1) :
+    (∀ s ∈ Ioo (0 : ℝ) 1, IntervalIntegrable (fun t ↦ (u (circleMap 0 s t)).toReal) volume 0
+        (2 * Real.pi)) ∧
+      (∫ t in (0 : ℝ)..2 * Real.pi, (u (circleMap 0 r t)).toReal) -
+          (∫ t in (0 : ℝ)..2 * Real.pi, (u (circleMap 0 r₀ t)).toReal) =
+        ∫ t in r₀..r, μ.real (ball 0 t) / t ∧
+      ∫ t in r₀..r, μ.real (ball 0 t) / t = Real.log (r / r₀) * μ.real (ball 0 r₀) +
+        ∫ ζ in ball (0 : ℂ) r \ ball 0 r₀, Real.log (r / ‖ζ‖) ∂μ := by
+  sorry
+
+end Tesi.Chapter2
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter2.Complements.GaussMeasure
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public noncomputable section
+
+open MeasureTheory Metric Set Filter Laplacian TopologicalSpace AnalysisToolkit
+
+open scoped ENNReal Topology ContDiff Distributions ComplexOrder
+
+namespace Tesi.Chapter2
+
+open Gauss in
+/-- **Theorem 2.8** (Gauss), first part: the Laplacian, in the sense of distributions, of a
+subharmonic function `u ≢ -∞` of the disc is a positive measure. -/
+theorem theorem2_8_measure {u : ℂ → EReal} (hu : IsSubharmonicOn (ball 0 1) u)
+    (hne : ∃ z ∈ ball (0 : ℂ) 1, u z ≠ ⊥) :
+    ∃ μ : Measure ℂ, (∀ K : Set ℂ, IsCompact K → K ⊆ ball 0 1 → μ K < ⊤) ∧
+      BrOC.IsWeakLaplacian (ball 0 1) (fun z ↦ (u z).toReal) μ := by
+  sorry
+
+end Tesi.Chapter2
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter2.Complements.InfiniteArea
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Filter Complex
+
+open scoped ENNReal Topology ComplexConjugate Real
+
+@[expose] public noncomputable section
+
+namespace Tesi.Chapter2
+
+/-- `g` is an **inner function** of the disc: holomorphic, `|g| ≤ 1`, with radial limits of modulus
+`1` at almost every point of the circle. -/
+structure IsInnerFunction (g : ℂ → ℂ) : Prop where
+  differentiableOn : DifferentiableOn ℂ g (ball 0 1)
+  norm_le_one : ∀ z ∈ ball (0 : ℂ) 1, ‖g z‖ ≤ 1
+  tendsto_norm : ∀ᵐ t : ℝ, Tendsto (fun r : ℝ ↦ ‖g (circleMap 0 r t)‖) (𝓝[<] 1) (𝓝 1)
+
+/-- `g` is a **finite Blaschke product** on the disc (constants of modulus `1` included). -/
+def IsFiniteBlaschke (g : ℂ → ℂ) : Prop :=
+  ∃ (c : ℂ) (n : ℕ) (a : Fin n → ℂ), ‖c‖ = 1 ∧ (∀ i, ‖a i‖ < 1) ∧
+    ∀ z ∈ ball (0 : ℂ) 1, g z = c * ∏ i, (z - a i) / (1 - conj (a i) * z)
+
+/-- There are such functions: `g(z) = exp(-(1 + z) / (1 - z))`. -/
+theorem exists_innerFunction_not_finiteBlaschke :
+    IsInnerFunction (fun z ↦ Complex.exp (-(1 + z) / (1 - z))) ∧
+      ¬ IsFiniteBlaschke (fun z ↦ Complex.exp (-(1 + z) / (1 - z))) := by
+  sorry
+
+variable {g : ℂ → ℂ}
+
+/-- **§2, a Rudin variety of infinite area.** If `g` is an inner function and not a finite Blaschke
+product, the variety `E = {z₂ = g(z₁) / 2}` of the bidisc is the zero set of the bounded function
+`z₂ - g(z₁) / 2`, it lies in `|z₂| ≤ 1/2`, far from the torus, and its area is infinite: the area
+of the disc `z ↦ (z, g(z) / 2)` is `∫_𝔻 (1 + |g'|² / 4) dm`. -/
+theorem example_infiniteArea {g : ℂ → ℂ} (hg : IsInnerFunction g) (hB : ¬ IsFiniteBlaschke g) :
+    COC.IsBoundedHolomorphicOn (fun z : ℂ × ℂ ↦ z.2 - g z.1 / 2) (ball 0 1) ∧
+      (∀ z ∈ ball (0 : ℂ × ℂ) 1, z.2 - g z.1 / 2 = 0 → ‖z.2‖ ≤ 1 / 2) ∧
+        ∫⁻ z in ball (0 : ℂ) 1, ENNReal.ofReal (1 + ‖deriv g z‖ ^ 2 / 4) = ∞ := by
   sorry
 
 end Tesi.Chapter2
