@@ -176,7 +176,7 @@ private theorem memLp_value_of_ratio {ν : Measure ℂ}
       (ENNReal.mul_ne_top ENNReal.ofReal_ne_top h.ne) h1
   rcases eq_or_ne f 0 with rfl | hf
   · refine MemLp.zero.ae_eq (ae_restrict_of_forall_mem measurableSet_ball fun z hz ↦ ?_)
-    exact (TauCeti.WeightedBergmanSpace.representative_zero hz).symm
+    exact (value_zero hz).symm
   have h1 : ‖((‖f‖ : ℂ)⁻¹) • f‖ = 1 := by
     rw [norm_smul, norm_inv, Complex.norm_real, norm_norm,
       inv_mul_cancel₀ (norm_ne_zero_iff.2 hf)]
@@ -424,17 +424,17 @@ theorem theorem4_1 {p : ℝ} {q : ℝ≥0∞} (hpq : (ENNReal.ofReal p).HolderCo
 
 private theorem not_finiteDimensional_bergmanDisc : ¬ FiniteDimensional ℂ BergmanDisc := by
   intro hfd
-  have : IsFiniteMeasure (volume.restrict (discOpens : Set ℂ)) :=
+  have : IsFiniteMeasure (volume.restrict disc) :=
     isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
   have hm (P : Polynomial ℂ) :
-      MemLp (fun z ↦ P.eval z) 2 (volume.restrict (discOpens : Set ℂ)) := by
+      MemLp (fun z ↦ P.eval z) 2 (volume.restrict disc) := by
     obtain ⟨C, hC⟩ := (isCompact_closedBall (0 : ℂ) 1).exists_bound_of_continuousOn
       P.continuousOn
     refine MemLp.of_bound P.continuous.aestronglyMeasurable C ?_
     exact ae_restrict_of_forall_mem measurableSet_ball fun z hz ↦
       hC z (ball_subset_closedBall hz)
   set F : Polynomial ℂ → BergmanDisc := fun P ↦
-    TauCeti.WeightedBergmanSpace.of (fun z ↦ P.eval z) P.differentiable.differentiableOn (hm P)
+    ofFun (fun z ↦ P.eval z) P.differentiable.differentiableOn (hm P)
   have hF (P : Polynomial ℂ) (z : ℂ) (hz : z ∈ disc) : value (F P) z = P.eval z :=
     value_of _ _ hz
   let L : Polynomial ℂ →ₗ[ℂ] BergmanDisc :=
@@ -452,7 +452,7 @@ private theorem not_finiteDimensional_bergmanDisc : ¬ FiniteDimensional ℂ Ber
     refine hinf.mono fun z hz ↦ ?_
     change P.eval z = 0
     rw [← hF P z hz, show F P = 0 from hP]
-    exact TauCeti.WeightedBergmanSpace.representative_zero hz
+    exact value_zero hz
   exact Polynomial.not_finite (R := ℂ) (Module.Finite.of_injective L hinj)
 
 /-- The implications (1) ⇒ (4) and (5) ⇒ (4) of Theorem 4.1 are false with the area measure: for the

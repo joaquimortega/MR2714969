@@ -5,6 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 import BrunaOrtegaCerda.Disc.Theorem44
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Bergman.Kernel
+import TesiOrtegaCerda.Chapter1.Toeplitz.BergmanSpace
 import TesiOrtegaCerda.Foundations.Schatten
 
 /-!
@@ -24,13 +25,6 @@ namespace Tesi.Toeplitz
 
 /-- The unit disc as an open set. -/
 def discOpens : TopologicalSpace.Opens ℂ := ⟨BrOC.disc, isOpen_ball⟩
-
-/-- The Bergman space `A²(𝔻)`: the classes of `L²(𝔻, dm)` with a holomorphic representative. -/
-abbrev BergmanDisc : Type := TauCeti.bergmanSpace ℂ discOpens
-
-/-- The value at `z ∈ 𝔻` of the holomorphic representative of `f ∈ A²(𝔻)`. -/
-abbrev value (f : BergmanDisc) (z : ℂ) : ℂ :=
-  TauCeti.WeightedBergmanSpace.representative f z
 
 /-- `T` is the Toeplitz operator `T_ν f(z) = ∫_𝔻 f(w) (1 - z w̄)⁻² dν(w)` of the measure `ν`: a
 bounded operator of `A²(𝔻)` given by this formula, where the functions of `A²(𝔻)` are in `L²(ν)`. -/

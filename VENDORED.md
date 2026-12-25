@@ -6,7 +6,7 @@ Mathlib `v4.37.0-rc2`.
 
 | Library here | Sibling repository | Commit | Files taken | Modified in the port |
 |---|---|---|---|---|
-| `BrunaOrtegaCerda` | https://github.com/joaquimortega/MR1612330 | `2c01c60` | the whole library: 51 files and the root file | 8 |
+| `BrunaOrtegaCerda` | https://github.com/joaquimortega/MR1612330 | `2c01c60` | the whole library: 51 files and the root file | 11 |
 | `CharpentierOrtegaCerda` | https://github.com/joaquimortega/MR1405591 | `70df5e7` | the whole library: 33 files and the root file | 1 |
 | `BerndtssonOrtegaCerda` | https://github.com/joaquimortega/MR1340337 | `2d0a020` | the whole library: 40 files and the root file | 2 |
 | `OrtegaCerdaMultipliers` | https://github.com/joaquimortega/MR2439653 and MR1340337 | `d15366b`, `2d0a020` | see below: 44 + 12 files | see below |
@@ -60,6 +60,9 @@ Only proofs, imports and comments changed; no statement or definition of the oth
 **A change of meaning that comes from Mathlib.** The text of the statements with `MemLp` is the same, but the new `MemLp`
 differs from the old one at the exponent `p = 0` (it asks for a support of finite measure). Statements with an exponent
 `ENNReal.ofReal p` only see this for `p ≤ 0`.
+
+* `BrunaOrtegaCerda/Harmonic/{LayerCake,Maximal,Tent}` are now `module`s: the challenge file of the comparator needs it for
+  the definition of the cone integral. Nothing else changed in them.
 
 ## Single files
 

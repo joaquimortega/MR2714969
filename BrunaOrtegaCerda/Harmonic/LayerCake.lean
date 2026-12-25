@@ -3,7 +3,9 @@ Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Joaquim Ortega-Cerdà
 -/
-import BrunaOrtegaCerda.Basic
+module
+
+public import BrunaOrtegaCerda.Basic
 
 /-!
 # M03 (part 1): one-dimensional power integrals, layer cake, `L^p` duality
@@ -26,7 +28,7 @@ All names live in the namespace `BrOC.Harmonic`.
 open MeasureTheory Set
 open scoped ENNReal NNReal
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace BrOC.Harmonic
 

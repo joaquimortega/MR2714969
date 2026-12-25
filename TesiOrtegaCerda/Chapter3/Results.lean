@@ -28,9 +28,8 @@ and "dense" with respect to `Δ̃φ`.  Sequences are sets (no repeated points).
 * CORRECTION (Theorem 3.4 a)): "for every `r < 1` and `δ > 0`" must be "for some".
 * CORRECTION (Theorem 4.5): the factor `(1 - |z_j|²)` in the condition on the data must be removed
   (`theorem4_5_printed_false`).
-* Theorem 3.5 is proved for `C²` weights only (the thesis takes any subharmonic weight).
-* Theorem 4.2 is proved in one variable, for weights with finitely many logarithmic poles and with
-  the supremum of the weight taken over discs of radius `1`.
+* Theorem 3.5 is in `Ohsawa.lean`, for every subharmonic weight.
+* Theorem 4.2 is in `Theorem42.lean`.
 -/
 
 open MeasureTheory Metric Set Complex
@@ -66,33 +65,6 @@ theorem theorem3_4a (φ : ℂ → ℝ) (hφ : GoodDiskWeight φ) (Γ : Set ℂ) 
 theorem theorem3_4b (φ : ℂ → ℝ) (hφ : GoodDiskWeight φ) (Γ : Set ℂ) (hΓ : IsDiskSeparated Γ)
     (hd : IsDiskDenseAvg φ Γ) : IsDiskSampling φ Γ :=
   theorem4b φ hφ Γ hΓ hd
-
-/-- **Theorem 3.5.** (Ohsawa), for `C²` weights: if `Δ̃ψ ≥ δ > 0` on `𝔻`, then `∂̄U = g` (in the
-sense of distributions) has a solution with
-`∫ |U|² e^{-ψ} / (1 - |z|²) ≤ C_δ ∫ |g|² e^{-ψ} (1 - |z|²)`, `C_δ = 2/δ + 4/δ²`, whenever the right
-side is finite. -/
-theorem theorem3_5 {δ : ℝ} (hδ : 0 < δ) {ψ : ℂ → ℝ} (hψ : ContDiffOn ℝ 2 ψ 𝔻)
-    (hδψ : ∀ z ∈ 𝔻, δ ≤ invLap ψ z) {g : ℂ → ℂ}
-    (hg : AEStronglyMeasurable g (volume.restrict 𝔻))
-    (hfin : ∫⁻ z in 𝔻, ENNReal.ofReal (‖g z‖ ^ 2 * Real.exp (-ψ z) * (1 - ‖z‖ ^ 2)) < ∞) :
-    ∃ U : ℂ → ℂ,
-      ∫⁻ z in 𝔻, ENNReal.ofReal (‖U z‖ ^ 2 * Real.exp (-ψ z) / (1 - ‖z‖ ^ 2)) ≤
-        ENNReal.ofReal (2 / δ + 4 / δ ^ 2) *
-          ∫⁻ z in 𝔻, ENNReal.ofReal (‖g z‖ ^ 2 * Real.exp (-ψ z) * (1 - ‖z‖ ^ 2)) ∧
-      IsWeakDbarSol 𝔻 U g :=
-  theoremE hδ hψ hδψ hg hfin
-
-/-- **Theorem 4.2.** (Berndtsson), in one variable, for `ψ = ψ₀ + ∑_{s ∈ S} log |z - s|²` with
-`ψ₀ ∈ C²`, `Δψ₀ ≥ δ > 0` and `S` finite: there is `C`, depending only on `δ`, such that the
-`L²(e^{-ψ})`-minimal solution `u` of `∂̄u = f`, `f` smooth with compact support, satisfies
-`|u| e^{-ψ̃/2} ≤ C sup |f| e^{-ψ/2}` a.e., with `ψ̃(z) = sup_{|ζ - z| < 1} ψ(ζ)`. -/
-theorem theorem4_2 {δ : ℝ} (hδ : 0 < δ) :
-    ∃ C : ℝ, ∀ (ψ₀ : ℂ → ℝ) (S : Finset ℂ), ContDiff ℝ 2 ψ₀ → (∀ z, δ ≤ lap ψ₀ z) →
-      ∀ (f u : ℂ → ℂ) (B : ℝ), ContDiff ℝ (⊤ : ℕ∞) f → HasCompactSupport f →
-        (∀ z, ‖f z‖ * Real.exp (-logPoleWeight ψ₀ S z / 2) ≤ B) →
-        IsCanonicalSol Set.univ (logPoleWeight ψ₀ S) u f →
-        ∀ᵐ z, ‖u z‖ * Real.exp (-supBall (logPoleWeight ψ₀ S) 1 z / 2) ≤ C * B :=
-  theoremF_holds δ hδ
 
 /-- **Theorem 4.5** (corrected). If `Γ` satisfies the hypothesis of Theorem 3.4 a), then `Γ` is
 interpolating for `BF_φ(𝔻)`: for every datum with `sup |c_j|² e^{-φ(z_j)} < ∞` there is

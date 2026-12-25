@@ -3,7 +3,9 @@ Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Joaquim Ortega-Cerdà
 -/
-import BrunaOrtegaCerda.Harmonic.Maximal
+module
+
+public import BrunaOrtegaCerda.Harmonic.Maximal
 
 /-!
 # M03 (part 3): tents, Carleson function, Carleson embedding, the `A`–`C` estimate of [CMS, §6]
@@ -37,7 +39,7 @@ All names live in the namespace `BrOC.Harmonic`.
 open MeasureTheory Metric Set Module
 open scoped ENNReal NNReal
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace BrOC.Harmonic
 

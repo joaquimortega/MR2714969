@@ -135,31 +135,68 @@ theorem setIntegral_div_one_sub_mul_conj_sq {f : ℂ → ℂ} (hf : Differentiab
   exact h1.unique h5
 
 theorem differentiableOn_value (f : BergmanDisc) : DifferentiableOn ℂ (value f) BrOC.disc :=
-  TauCeti.WeightedBergmanSpace.differentiableOn_representative f
+  f.property.choose_spec.1
 
 theorem coeFn_ae_eq_value (f : BergmanDisc) :
     (f.val : ℂ → ℂ) =ᵐ[volume.restrict BrOC.disc] value f :=
-  TauCeti.WeightedBergmanSpace.coeFn_ae_eq_representative f
+  f.property.choose_spec.2
+
+/-- `A²(𝔻)` is the Bergman space of Tau Ceti. -/
+theorem bergmanSubmodule_eq : bergmanSubmodule = TauCeti.bergmanSpace ℂ discOpens :=
+  Submodule.ext fun _ ↦ (TauCeti.mem_weightedBergmanSpace_iff ℂ discOpens _).symm
+
+instance : CompleteSpace BergmanDisc := by
+  have h : IsClosed (bergmanSubmodule : Set (Lp ℂ 2 (volume.restrict BrOC.disc))) := by
+    rw [bergmanSubmodule_eq]
+    exact TauCeti.WeightedBergmanSpace.isClosed
+  exact h.completeSpace_coe
+
+/-- The values of `f` are those of any function holomorphic in the disc in the class of `f`. -/
+theorem value_eq_of_ae_eq {f : BergmanDisc} {g : ℂ → ℂ} (hg : DifferentiableOn ℂ g BrOC.disc)
+    (h : (f.val : ℂ → ℂ) =ᵐ[volume.restrict BrOC.disc] g) {z : ℂ} (hz : z ∈ BrOC.disc) :
+    value f z = g z := by
+  let f' : TauCeti.bergmanSpace ℂ discOpens := ⟨f.val, bergmanSubmodule_eq ▸ f.property⟩
+  have h1 := TauCeti.WeightedBergmanSpace.eqOn_representative (u := f') (U := discOpens)
+    (differentiableOn_value f) (coeFn_ae_eq_value f) hz
+  have h2 := TauCeti.WeightedBergmanSpace.eqOn_representative (u := f') (U := discOpens) hg h hz
+  exact h1.symm.trans h2
 
 theorem memLp_value (f : BergmanDisc) : MemLp (value f) 2 (volume.restrict BrOC.disc) :=
   (Lp.memLp f.val).ae_eq (coeFn_ae_eq_value f)
 
 theorem lintegral_enorm_value_sq (f : BergmanDisc) :
-    ∫⁻ z in BrOC.disc, ‖value f z‖ₑ ^ 2 = ENNReal.ofReal (‖f‖ ^ 2) :=
-  TauCeti.WeightedBergmanSpace.lintegral_enorm_representative_sq f
+    ∫⁻ z in BrOC.disc, ‖value f z‖ₑ ^ 2 = ENNReal.ofReal (‖f‖ ^ 2) := by
+  have h : eLpNorm (value f) 2 (volume.restrict BrOC.disc) = ENNReal.ofReal ‖f‖ := by
+    rw [← Submodule.norm_coe, Lp.norm_def, ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top _),
+      eLpNorm_congr_ae (coeFn_ae_eq_value f)]
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
+    ((Lp.aestronglyMeasurable _).congr (coeFn_ae_eq_value f))] at h
+  simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two] at h
+  rw [ENNReal.ofReal_pow (norm_nonneg f), ← h, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
+  norm_num
 
 theorem value_add (f g : BergmanDisc) {z : ℂ} (hz : z ∈ BrOC.disc) :
     value (f + g) z = value f z + value g z :=
-  TauCeti.WeightedBergmanSpace.representative_add f g hz
+  value_eq_of_ae_eq ((differentiableOn_value f).add (differentiableOn_value g))
+    ((Lp.coeFn_add f.val g.val).trans ((coeFn_ae_eq_value f).add (coeFn_ae_eq_value g))) hz
 
 theorem value_smul (c : ℂ) (f : BergmanDisc) {z : ℂ} (hz : z ∈ BrOC.disc) :
     value (c • f) z = c * value f z :=
-  TauCeti.WeightedBergmanSpace.representative_smul c f hz
+  value_eq_of_ae_eq ((differentiableOn_value f).const_smul c)
+    ((Lp.coeFn_smul c f.val).trans ((coeFn_ae_eq_value f).const_smul c)) hz
 
-theorem value_of {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f discOpens)
-    (hm : MemLp f 2 (volume.restrict (discOpens : Set ℂ))) {z : ℂ} (hz : z ∈ BrOC.disc) :
-    value (TauCeti.WeightedBergmanSpace.of f hf hm) z = f z :=
-  TauCeti.WeightedBergmanSpace.representative_of f hf hm hz
+theorem value_zero {z : ℂ} (hz : z ∈ BrOC.disc) : value 0 z = 0 :=
+  value_eq_of_ae_eq (differentiableOn_const 0) (Lp.coeFn_zero ℂ 2 _) hz
+
+/-- The element of `A²(𝔻)` given by a holomorphic function in `L²(𝔻)`. -/
+def ofFun (f : ℂ → ℂ) (hf : DifferentiableOn ℂ f BrOC.disc)
+    (hm : MemLp f 2 (volume.restrict BrOC.disc)) : BergmanDisc :=
+  ⟨hm.toLp f, f, hf, hm.coeFn_toLp⟩
+
+theorem value_of {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f BrOC.disc)
+    (hm : MemLp f 2 (volume.restrict BrOC.disc)) {z : ℂ} (hz : z ∈ BrOC.disc) :
+    value (ofFun f hf hm) z = f z :=
+  value_eq_of_ae_eq hf hm.coeFn_toLp hz
 
 /-! ### Kernel vectors -/
 
@@ -186,9 +223,9 @@ private theorem differentiableOn_kerFn {z : ℂ} (hz : z ∈ BrOC.disc) :
   exact ((h1.fun_pow 2).fun_inv (pow_ne_zero 2 h)).const_mul ((Real.pi : ℂ)⁻¹)
 
 private theorem memLp_kerFn {z : ℂ} (hz : z ∈ BrOC.disc) :
-    MemLp (kerFn z) 2 (volume.restrict (discOpens : Set ℂ)) := by
+    MemLp (kerFn z) 2 (volume.restrict BrOC.disc) := by
   have hz' : ‖z‖ < 1 := mem_ball_zero_iff.1 hz
-  have : IsFiniteMeasure (volume.restrict (discOpens : Set ℂ)) :=
+  have : IsFiniteMeasure (volume.restrict BrOC.disc) :=
     isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
   refine MemLp.of_bound (Measurable.aestronglyMeasurable (by unfold kerFn; fun_prop))
     (Real.pi⁻¹ * ((1 - ‖z‖) ^ 2)⁻¹) ?_
@@ -206,7 +243,7 @@ private theorem memLp_kerFn {z : ℂ} (hz : z ∈ BrOC.disc) :
 def kz (z : ℂ) : BergmanDisc :=
   open Classical in
   if hz : z ∈ BrOC.disc then
-    TauCeti.WeightedBergmanSpace.of (kerFn z) (differentiableOn_kerFn hz) (memLp_kerFn hz)
+    ofFun (kerFn z) (differentiableOn_kerFn hz) (memLp_kerFn hz)
   else 0
 
 theorem value_kz {z w : ℂ} (hz : z ∈ BrOC.disc) (hw : w ∈ BrOC.disc) :
@@ -327,8 +364,11 @@ end Inclusion
 
 /-- A function of `A²(𝔻)` is determined by its values in the disc. -/
 theorem eq_of_value_eq {f g : BergmanDisc} (h : ∀ z ∈ BrOC.disc, value f z = value g z) :
-    f = g :=
-  TauCeti.WeightedBergmanSpace.ext h
+    f = g := by
+  refine Subtype.ext (Lp.ext ?_)
+  filter_upwards [coeFn_ae_eq_value f, coeFn_ae_eq_value g,
+    ae_restrict_mem measurableSet_ball] with z h1 h2 hz
+  rw [h1, h2, h z hz]
 
 /-- `T_ν = π J* J`. -/
 theorem isToeplitz_iff {ν : Measure ℂ} {T : BergmanDisc →L[ℂ] BergmanDisc} :

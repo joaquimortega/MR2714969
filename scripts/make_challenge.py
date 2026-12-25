@@ -129,7 +129,10 @@ def skeleton(mod, keep, decls, sorry=()):
     text = "\n".join(out) + "\n"
     # The end of the sections that the file leaves open.
     text += "".join(f"\nend {x}".rstrip() + "\n" for x in reversed(sections(text)))
-    return f"{RESET % mod}\n\nsection\n\n{text}\nend\n"
+    # In a file that is not a `module` everything is public and exposed; the challenge is a `module`.
+    is_module = re.search(r"^module\s*$", "\n".join(code), re.M)
+    head = "section" if is_module else "@[expose] public section"
+    return f"{RESET % mod}\n\n{head}\n\n{text}\nend\n"
 
 
 COMMAND = r"(?:open|variable|universe|include|omit|set_option|attribute)\b[^\n]*\n(?:  [^\n]*\n)*"
