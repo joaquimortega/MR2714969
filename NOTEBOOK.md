@@ -1,7 +1,7 @@
 # Notebook: errors, clarifications and simplifications
 
 Numbers are those of the PDF of the thesis. "Error" is a false statement or step, "gap" a missing argument, "misprint" the rest.
-The details and the corrected arguments are in the documents of `blueprint/`. The list grows with the work.
+The details and the corrected arguments are in the documents of `blueprint/`.
 
 ## Chapter 0
 - **Definition 1.1. Misprint:** "Ω ⊂ X" must be `X ⊂ Ω`.
@@ -85,3 +85,15 @@ The details and the corrected arguments are in the documents of `blueprint/`. Th
 - **Proposition 4.4. Clarification:** formalized for `ψ ∈ C²`, `Δψ ≥ δ`, with radius 1 in `ψ̃`.
 - **Theorem 4.5, proof. Gap:** the weight has logarithmic poles, and Theorem 4.6 is for smooth weights.
 - **Proposition 6.3. Clarification:** the separation constant is `1/(KM(Γ))` with the `K` of Lemma 6.2.
+
+## Simplifications in the formal proofs
+The statements are those of the thesis (corrected as above); these proofs differ from the ones of the thesis or of the references.
+- **Ch. 1, Theorem 4.1.** `T_ν = π J* J`, with `J : A² → L²(ν)` the inclusion, so that `T_ν ∈ S_p` iff `J ∈ S_{2p}`.
+- **Ch. 1, §7.** That `AB_p` is larger than `B_p` for `p > 1` is stated in the thesis without proof; the example used is `exp((1-z)^{-2/p})`.
+- **Ch. 2, Lemma 2.4.** The thesis applies the `C²` formula of Lemma 2.7 to `log|h|`. The formal proof applies Jensen's formula in each variable: on a torus `T_a × T_b` of the curve it gives `F(t,b) ≥ F(a,b) - M log⁺(a/t)`, and no local integrability of `log|h|` is needed.
+- **Ch. 2, Lemma 2.6.** The `L¹` bound is `∫_{D²}U = ∫₀¹ t X_t(U) dt`, with `X_t` the integral over `(D_t × T_t) ∪ (T_t × D_t)`, and Lemma 2.7 with `r₀ = t`, `r = 1`. The constant is 12.
+- **Ch. 2, Theorem 2.1'.** The solutions of the dilated currents converge along one ultrafilter, without diagonal subsequences.
+- **Ch. 2, Theorem 2.8.** Radial test functions give the derivative of the circle integrals in the sense of distributions, without mollifying `u`; semicontinuity and the area mean inequality give the formula on every circle.
+- **Ch. 2, the variety of infinite area.** The thesis quotes Frostman's theorem. The formal proof is elementary: if `∫|g'|² < ∞`, then `g` is little Bloch, Parseval's identity for `g ∘ φ_z` gives `|g| → 1` uniformly at the circle, and `g` is a finite Blaschke product.
+- **Ch. 2, Amar's example.** The function is `f(z) = ∏(1 + c z^{4^k})`, `1 < c < √3`.
+- **Ch. 3, Theorem 3.5 (Ohsawa).** The case of smooth weights and mollification; the functions `1_{D_{r_n}} U_n e^{-ψ_n/2}(1-|z|²)^{-1/2}` are bounded in one space `L²(ℂ)`, and one weak limit gives the solution, with the constant `2/δ + 4/δ²`.

@@ -57,3 +57,17 @@ Lemma 2.4: one-variable Jensen on the slices, without 2.7 (rv4 B.4); it gives th
 * 2.7 (proof): a factor `4` is missing in (78), `D_t×D_t` for `D_r×D_t` in the next display, and the last inner integral is `∫_{max(|z₁|,|z₂|,r₀)}^1 dt/t`. The statement (74) is right, and so is `u^ε ≤ M`.
 * 2.5, (71), (72): sign of the `Δ`-term. 2.6: `χ_ε` needs `ε^{-4}`; `θ₁₁(z₁,ζ₁)` for `θ₂₂(z₁,ζ₂)`; a bar missing in `log(1-ζ₂z₂)`; `u(0,0) ≳ -M-…`; the reduction to `Θ = 0` near `0` is not justified.
 * 2.4: `M, N ≥ 0`, and `∫θ₁₁dm = (π/2)·(number of zeros)`. 2.1': `Θⁿ` has to be the pull-back; read coefficient by coefficient it is not closed if `r_n¹ ≠ r_n²`.
+
+## Implementation notes (F2)
+* `lemma2_4_slices` (`Bounded/Lemma24Slices.lean`) and `lemma2_4_blaschke` (`Bounded/Lemma24.lean`, one-variable Jensen in `Lemma24Jensen.lean`).
+* SIMPLIFICATION (2.4): no local integrability of `log|h|` is used for the lower bound: on `T_a×T_b` of the curve, Jensen gives `F(t,b) ≥ F(a,b) - M log⁺(a/t)` (rv4 B.4 step 2 is replaced). `θ₁₂ = 0` near the tori comes from the existence of the current of a divisor (`existsUnique_isDivisorCurrent`, `Chapter0/Currents`, for the cover bidisc, `U`): it is represented by `log|h|` on the bidisc and by `log 1` on `U`. The thesis applies the `C²` formula of 2.7 to `log|h|`.
+
+## Implementation notes (F1)
+* Files: `Lemma26Smooth` (regularisation and its current), `LemmaK` (mean value property, Lemma K' as a subsequence, weak pluriharmonicity of `Re G`), `Lemma26Core`, `Lemma26Integral`, `Lemma26Main` (`exists_solution_le`: Lemma 2.6 for a smooth potential).
+* SIMPLIFICATION: the `L¹` bound is `∫_{D²}U = ∫₀¹ t·X_t(U) dt` and Lemma 2.7 with `r₀ = t`, `r = 1`; this gives `∫U ≤ ½X_1(U) + 4∫_{D²}(1-‖z‖)(θ₁₁+θ₂₂)` without the split of `F(s,t)`, `r₀ = ½` or the logarithm bound of rv4 B.3.
+* `lemma2_6` is proved (`Lemma26.lean`, helpers in `Lemma26Slices.lean`), constant `12`.
+* `theorem2_1_prime` is proved (`Theorem21Prime.lean`, pull-back of currents in `PullBack.lean`),
+  constant `4 · 12`; both theorems use only the axioms `propext`, `Classical.choice`, `Quot.sound`.
+* SIMPLIFICATION (Theorem 2.1'): the solutions of the dilated currents converge along one
+  ultrafilter (`exists_tendstoUniformlyOn_ultrafilter`), so no diagonal subsequence is needed; the
+  equation passes to the limit by uniform convergence of the potentials themselves.

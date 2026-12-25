@@ -11,6 +11,7 @@ import TesiOrtegaCerda.Chapter1.Results
 import TesiOrtegaCerda.Chapter1.Toeplitz
 import TesiOrtegaCerda.Chapter2.Alexander
 import TesiOrtegaCerda.Chapter2.Andersson
+import TesiOrtegaCerda.Chapter2.Bounded
 import TesiOrtegaCerda.Chapter2.Complements.AmarFunction
 import TesiOrtegaCerda.Chapter2.Complements.FiniteArea
 import TesiOrtegaCerda.Chapter2.Complements.Gauss

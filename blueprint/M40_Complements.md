@@ -34,27 +34,25 @@ by the maximum principle `g/B` is a constant of modulus 1: a contradiction. Stat
 `m → ∞`: monotone convergence.
 
 ## Implementation notes (T2)
-* `Chapter3/OhsawaRegularization.lean` repaired and compiling (mollifications of `ψ`, `Δ̃` bound,
-  monotonicity, a.e. convergence). Next: `Chapter3/Ohsawa.lean`.
+* `Chapter3/OhsawaRegularization.lean` contains the preparation (mollifications of `ψ`, `Δ̃` bound,
+  monotonicity, a.e. convergence).
 
 ## Implementation notes (G2)
-- `Chapter2/Complements/GaussBasic.lean` compiles: definition `IsSubharmonicOn`, area sub-mean inequality, local integrability of `u.toReal`, `u ≠ ⊥` a.e.
+- `Chapter2/Complements/GaussBasic.lean`: definition `IsSubharmonicOn`, area sub-mean inequality, local integrability of `u.toReal`, `u ≠ ⊥` a.e.
 - SIMPLIFICATION: C1 is proved without mollifying `u` or `μ`: radial test functions give `M' = μ(D_t)/t` in distributions; lower semicontinuity and the area sub-mean inequality give it on every circle.
-- `GaussRadial.lean` compiles: radial test functions, `∫φ dμ`, and the second (Fubini) equality.
-- DONE (C1): `theorem2_8` (`Gauss.lean`) and `theorem2_8_measure` (`GaussMeasure.lean`) proved as frozen; `IsSubharmonicOn` is in `GaussBasic.lean`. The root should import `Gauss` and `GaussMeasure`.
+- `GaussRadial.lean`: radial test functions, `∫φ dμ`, and the second (Fubini) equality.
+- DONE (C1): `theorem2_8` (`Gauss.lean`) and `theorem2_8_measure` (`GaussMeasure.lean`) proved as frozen; `IsSubharmonicOn` is in `GaussBasic.lean`.
 - SIMPLIFICATION: positivity of `Δu` uses the potential of `k_s - δ₀` (`AnalysisToolkit`), then `ZB.exists_measure_of_nonneg`.
-- `Chapter2/Results.lean` still has the older `Tesi.Chapter2.theorem2_8` (name clash): remove it before importing both.
 * `Chapter3/Ohsawa.lean` DONE: `hasInvLapGE_of_contDiffOn` and `theorem3_5` as frozen, building
   without warnings; axioms `propext`, `Classical.choice`, `Quot.sound`.
-* SIMPLIFICATION (NOTEBOOK) of C4: no diagonal subsequence and no monotone convergence. The functions
+* SIMPLIFICATION of C4: no diagonal subsequence and no monotone convergence. The functions
   `V_n = 1_{D_{r_n}} U_n e^{-ψ_n/2} (1-|z|²)^{-1/2}` are bounded in `L²(ℂ)`; one weak limit `V`
   (along an ultrafilter) gives `U = V e^{ψ/2} (1-|z|²)^{1/2}` with the sharp constant.
-* To do by the coordinator: remove the older `theorem3_5` of `Chapter3/Results.lean` (same name), and regenerate `TesiOrtegaCerdaChallenge.lean` (old C² statement, about line 2950).
 
 ## Implementation notes (S2)
-* C3 done: `Complements/CircleSum.lean`, `Complements/AmarFunction.lean` compile (`exists_amar_function`, `exists_amar_example`); standard axioms only. `amarBound` is public now.
+* C3 done: `Complements/CircleSum.lean`, `Complements/AmarFunction.lean` compile (`exists_amar_function`, `exists_amar_example`); standard axioms only.
 * C2 done: `Complements/InfiniteAreaParseval.lean`, `Complements/InfiniteArea.lean` (`example_infiniteArea`, `exists_innerFunction_not_finiteBlaschke`, statements as frozen);
   standard axioms only.
-* NOTEBOOK (SIMPLIFICATION of C2): neither Littlewood–Paley nor the pseudo-hyperbolic splitting is used. For `h(η) = g(rφ_z η) - g(rz)`, `φ_z η = (z - η)/(1 - z̄η)`, Parseval gives
+* SIMPLIFICATION of C2: neither Littlewood–Paley nor the pseudo-hyperbolic splitting is used. For `h(η) = g(rφ_z η) - g(rz)`, `φ_z η = (z - η)/(1 - z̄η)`, Parseval gives
   `mean |h|² ≤ 4^N max_{|η|=1/2}|h|² + D/(π(N+1))`, `D = ∫|g'|²`; the first term is small near the circle since finite `D` implies little Bloch; `mean |g(rφ_z η)|² → 1` as `r → 1`
   (the approach to `φ_z η` is radial), and `mean |g(rφ_z η)|² = |g(rz)|² + mean |h|²`. Hence `|g| → 1` uniformly; then as in the text.
