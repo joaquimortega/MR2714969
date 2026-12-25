@@ -9,16 +9,32 @@ The details and the corrected arguments are in the documents of `blueprint/`. Th
 - **§3. Misprints:** `∂∂̄|f_i/f_j| = 0` must be `∂∂̄ log|f_i/f_j| = 0`; the current of the bidisc is written without the factor `i`.
 - **Theorem 3.2, proof. Misprint:** `μ` is pluriharmonic, not only plurisubharmonic; `u` must be real.
 - **Theorem 1.3. Restriction and new proof:** formalized in the bidisc, the only case used, for divisors given by a Cousin datum, with Cousin's original method.
+- **§1. Misprints:** "X ∈ Ω" must be `X ⊂ Ω`; "U_i ∩ U_j ≠ 0" must be `≠ ∅`. **Theorem 1.2, proof:** `w|_{U_i}` must be `ω|_{U_i}`.
+- **Definition 2.2. Gap:** a plurisubharmonic function must be upper semicontinuous, with values in `[-∞, ∞)`.
+- **§3. Misprints:** the differentials `dz^I ∧ dz̄^J` are missing in the expression of a current; positivity is that of `i∂∂̄u`; in the bidisc the trace is `2(θ₁₁+θ₂₂)` and `θ₁₁ = ¼Δ_z log|f|`, with the usual Laplacian.
 
 ## Chapter 1
 - **Theorem 4.1, item 4. Error.** With the area measure it is false: for `μ = dm` the operator is `T_μ = π Id`, not compact, and item 1 holds for every `p`. It is true with the invariant measure `(1-|z|²)⁻² dm` in items 1 and 5. As printed, (4) still implies the other items.
 - **Theorem 4.1, item 5. Error** for `p = 1`: (1) does not imply (5) (counterexample formalized in MR1612330). It is true for `p > 1`.
 - **§4, misprint:** the symbol of Berezin is `⟨T k_z, k_z⟩` only up to the factor `π`, with the inner product of `L²(dm)`.
-- **Lemma 8.2. Gap:** it needs `1 < p` and `0 < α < n`.
+- **Theorem 8.2. Gap:** it needs `1 < p` and `0 < α < n`.
 - **Lemma 9.3. Gap:** the constant depends on `p`.
-- **Proposition 9.6. Error:** false for `f = 1`; a condition at infinity is needed.
+- **Proposition 9.6. Error:** false for `f = 1`. It is true for test functions, the case used, and then without the integral over `ω`; it follows from Lemma 9.3, which is proved with a reflected Green kernel.
 - **Proof of Theorem 6.1. Gap:** the argument with moments covers only integer `p`.
 - Misprint: the constant of the kernel is `1/4π`, not `1/2π`, with the standard Laplacian.
+- **Proposition 1.2. Misprints:** `κ_ε(z) = μ(D_z(ε))`; the area of `D_z(ε)` has a factor `π`. **Proof, error:** the bound `1/9` is false for `ε` near 1; it is a constant `c(ε,δ) > 0`.
+- **Lemma 1.3. Misprint:** the second condition of Schur's lemma integrates in the other variable.
+- **Theorem 1.1, proof. Error:** with `h = (1-|w|²)^{-1/2}` the integrals diverge; take `h = (1-|w|²)^{-1/(pq)}`.
+- **Theorem 2.1, proof. Misprints:** the projection has a factor `1/π`; `G(ζ,η)` must depend on `η`. **Gap:** the interchange of integrals in `∫v² = ∬G dμdμ`, because `m` changes sign.
+- **§3. Errors:** the union of the `T_{k+i,j+l}` is not the set of neighbours; the disc of radius `¾(1-|z|)` does not contain `T_{kj}`.
+- **Theorem 4.1. Clarification:** `T` must be self-adjoint for the definition with eigenvalues.
+- **§§6-7. Misprints:** summation indices in (17) and (22). **Example of §7, sign:** `f = exp(-(1+z)/(1-z))`.
+- **Theorem 7.1, proof. Errors:** the logarithm can vanish for the generation `k-1`, take `m ≤ k-2`; the display (21) is garbled; the test function is `(1-s)^{-1/(pq)}`. **Gap:** `p = 1` in the sufficiency; it follows from Corollary 5.1.
+- **Theorem 7.3, proof. Errors:** the constants of the kernels and of `R`; the final estimate of `v` puts an additive term inside `≲`. **Gap:** Schur's lemma fails for `p = 1`.
+- **Proposition 8.1. Sign:** `u = -c_n T₂μ`, `c_n = 1/((n-2)σ_n)`; the same in Corollary 8.3, which is about functions `u ≢ 0`.
+- **§9. Misprints:** the constant `1/((n-2)σ_n)` in (25), a factor 2 in `R[μ]`; the bound `|∇²φ| < 100` is impossible for that cut-off (it needs at least 256).
+- **Lemma 9.2. Gaps:** `δ` is only Lipschitz, a regularized distance is needed; the radii of the local estimate and of the covering do not match. **Errors in the proof:** a boundary term is missing in the first formula; the measure is `μ × y dy`; the estimate of `C[μ̃]` is false near `|x| = 2ε`, and the decay `|x|^{2-n}` is not enough for `p ≤ n/(n-2)`.
+- **Theorem 9.7, proof. Error:** the necessity only controls `μ(B(x, δ(x)/2))`; this is enough.
 
 ## Chapter 2
 - **§1, kernels (32)-(33). Error of sign** in the kernel `k`; and `L[∂∂̄u]` must be `L[i∂∂̄u]`. The constant of the projection `Π` is `1/π²`.
@@ -46,3 +62,12 @@ The details and the corrected arguments are in the documents of `blueprint/`. Th
 - **Lemma 6.4. Gap:** the proof uses the bound of Lemma 6.2 for each term, not for the sum in `ℓ^p`; the constant depends on the separation. In the formal proof the hypotheses `δ ≤ 1` and `h ≤ δ/4` are not needed.
 - **Lemma 6.5. Gap:** the integral that replaces the sum loses a factor `2^{1+ε}`; the constant is still uniform.
 - **Theorem 6.1, proof. Gap:** the perturbation is not defined at `a = 0` (only the points with `|a| > 1/2` are moved); the bound `((α+1)/p) log 1/(1-r)` needs Jensen's inequality.
+- **§3, constant `c_r`. Error:** the density of `dλ` is `(1-ρ²)⁻²`, and the closed formula is wrong; `c_r / log(1/(1-r)) → 1` is right.
+- **Theorem 2.3, proof. Errors:** `U(z_j) = 0` needs the weight `e^{-ψ}`, not `e^{-φ}`; `G[Δφ]` must be compared with its value at `z_j`; a factor `π` in (88). **Gaps, sampling (also in 3.3):** smoothing `ν` loses mass at the edge of the kernel, a continuous majorant is needed; the upper inequality uses that the Laplacian is bounded.
+- **Theorem 2.4, proof. Error:** the Riesz formula for `φ - φ_r` has the wrong sign and lacks two terms.
+- **Theorem 3.3, proof. Errors:** `ν' ⋆ E` need not converge; a factor `1/(1-|z|²)` and the bound of `∂g_r`; wrong references to 3.4. **Theorem 3.4, proof. Gap:** `z ↦ φ_z(ζ)` is not an automorphism.
+- **Theorem 4.1, proof. Errors:** `ψ = φ + πv`, and `φ_r` for `φ` with the averaged hypothesis; some exponents.
+- **Theorem 4.3, proof. Error:** the weight is `(2/p)φ + πv`, and the estimate with `ψ̃` does not give `f ∈ F^p_φ`; `ψ̃` must be replaced by `(2/p)φ`. The formal proof uses MR1655834, for `1 ≤ p < ∞`.
+- **Proposition 4.4. Clarification:** formalized for `ψ ∈ C²`, `Δψ ≥ δ`, with radius 1 in `ψ̃`.
+- **Theorem 4.5, proof. Gap:** the weight has logarithmic poles, and Theorem 4.6 is for smooth weights.
+- **Proposition 6.3. Clarification:** the separation constant is `1/(KM(Γ))` with the `K` of Lemma 6.2.
