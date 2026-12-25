@@ -41,11 +41,11 @@ The details and the corrected arguments are in the documents of `blueprint/`. Th
 - **§1, kernels (32)-(33). Error of sign** in the kernel `k`; and `L[∂∂̄u]` must be `L[i∂∂̄u]`. The constant of the projection `Π` is `1/π²`.
 - **Lemma 1.7. Gap:** it needs `p > 1`. **Misprint:** the exponent in `|D_z²|`, it is `|D_z|`.
 - **Lemma 2.4. Clarification:** `M, N ≥ 0`; the mass of a slice is `π/2` times the number of zeros.
-- **Lemma 2.5, (71), (72). Error of sign** in the term with `Δ`. New proof with Fourier series on the torus.
+- **Lemma 2.5, (71), (72). Error of sign** in the term with `Δ`. The formal proof is new, with Fourier series on the torus; the corrected thesis keeps the original proof, which is right after the change of sign.
 - **Lemma 2.6. Errors and gaps:** the cut-off needs the factor `ε⁻⁴`; `θ₁₁(z₁,ζ₁)` must be `θ₂₂(z₁,ζ₂)`; a conjugate is missing; the reduction to `Θ = 0` near `0` is not justified.
 - **Lemma 2.7. Misprints** in the proof: a factor 4, `D_t × D_t`, the inner integral.
 - **Theorem 2.1'. Clarification:** `Θⁿ` must be the pull-back.
-- **Proposition 2.2. New proof** in `Dⁿ`, with Hankel determinants and the Laurent projection; it also gives the theorem of Rudin that the thesis quotes.
+- **Proposition 2.2. New formal proof** in `Dⁿ` (the proof of the thesis is correct if one accepts its quotations), with Hankel determinants and the Laurent projection; it also gives the theorem of Rudin that the thesis quotes.
 - **Theorem 2.3. Clarification:** `h ≢ 0` and `r ≥ 0` are tacit. The proof is correct; the formal proof uses a factorization without common factors instead of irreducible components.
 - **Example of a divisor of finite area. Error:** false as worded.
 - **Proposition 3.1. Error in the proof:** `ρ₁ρ₂ ≃ min` is false; the argument works with the exponent `4/α`.
@@ -53,6 +53,18 @@ The details and the corrected arguments are in the documents of `blueprint/`. Th
 - **Lemma 3.3. Errors:** the sign of `θ₁₂`, the constant `π/2`, some squares.
 - **Theorem 3.4, proof. Errors:** the exponent on p. 89 is `α+1`; the comparison of p. 90 is false near `∂D_z`. In the formal proof the pointwise bound `ρ(ζ_j) ≤ 2|1-ζ̄_j z_j|` holds everywhere, and the auxiliary point `λ` is not needed.
 - The function `g` with `∫|g'| = ∞` is constructed with Rudin-Shapiro polynomials.
+- **§1, (34)-(35). Misprints:** (34) lacks the constant `1/π²` and has `u_z∘τ_z` for `u∘τ_z`; `R[u]` lacks `1/π²`; the `δ₀` term of (35) has `i/2`, not `i/2π`; `θ₂₂(D_{z₁},z₂)` for `θ₁₁`; the approximating `u_n` must be plurisubharmonic.
+- **§1. Misprints:** `∂∂̄` for `i∂∂̄` in several formulas; `T̄₁T̄₂` for `T̄₁T₂` and reference (14) for the large part; the references to the small and the large part are exchanged after Lemma 1.7; the exponent `p-1` of `μ(D_ζ)` is missing twice; an integral in `z₂` is missing in the last estimate; `D_z` for `D` in Proposition 1.6; in the sufficiency, `P̄₁M₂` for `M₁P̄₂`.
+- **Proposition 1.5. Errors:** the area of `D_{z₁}(ε)` lacks `π`, and the bound `1/9` must be a constant depending on `ε, δ`.
+- **Proposition 1.6, Lemma 1.7. Misprints:** `≤` for `≲` (means over pseudo-hyperbolic discs); the radius `δ < ε` was not defined.
+- **§2, introduction. Misprints:** the condition `r < |z_i|` is missing in the set of Zarantonello; the inner function must not be a *finite* Blaschke product.
+- **Lemma 2.4, proof. Misprint:** `t₁` for `t` as upper limit of an integral.
+- **Lemma 2.5. Gap:** the orientation of `Δ` is not stated (the boundary of `{|ζ₂|<|ζ₁|}`). **Proof, errors:** `I₁K₁` for `I₁K₂`; the kernel of `K` has `ζ-z` for `z-ζ`; the third and fourth terms of each bracket of `m₀` have the wrong sign (they cancel on `T²`).
+- **Lemma 2.6. Misprints:** a factor 2 in the bound `u^ε ≤ (log 2/π)(sup ∫θ₁₁ + sup ∫θ₂₂)`; a parenthesis in (72).
+- **Lemma 2.7. Gap:** the normalization of `dσ` is not said; (74) holds for `dθ`, not for the normalized measure.
+- **Proposition 3.2, proof. Gap:** the step from `β > α+2` to the hypotheses with `α`. **Misprints, also in the example:** `≤` for `≲`.
+- **Lemma 3.3, proof. Error:** a minus sign is missing in `∂̄₂∂₁u_ε`.
+- **Theorem 3.4. Misprint and gap:** the integrand of the hypothesis is in `ζ`; the conditions on `θ₁₁`, `θ₂₂` of Proposition 3.2 were not checked.
 
 ## Chapter 3
 - **3.4 (a). Error:** "per a tota r" must be "per a alguna r".
