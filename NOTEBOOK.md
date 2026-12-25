@@ -22,8 +22,9 @@ The details and the corrected arguments are in the documents of `blueprint/`. Th
 - **Proposition 9.6. Error:** false for `f = 1`. It is true for test functions, the case used, and then without the integral over `ω`; it follows from Lemma 9.3, which is proved with a reflected Green kernel.
 - **Proof of Theorem 6.1. Gap:** the argument with moments covers only integer `p`.
 - Misprint: the constant of the kernel is `1/4π`, not `1/2π`, with the standard Laplacian.
+- **Theorems 6.1, 7.1, Corollary 7.2. Clarification:** only finitely many of the points (or radii) may be `0`.
 - **Proposition 1.2. Misprints:** `κ_ε(z) = μ(D_z(ε))`; the area of `D_z(ε)` has a factor `π`. **Proof, error:** the bound `1/9` is false for `ε` near 1; it is a constant `c(ε,δ) > 0`.
-- **Lemma 1.3. Misprint:** the second condition of Schur's lemma integrates in the other variable.
+- **Lemma 1.3. Misprint:** the second condition of Schur's lemma integrates in the other variable. The formal statement is for σ-finite measures or, more generally, s-finite ones.
 - **Theorem 1.1, proof. Error:** with `h = (1-|w|²)^{-1/2}` the integrals diverge; take `h = (1-|w|²)^{-1/(pq)}`.
 - **Theorem 2.1, proof. Misprints:** the projection has a factor `1/π`; `G(ζ,η)` must depend on `η`. **Gap:** the interchange of integrals in `∫v² = ∬G dμdμ`, because `m` changes sign.
 - **§3. Errors:** the union of the `T_{k+i,j+l}` is not the set of neighbours; the disc of radius `¾(1-|z|)` does not contain `T_{kj}`.
@@ -38,7 +39,7 @@ The details and the corrected arguments are in the documents of `blueprint/`. Th
 
 ## Chapter 2
 - **§1, kernels (32)-(33). Error of sign** in the kernel `k`; and `L[∂∂̄u]` must be `L[i∂∂̄u]`. The constant of the projection `Π` is `1/π²`.
-- **Lemma 1.7. Gap:** it needs `p > 1`.
+- **Lemma 1.7. Gap:** it needs `p > 1`. **Misprint:** the exponent in `|D_z²|`, it is `|D_z|`.
 - **Lemma 2.4. Clarification:** `M, N ≥ 0`; the mass of a slice is `π/2` times the number of zeros.
 - **Lemma 2.5, (71), (72). Error of sign** in the term with `Δ`. New proof with Fourier series on the torus.
 - **Lemma 2.6. Errors and gaps:** the cut-off needs the factor `ε⁻⁴`; `θ₁₁(z₁,ζ₁)` must be `θ₂₂(z₁,ζ₂)`; a conjugate is missing; the reduction to `Θ = 0` near `0` is not justified.
@@ -55,9 +56,10 @@ The details and the corrected arguments are in the documents of `blueprint/`. Th
 
 ## Chapter 3
 - **3.4 (a). Error:** "per a tota r" must be "per a alguna r".
+- **Theorem 4.2. Restriction:** formalized in one variable, for `ψ = ψ₀ + ∑_{s∈S} log|z-s|²` with `ψ₀ ∈ C²(ℂ)` and `S` finite, smooth data with compact support, and radius 1 in `ψ̃`. The supremum `ψ̃` is taken off the poles; the statement of MR1340337 uses there the value `log 0 = 0` of Lean, which weakens it (found in the review rv10, and repaired).
 - **Theorem 4.3. Misprint:** `F²_φ` for `F^p_φ`.
 - **Proposition 4.4. Error:** signs of the exponents.
-- **Theorem 4.5. Misprint:** a superfluous factor.
+- **Theorem 4.5. Error:** the factor `(1-|z_j|²)` in the condition on the data must be removed. With it the statement is false for every weight and every infinite uniformly separated sequence (`theorem4_5_printed_false`).
 - **§6, norm of `B^p_α`. Misprint:** the exponent `1/p` is missing.
 - **Lemma 6.4. Gap:** the proof uses the bound of Lemma 6.2 for each term, not for the sum in `ℓ^p`; the constant depends on the separation. In the formal proof the hypotheses `δ ≤ 1` and `h ≤ δ/4` are not needed.
 - **Lemma 6.5. Gap:** the integral that replaces the sum loses a factor `2^{1+ε}`; the constant is still uniform.

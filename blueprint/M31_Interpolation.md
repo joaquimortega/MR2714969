@@ -83,3 +83,15 @@ F3. Riesz-Thorin (`TauCeti … RieszThorin.Bochner`, `norm_rieszThorin_apply_le`
 measure, so `L^∞ ⊂ L²` and `T` is defined on both), target `L^•(ℂ)`. The bound does not depend on `R`.
 F4. General `f`: `f_R = f 1_{D(0,R)}` truncated also in height is Cauchy in the weighted `L^p`; by linearity so are the solutions; the limit is a weak solution since
 convergence in the weighted `L^p` implies convergence in `L¹_loc` (`ψ̃` is locally bounded). The case `p = 2` is F1 alone.
+
+## Implementation notes (4.4)
+Files in `TesiOrtegaCerda/Chapter3/Interpolation/`; `proposition4_4` is proved in `Prop44.lean` with the frozen header.
+* `Prop44Canonical.lean`: the canonical solution (existence with the `L²` estimate, uniqueness a.e., linearity); `p`-th powers of the weighted norms.
+* `Prop44Bounded.lean` (`exists_sup_estimate`): the `L^∞` estimate for bounded data with compact support, from Theorem F (`BOC.theoremF_holds`, no poles) by mollification.
+* `Prop44.lean`: `e^{-ψ̃/2}T(e^{ψ/2}·)` from `L^•(D(0,R))` to `L^•(ℂ)` is bounded for `• = 2, ∞` (`exists_clm`, `eLpNorm_vOp_two`, `eLpNorm_vOp_top`), hence, by
+  Riesz-Thorin from TauCeti, for `• = p` with a constant independent of `R` (`eLpNorm_bounded`; `p = 2` directly). General data: the truncations of `F = e^{-ψ/2}f` in
+  modulus and support converge in `L^p` (`tendsto_trunc`); the functions `e^{-ψ̃/2}u_n` are Cauchy in `L^p` (`eLpNorm_canonical_le`), and the limit gives a weak
+  solution (`isWeakDbarSol_of_limit`).
+* NOTEBOOK (error of the thesis): the signs of the exponents of the weights in 4.4 are missing.
+* NOTEBOOK (deviations): `ψ̃` is the supremum over the radius `1` (the thesis: the unspecified `ε₀/2` of Theorem 4.2; a larger radius gives a weaker conclusion);
+  `δ ≤ Δψ` with `ψ ∈ C²` (the thesis: `ψ` subharmonic with `Δψ > δ`).
