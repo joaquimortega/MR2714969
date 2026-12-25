@@ -52,12 +52,12 @@ def pseudoDisc (w : ℂ) (ε : ℝ) : Set ℂ := {ζ | ζ ∈ disc ∧ OC.pseudo
 
 private theorem norm_lt_one {z : ℂ} (hz : z ∈ disc) : ‖z‖ < 1 := by simpa using hz
 
-private theorem pseudoDisc_symm {w z : ℂ} {ε : ℝ} (hw : w ∈ disc) (h : z ∈ pseudoDisc w ε) :
+theorem pseudoDisc_symm {w z : ℂ} {ε : ℝ} (hw : w ∈ disc) (h : z ∈ pseudoDisc w ε) :
     w ∈ pseudoDisc z ε :=
   ⟨hw, OC.pseudoHyp_comm w z ▸ h.2⟩
 
 /-- A Euclidean disc of radius `r (1 - |w|)` is contained in `D_w(r)`. -/
-private theorem ball_subset_pseudoDisc {w : ℂ} (hw : w ∈ disc) {r : ℝ} (hr : r ≤ 1) :
+theorem ball_subset_pseudoDisc {w : ℂ} (hw : w ∈ disc) {r : ℝ} (hr : r ≤ 1) :
     ball w (r * (1 - ‖w‖)) ⊆ pseudoDisc w r := by
   intro ζ hζ
   have hw1 := norm_lt_one hw
@@ -76,7 +76,7 @@ private theorem ball_subset_pseudoDisc {w : ℂ} (hw : w ∈ disc) {r : ℝ} (hr
   exact hζ.trans_le (mul_le_mul_of_nonneg_left hD hr0.le)
 
 /-- `D_w(ε)` is contained in the Euclidean disc of radius `2ε/(1-ε) (1 - |w|)`. -/
-private theorem pseudoDisc_subset_ball {w : ℂ} (hw : w ∈ disc) {ε : ℝ} (hε : ε < 1) :
+theorem pseudoDisc_subset_ball {w : ℂ} (hw : w ∈ disc) {ε : ℝ} (hε : ε < 1) :
     pseudoDisc w ε ⊆ ball w (2 * ε / (1 - ε) * (1 - ‖w‖)) := by
   intro ζ ⟨hζ, h⟩
   have hw1 := norm_lt_one hw
@@ -97,7 +97,7 @@ private theorem pseudoDisc_subset_ball {w : ℂ} (hw : w ∈ disc) {ε : ℝ} (h
   nlinarith
 
 /-- Points of `D_w(ε)` have comparable distance to the circle. -/
-private theorem le_one_sub_norm_of_mem {w ζ : ℂ} (hw : w ∈ disc) {ε : ℝ} (hε : ε < 1)
+theorem le_one_sub_norm_of_mem {w ζ : ℂ} (hw : w ∈ disc) {ε : ℝ} (hε : ε < 1)
     (h : ζ ∈ pseudoDisc w ε) : (1 - ε ^ 2) / 4 * (1 - ‖w‖) ≤ 1 - ‖ζ‖ := by
   obtain ⟨hζ, h⟩ := h
   have hw1 := norm_lt_one hw
@@ -125,7 +125,7 @@ private theorem le_one_sub_norm_of_mem {w ζ : ℂ} (hw : w ∈ disc) {ε : ℝ}
     nlinarith
   linarith
 
-private theorem measurableSet_pseudoGraph (ε : ℝ) :
+theorem measurableSet_pseudoGraph (ε : ℝ) :
     MeasurableSet {q : ℂ × ℂ | q.2 ∈ pseudoDisc q.1 ε} := by
   refine ((measurableSet_ball (x := (0 : ℂ)) (ε := 1)).preimage measurable_snd).inter
     (measurableSet_lt (f := fun q : ℂ × ℂ ↦ OC.pseudoHyp q.1 q.2) (g := fun _ ↦ ε)
@@ -133,10 +133,10 @@ private theorem measurableSet_pseudoGraph (ε : ℝ) :
   unfold OC.pseudoHyp
   fun_prop
 
-private theorem measurableSet_pseudoDisc (w : ℂ) (ε : ℝ) : MeasurableSet (pseudoDisc w ε) :=
+theorem measurableSet_pseudoDisc (w : ℂ) (ε : ℝ) : MeasurableSet (pseudoDisc w ε) :=
   (measurableSet_pseudoGraph ε).preimage measurable_prodMk_left
 
-private theorem sigmaFinite_restrict_disc {μ : Measure ℂ}
+theorem sigmaFinite_restrict_disc {μ : Measure ℂ}
     (hμ : ∀ K : Set ℂ, IsCompact K → K ⊆ disc → μ K < ∞) : SigmaFinite (μ.restrict disc) := by
   refine ⟨⟨⟨fun n ↦ closedBall 0 (1 - 1 / (n + 1)) ∪ discᶜ, fun _ ↦ trivial, fun n ↦ ?_, ?_⟩⟩⟩
   · have hsub : closedBall (0 : ℂ) (1 - 1 / (n + 1)) ⊆ disc :=

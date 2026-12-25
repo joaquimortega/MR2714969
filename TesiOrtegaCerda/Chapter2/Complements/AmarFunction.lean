@@ -288,16 +288,23 @@ theorem exists_amar_function :
 
 /-- **§2, Amar's example**, without hypotheses: there is a divisor `X = Z(g)` of the bidisc,
 `g(z) = f((z₁ + z₂²)/2)` with `f ∈ L²(𝔻)`, which is not the zero set of any bounded holomorphic
-function, while `g (z₂² - z₁)²` is bounded. -/
+function, while `k = g (z₂² - z₁)²` is bounded; `X ≤ Z(k)`, and `X`, `Z(k)` agree off
+`{z₂² = z₁}`, in particular on `{0 < |z₁| = |z₂|}`. -/
 theorem exists_amar_example :
     ∃ f : ℂ → ℂ, DifferentiableOn ℂ f (ball 0 1) ∧ (∃ w ∈ ball (0 : ℂ) 1, f w ≠ 0) ∧
+      (∫⁻ w in ball (0 : ℂ) 1, ENNReal.ofReal (‖f w‖ ^ 2)) < ∞ ∧
       (¬ ∃ h : ℂ × ℂ → ℂ, COC.IsBoundedHolomorphicOn h (ball 0 1) ∧
         {z ∈ ball (0 : ℂ × ℂ) 1 | h z = 0} =
           {z ∈ ball (0 : ℂ × ℂ) 1 | f ((z.1 + z.2 ^ 2) / 2) = 0}) ∧
       COC.IsBoundedHolomorphicOn
-        (fun z : ℂ × ℂ ↦ f ((z.1 + z.2 ^ 2) / 2) * (z.2 ^ 2 - z.1) ^ 2) (ball 0 1) := by
+        (fun z : ℂ × ℂ ↦ f ((z.1 + z.2 ^ 2) / 2) * (z.2 ^ 2 - z.1) ^ 2) (ball 0 1) ∧
+      COC.DivisorLEOn (fun z : ℂ × ℂ ↦ f ((z.1 + z.2 ^ 2) / 2))
+        (fun z : ℂ × ℂ ↦ f ((z.1 + z.2 ^ 2) / 2) * (z.2 ^ 2 - z.1) ^ 2) (ball 0 1) ∧
+      COC.SameDivisorOn (fun z : ℂ × ℂ ↦ f ((z.1 + z.2 ^ 2) / 2) * (z.2 ^ 2 - z.1) ^ 2)
+        (fun z : ℂ × ℂ ↦ f ((z.1 + z.2 ^ 2) / 2)) {z ∈ ball (0 : ℂ × ℂ) 1 | z.2 ^ 2 ≠ z.1} := by
   obtain ⟨f, a, L, hf, hf0, hL0, hL, hinj, haD, ha0, hdiv⟩ := exists_amar_function
-  exact ⟨f, hf, hf0, example_amar_not_zeroSet hf0 hinj haD ha0 hdiv,
-    (example_amar_bounded hf hL0 hL (r := 0) le_rfl).1⟩
+  have h := example_amar_bounded hf hL0 hL (r := 0) le_rfl
+  exact ⟨f, hf, hf0, hL.trans_lt ENNReal.ofReal_lt_top,
+    example_amar_not_zeroSet hf0 hinj haD ha0 hdiv, h.1, h.2.2.1, h.2.2.2.1⟩
 
 end Tesi.Chapter2

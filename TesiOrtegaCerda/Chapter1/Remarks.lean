@@ -177,52 +177,6 @@ theorem beller_example :
 
 private theorem norm_lt_one_of_mem {z : ℂ} (hz : z ∈ disc) : ‖z‖ < 1 := by simpa [disc] using hz
 
-/-- A Euclidean disc of radius `r (1 - |w|)` is contained in `D_w(r)`
-(copy of the private lemma of `Chapter1/Results`). -/
-private theorem ball_subset_pseudoDisc' {w : ℂ} (hw : w ∈ disc) {r : ℝ} (hr : r ≤ 1) :
-    ball w (r * (1 - ‖w‖)) ⊆ pseudoDisc w r := by
-  intro ζ hζ
-  have hw1 := norm_lt_one_of_mem hw
-  rw [mem_ball, dist_eq_norm] at hζ
-  have h1 : ‖ζ‖ < 1 := by
-    have := norm_le_norm_add_norm_sub' ζ w
-    nlinarith
-  have hζd : ζ ∈ disc := by simpa [disc] using h1
-  have hr0 : 0 < r := pos_of_mul_pos_left ((norm_nonneg _).trans_lt hζ) (by linarith)
-  have hD : 1 - ‖w‖ ≤ ‖1 - conj w * ζ‖ := by
-    have := norm_sub_norm_le (1 : ℂ) (conj w * ζ)
-    rw [norm_one, norm_mul, Complex.norm_conj] at this
-    nlinarith [norm_nonneg w]
-  refine ⟨hζd, ?_⟩
-  rw [OC.pseudoHyp, div_lt_iff₀ (lt_of_lt_of_le (by linarith) hD), norm_sub_rev]
-  exact hζ.trans_le (mul_le_mul_of_nonneg_left hD hr0.le)
-
-private theorem measurableSet_pseudoGraph' (ε : ℝ) :
-    MeasurableSet {q : ℂ × ℂ | q.2 ∈ pseudoDisc q.1 ε} := by
-  refine ((measurableSet_ball (x := (0 : ℂ)) (ε := 1)).preimage measurable_snd).inter
-    (measurableSet_lt (f := fun q : ℂ × ℂ ↦ OC.pseudoHyp q.1 q.2) (g := fun _ ↦ ε)
-      ?_ measurable_const)
-  unfold OC.pseudoHyp
-  fun_prop
-
-private theorem sigmaFinite_restrict_disc' {μ : Measure ℂ}
-    (hμ : ∀ K : Set ℂ, IsCompact K → K ⊆ disc → μ K < ∞) : SigmaFinite (μ.restrict disc) := by
-  refine ⟨⟨⟨fun n ↦ closedBall 0 (1 - 1 / (n + 1)) ∪ discᶜ, fun _ ↦ trivial, fun n ↦ ?_, ?_⟩⟩⟩
-  · have hsub : closedBall (0 : ℂ) (1 - 1 / (n + 1)) ⊆ disc :=
-      closedBall_subset_ball (by have : (0 : ℝ) < 1 / (n + 1) := by positivity
-                                 linarith)
-    refine (measure_union_le _ _).trans_lt (ENNReal.add_lt_top.2 ⟨?_, ?_⟩)
-    · exact (Measure.restrict_apply_le _ _).trans_lt (hμ _ (isCompact_closedBall _ _) hsub)
-    · simp [disc, Measure.restrict_apply measurableSet_ball.compl]
-  · refine eq_univ_of_forall fun z ↦ mem_iUnion.2 ?_
-    by_cases hz : z ∈ disc
-    · obtain ⟨n, hn⟩ := exists_nat_one_div_lt
-        (show 0 < 1 - ‖z‖ by linarith [norm_lt_one_of_mem hz])
-      refine ⟨n, Or.inl ?_⟩
-      rw [mem_closedBall_zero_iff]
-      linarith
-    · exact ⟨0, Or.inr hz⟩
-
 /-- **Remark after the proof of Theorem 1.1.** The condition `μ (D_w(ε)) ∈ L^p(𝔻)` is equivalent
 to `∫ μ(D_z(ε))^{p-1} (1 - |z|²)² dμ(z) < ∞`, for `1 ≤ p` and `0 < ε < 1`. -/
 theorem remark_theorem1_1 {p : ℝ} (hp : 1 ≤ p) {ε : ℝ} (hε : ε ∈ Ioo (0 : ℝ) 1) {μ : Measure ℂ}
@@ -241,15 +195,15 @@ theorem remark_theorem1_1 {p : ℝ} (hp : 1 ≤ p) {ε : ℝ} (hε : ε ∈ Ioo 
     have hη1 : η < 1 := by rw [hη]; linarith
     have hfin := (proposition1_2 hp (δ := ε) (ε := δ) ⟨hε0, hε1⟩
       ⟨hδ0, by rw [hδ]; linarith⟩ hμ).1 h
-    have := sigmaFinite_restrict_disc' hμ
+    have := sigmaFinite_restrict_disc hμ
     have hres : ∀ (w : ℂ) (r : ℝ), μ (pseudoDisc w r) = μ.restrict disc (pseudoDisc w r) :=
       fun w r ↦ (Measure.restrict_eq_self μ
         (show pseudoDisc w r ⊆ disc from fun _ h ↦ h.1)).symm
     have hmeas : ∀ r : ℝ, Measurable fun w ↦ μ (pseudoDisc w r) := fun r ↦ by
       simp_rw [hres _ r]
-      exact measurable_measure_prodMk_left (measurableSet_pseudoGraph' r)
+      exact measurable_measure_prodMk_left (measurableSet_pseudoGraph r)
     have hsec : ∀ (w : ℂ) (r : ℝ), MeasurableSet (pseudoDisc w r) :=
-      fun w r ↦ (measurableSet_pseudoGraph' r).preimage measurable_prodMk_left
+      measurableSet_pseudoDisc
     set Φ : ℂ → ℝ≥0∞ := fun z ↦ μ (pseudoDisc z ε) ^ (p - 1) with hΦ
     have hΦm : Measurable Φ := (hmeas ε).pow_const _
     obtain ⟨F, hF⟩ : ∃ F : ℂ → ℂ → ℝ≥0∞, F = fun w z ↦ (pseudoDisc w η).indicator Φ z :=
@@ -258,7 +212,7 @@ theorem remark_theorem1_1 {p : ℝ} (hp : 1 ≤ p) {ε : ℝ} (hε : ε ∈ Ioo 
       have e : Function.uncurry F = {q : ℂ × ℂ | q.2 ∈ pseudoDisc q.1 η}.indicator
           (fun q ↦ Φ q.2) := by rw [hF]; rfl
       rw [e]
-      exact (hΦm.comp measurable_snd).indicator (measurableSet_pseudoGraph' η)
+      exact (hΦm.comp measurable_snd).indicator (measurableSet_pseudoGraph η)
     -- the inner integral in `w`
     have h1 : ∀ w ∈ disc, ∫⁻ z, F w z ∂(μ.restrict disc) ≤ μ (pseudoDisc w δ) ^ p := by
       intro w hw
@@ -296,7 +250,7 @@ theorem remark_theorem1_1 {p : ℝ} (hp : 1 ≤ p) {ε : ℝ} (hε : ε ∈ Ioo 
       rw [lintegral_indicator_const (hsec _ _), Measure.restrict_eq_self volume
         (show pseudoDisc z η ⊆ disc from fun _ h ↦ h.1), mul_left_comm]
       refine mul_le_mul' le_rfl ?_
-      refine le_trans ?_ (measure_mono (ball_subset_pseudoDisc' hz hη1.le))
+      refine le_trans ?_ (measure_mono (ball_subset_pseudoDisc hz hη1.le))
       rw [OC.volume_ball_complex _ (mul_nonneg hη0.le (by linarith)),
         ← ENNReal.ofReal_mul hc0.le]
       refine ENNReal.ofReal_le_ofReal ?_
@@ -327,7 +281,7 @@ theorem remark_theorem1_1 {p : ℝ} (hp : 1 ≤ p) {ε : ℝ} (hε : ε ∈ Ioo 
       have hz1 := norm_lt_one_of_mem hz
       rw [bdist_disc hz]
       refine mul_le_mul' (ENNReal.rpow_le_rpow
-        (measure_mono (ball_subset_pseudoDisc' hz hε1.le)) hp1) (ENNReal.ofReal_le_ofReal ?_)
+        (measure_mono (ball_subset_pseudoDisc hz hε1.le)) hp1) (ENNReal.ofReal_le_ofReal ?_)
       exact pow_le_pow_left₀ (by linarith) (by nlinarith [norm_nonneg z]) 2
     have hpot := (remark3_4 (E := ℂ) (by simp) isC2Domain_disc hμ hp ⟨hε0, hε1⟩).2 hΩ
     have hT := theorem3_1 (E := ℂ) (by simp) isC2Domain_disc hμ hp

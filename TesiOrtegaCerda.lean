@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Joaquim Ortega-Cerdà
 -/
 import TesiOrtegaCerda.Chapter0
+import TesiOrtegaCerda.Chapter1.BellerStrict
 import TesiOrtegaCerda.Chapter1.Quoted
 import TesiOrtegaCerda.Chapter1.Remarks
 import TesiOrtegaCerda.Chapter1.Results

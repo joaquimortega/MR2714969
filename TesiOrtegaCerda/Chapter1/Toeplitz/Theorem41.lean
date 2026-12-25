@@ -9,11 +9,16 @@ import TesiOrtegaCerda.Chapter1.Toeplitz.Carleson
 /-!
 # Theorem 4.1 of chapter 1
 
-With `A(z) = ν(Δ(z, 1/2)) (1 - |z|)⁻²` and `dλ = (1 - |z|²)⁻² dm`, the following are proved:
+With `A(z) = ν(D(z, (1 - |z|)/2)) (1 - |z|)⁻²`, where `D` is a Euclidean disc, and
+`dλ = (1 - |z|²)⁻² dm`, the following are proved:
 
 * `A ∈ L^p(dm)` ⟺ weak solution of `(1 - |z|²)² Δu = ν` in `L^p` ⟺ `L^q` Carleson measure
-  (`theorem4_1`), and for `p > 1` ⟺ `ν̃ ∈ L^p(dm)` (`theorem4_1_berezin`);
+  (`theorem4_1`), and for `p > 1` ⟺ `ν̃ ∈ L^p(dm)` (`theorem4_1_berezin`; the implication from
+  `ν̃` holds also for `p = 1`, `theorem4_1_five_one`);
 * `A ∈ L^p(dλ)` ⟺ `T_ν ∈ S_p` ⟺ `ν̃ ∈ L^p(dλ)` (`theorem4_1_schatten`).
+
+`PseudoDisc.lean`: `A ∈ L^p(dm)` is equivalent to the condition of the thesis,
+`ν(D_z)/|D_z| ∈ L^p(dm)` with the pseudo-hyperbolic discs `D_z = D_z(ε)`.
 
 ## Implementation notes
 
@@ -383,6 +388,13 @@ theorem theorem4_1_berezin {p : ℝ} (hp : 1 < p) {ν : Measure ℂ} :
   have hν := Disc.measure_lt_top_of_bergmanRatio hlam (zero_lt_one.trans hp) h
   have h12 := (Disc.theorem4_4_ab hp.le hν).out 1 2
   exact h12.1 ⟨_, hlam, h⟩
+
+/-- **Theorem 4.1 of chapter 1**, (5) ⇒ (1), also for `p = 1`; (2) and (3) follow from
+`theorem4_1`. -/
+theorem theorem4_1_five_one {p : ℝ} (hp : 1 ≤ p) {ν : Measure ℂ}
+    (h : ∫⁻ z in BrOC.disc, BrOC.berezin ν z ^ p < ∞) :
+    ∫⁻ z in BrOC.disc, BrOC.Disc.bergmanRatio ν (1 / 2) z ^ p < ∞ :=
+  BrOC.Disc.theorem4_4_ea (zero_le_one.trans hp) h _ ⟨by norm_num, by norm_num⟩
 
 /-- **Theorem 4.1 of chapter 1**, (1) ⟺ (2) ⟺ (3), `1 ≤ p < ∞`. The thesis assumes
 that `ν` is finite; it is enough that it is finite on the compact subsets of the disc. -/
