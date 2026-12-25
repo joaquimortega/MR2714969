@@ -194,36 +194,140 @@ private lemma tw_neg (c : ℂ) : tw (-1) c = c := by
 private lemma tw_one (c : ℂ) : tw 1 c = conj c := by
   apply Complex.ext <;> simp [tw]
 
+/-- `D2 s j Φ` vanishes off the support of `Φ`. -/
+private lemma D2_eq_zero_of_notMem_tsupport (s : ℂ) (j : Fin 2) (Φ : 𝓓(ZB.bidisc, ℂ))
+    {z : ℂ × ℂ} (hz : z ∉ tsupport Φ) : D2 s j Φ z = 0 := by
+  have : fderiv ℝ Φ z = 0 := fderiv_of_notMem_tsupport ℝ hz
+  simp [D2, this]
+
+/-- `D2 s j Φ` is a test function. -/
+private lemma exists_testFunction_D2 (s : ℂ) (j : Fin 2) (Φ : 𝓓(ZB.bidisc, ℂ)) :
+    ∃ Ψ : 𝓓(ZB.bidisc, ℂ), ⇑Ψ = D2 s j Φ := by
+  have hD : ∀ z ∉ tsupport Φ, D2 s j Φ z = 0 :=
+    fun _ ↦ D2_eq_zero_of_notMem_tsupport s j Φ
+  have h : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (fderiv ℝ Φ) := Φ.contDiff.fderiv_right (by simp)
+  exact ⟨⟨D2 s j Φ, ((h.clm_apply contDiff_const).add
+    (contDiff_const.mul (h.clm_apply contDiff_const))).div_const 2,
+    HasCompactSupport.intro Φ.hasCompactSupport.isCompact hD,
+    (closure_minimal (show Function.support (D2 s j Φ) ⊆ tsupport Φ from
+      fun z hz ↦ by_contra fun h ↦ hz (hD z h))
+      (isClosed_tsupport Φ)).trans Φ.tsupport_subset⟩, rfl⟩
+
+/-- `a(x) g'(x)`, possibly with `g'` conjugated, is continuous in the disc. -/
+private lemma continuousOn_mul_tw_deriv (hg : DifferentiableOn ℂ g ZB.disc) (s : ℂ) {a : ℂ → ℂ}
+    (ha : ContinuousOn a ZB.disc) : ContinuousOn (fun x ↦ a x * tw s (deriv g x)) ZB.disc := by
+  have hg' : ContinuousOn (deriv g) ZB.disc := (hg.deriv isOpen_disc').continuousOn
+  refine ha.mul ?_
+  unfold tw
+  exact (Complex.continuous_ofReal.comp_continuousOn
+    (Complex.continuous_re.comp_continuousOn hg')).sub (continuousOn_const.mul
+    (Complex.continuous_ofReal.comp_continuousOn (Complex.continuous_im.comp_continuousOn hg')))
+
+/-- Off the projection of the support of `Φ`, the function `a(x) Φ(x, t + g x)` vanishes
+locally. -/
+private lemma sheared_eventuallyEq_zero (g a : ℂ → ℂ) (Φ : 𝓓(ZB.bidisc, ℂ)) (t : ℂ) {x : ℂ}
+    (hx : x ∉ Prod.fst '' tsupport Φ) :
+    (fun y ↦ a y * Φ (y, t + ext g y)) =ᶠ[𝓝 x] fun _ ↦ 0 := by
+  filter_upwards [eventually_notMem_tsupport Φ hx] with y hy
+  simp only [image_eq_zero_of_notMem_tsupport (hy _), mul_zero]
+
+/-- In the disc, `ext g` can be replaced by `g` in `a(x) Φ(x, t + g x)`. -/
+private lemma sheared_eventuallyEq (g a : ℂ → ℂ) (Φ : 𝓓(ZB.bidisc, ℂ)) (t : ℂ) {x : ℂ}
+    (hx : x ∈ ZB.disc) :
+    (fun y ↦ a y * Φ (y, t + ext g y)) =ᶠ[𝓝 x] fun y ↦ a y * Φ (y, t + g y) := by
+  filter_upwards [ext_eventuallyEq (g := g) hx] with y hy
+  simp only [hy]
+
+/-- The integral of the derivative `D1 s` of `x ↦ a(x) Φ(x, t + g x)` vanishes. -/
+private lemma integral_D1_sheared (hg : DifferentiableOn ℂ g ZB.disc) {s : ℂ} (hs : s ^ 2 = 1)
+    {a : ℂ → ℂ} (ha : ContDiffOn ℝ 1 a ZB.disc) (Φ : 𝓓(ZB.bidisc, ℂ)) (t : ℂ) :
+    ∫ x, D1 s (fun x ↦ a x * Φ (x, t + ext g x)) x = 0 := by
+  obtain ⟨hK, hKd⟩ := fst_tsupport Φ
+  set A : ℂ → ℂ := fun x ↦ a x * Φ (x, t + ext g x)
+  have hgr : ∀ x ∈ ZB.disc, ContDiffAt ℝ 1 g x := fun x hx ↦
+    ((hg.analyticOnNhd isOpen_disc' x hx).contDiffAt (n := 1)).restrict_scalars ℝ
+  have hΦ1 : ContDiff ℝ 1 Φ := Φ.contDiff.of_le (by simp)
+  have hAC : ContDiff ℝ 1 A := by
+    rw [contDiff_iff_contDiffAt]
+    intro x
+    by_cases hx : x ∈ ZB.disc
+    · refine ContDiffAt.congr_of_eventuallyEq ?_ (sheared_eventuallyEq g a Φ t hx)
+      exact (ha.contDiffAt (isOpen_disc'.mem_nhds hx)).mul
+        (hΦ1.contDiffAt.comp x (contDiffAt_id.prodMk (contDiffAt_const.add (hgr x hx))))
+    · exact contDiffAt_const.congr_of_eventuallyEq
+        (sheared_eventuallyEq_zero g a Φ t fun h ↦ hx (hKd h))
+  have hAs : HasCompactSupport A :=
+    HasCompactSupport.intro hK fun x hx ↦ (sheared_eventuallyEq_zero g a Φ t hx).eq_of_nhds
+  rcases sq_eq_one_iff.1 hs with h | h
+  · have : D1 s A = AnalysisToolkit.dbar A := by
+      funext x
+      simp only [D1, h, AnalysisToolkit.dbar, one_mul]
+      ring
+    rw [this]
+    exact AnalysisToolkit.integral_dbar_eq_zero hAC hAs
+  · have : D1 s A = AnalysisToolkit.dz A := by
+      funext x
+      simp only [D1, h, AnalysisToolkit.dz]
+      ring
+    rw [this]
+    exact AnalysisToolkit.integral_dz_eq_zero hAC hAs
+
+/-- The chain rule along the graph: `D1 s` of `a(x) Φ(x, t + g x)`. -/
+private lemma D1_sheared (hg : DifferentiableOn ℂ g ZB.disc) {s : ℂ} (hs : s ^ 2 = 1)
+    {a : ℂ → ℂ} (ha : ContDiffOn ℝ 1 a ZB.disc) (ha0 : ∀ x ∈ ZB.disc, D1 s a x = 0)
+    (Φ : 𝓓(ZB.bidisc, ℂ)) (t : ℂ) {x : ℂ} (hx : x ∈ ZB.disc) :
+    D1 s (fun x ↦ a x * Φ (x, t + ext g x)) x =
+      a x * D2 s 0 Φ (x, t + g x) + a x * tw s (deriv g x) * D2 s 1 Φ (x, t + g x) := by
+  have hΦ1 : ContDiff ℝ 1 Φ := Φ.contDiff.of_le (by simp)
+  have had : DifferentiableAt ℝ a x :=
+    (ha.contDiffAt (isOpen_disc'.mem_nhds hx)).differentiableAt one_ne_zero
+  have hgd : HasFDerivAt g
+      (deriv g x • ContinuousLinearMap.id ℝ ℂ) x :=
+    ((hg.differentiableAt (isOpen_disc'.mem_nhds hx)).hasDerivAt).complexToReal_fderiv
+  have hcomp : HasFDerivAt (fun y ↦ Φ (y, t + g y))
+      ((fderiv ℝ Φ (x, t + g x)).comp
+        ((ContinuousLinearMap.id ℝ ℂ).prod (deriv g x • ContinuousLinearMap.id ℝ ℂ))) x :=
+    ((hΦ1.differentiable one_ne_zero) _).hasFDerivAt.comp x
+      ((hasFDerivAt_id x).prodMk (hgd.const_add t))
+  have hder := (had.hasFDerivAt.mul hcomp).congr_of_eventuallyEq (sheared_eventuallyEq g a Φ t hx)
+  set L := fderiv ℝ Φ (x, t + g x) with hL
+  have hsplit : ∀ v : ℂ, L (v, deriv g x * v) = L (v, 0) + L (0, deriv g x * v) := by
+    intro v
+    rw [← map_add, Prod.mk_add_mk, add_zero, zero_add]
+  have hlin : ∀ c : ℂ, L (0, c) = c.re • L (0, 1) + c.im • L (0, Complex.I) := by
+    intro c
+    rw [← map_smul, ← map_smul, ← map_add]
+    congr 1
+    ext <;> simp
+  have h0 := ha0 x hx
+  simp only [D1] at h0 ⊢
+  rw [hder.fderiv]
+  have hs' : s ^ 2 * Complex.I ^ 2 = -1 := by rw [hs, Complex.I_sq, one_mul]
+  have d0 : ZB.dir 0 = (1, 0) := rfl
+  have d1 : ZB.dir 1 = (0, 1) := rfl
+  simp only [D2, tw, d0, d1, Prod.smul_mk, smul_eq_mul, mul_one, mul_zero,
+    ← hL, add_apply, smul_apply,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
+    ContinuousLinearMap.id_apply]
+  have hsplit1 := hsplit 1
+  rw [mul_one] at hsplit1
+  rw [hsplit1, hsplit Complex.I, hlin (deriv g x), hlin (deriv g x * Complex.I)]
+  simp only [Complex.mul_I_re, Complex.mul_I_im, Complex.real_smul, Complex.ofReal_neg]
+  linear_combination (Φ (x, t + g x)) * h0 +
+    (a x * (deriv g x).im * L (0, Complex.I) / 2) * hs'
+
 /-- The integrals of `log |z₂ - g(z₁)|` against a derivative along the graph vanish. -/
 private lemma I_tangential (hg : DifferentiableOn ℂ g ZB.disc) {s : ℂ} (hs : s ^ 2 = 1)
     {a : ℂ → ℂ} (ha : ContDiffOn ℝ 1 a ZB.disc) (ha0 : ∀ x ∈ ZB.disc, D1 s a x = 0)
     (Φ : 𝓓(ZB.bidisc, ℂ)) :
     I g (fun z ↦ a z.1 * D2 s 0 Φ z) +
       I g (fun z ↦ a z.1 * tw s (deriv g z.1) * D2 s 1 Φ z) = 0 := by
-  obtain ⟨hK, hKd⟩ := fst_tsupport Φ
-  have hD : ∀ j, ∀ z ∉ tsupport Φ, D2 s j Φ z = 0 := by
-    intro j z hz
-    have : fderiv ℝ Φ z = 0 := fderiv_of_notMem_tsupport ℝ hz
-    simp [D2, this]
-  -- `D2 s j Φ` is a test function
-  have htest : ∀ j, ∃ Ψ : 𝓓(ZB.bidisc, ℂ), ⇑Ψ = D2 s j Φ := by
-    intro j
-    have h : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (fderiv ℝ Φ) := Φ.contDiff.fderiv_right (by simp)
-    refine ⟨⟨D2 s j Φ, ((h.clm_apply contDiff_const).add
-      (contDiff_const.mul (h.clm_apply contDiff_const))).div_const 2,
-      HasCompactSupport.intro Φ.hasCompactSupport.isCompact (hD j),
-      (closure_minimal (show Function.support (D2 s j Φ) ⊆ tsupport Φ from
-        fun z hz ↦ by_contra fun h ↦ hz (hD j z h))
-        (isClosed_tsupport Φ)).trans Φ.tsupport_subset⟩, rfl⟩
-  obtain ⟨Ψ₀, h₀⟩ := htest 0
-  obtain ⟨Ψ₁, h₁⟩ := htest 1
-  have hg' : ContinuousOn (deriv g) ZB.disc := (hg.deriv isOpen_disc').continuousOn
-  have hac : ContinuousOn (fun x ↦ a x * tw s (deriv g x)) ZB.disc := by
-    refine ha.continuousOn.mul ?_
-    unfold tw
-    exact (Complex.continuous_ofReal.comp_continuousOn
-      (Complex.continuous_re.comp_continuousOn hg')).sub (continuousOn_const.mul
-      (Complex.continuous_ofReal.comp_continuousOn (Complex.continuous_im.comp_continuousOn hg')))
+  have hKd := (fst_tsupport Φ).2
+  have hD : ∀ j, ∀ z ∉ tsupport Φ, D2 s j Φ z = 0 :=
+    fun j _ ↦ D2_eq_zero_of_notMem_tsupport s j Φ
+  obtain ⟨Ψ₀, h₀⟩ := exists_testFunction_D2 s 0 Φ
+  obtain ⟨Ψ₁, h₁⟩ := exists_testFunction_D2 s 1 Φ
+  have hac := continuousOn_mul_tw_deriv hg s ha.continuousOn
   have hint₀ := integrable_I hg ha.continuousOn Ψ₀
   have hint₁ := integrable_I hg hac Ψ₁
   rw [h₀] at hint₀
@@ -254,89 +358,14 @@ private lemma I_tangential (hg : DifferentiableOn ℂ g ZB.disc) {s : ℂ} (hs :
   simp only [Pi.zero_apply]
   rw [integral_const_mul]
   refine mul_eq_zero_of_right _ ?_
-  set A : ℂ → ℂ := fun x ↦ a x * Φ (x, t + ext g x) with hA
-  have hAout : ∀ x ∉ Prod.fst '' tsupport Φ, A =ᶠ[𝓝 x] fun _ ↦ 0 := by
-    intro x hx
-    filter_upwards [eventually_notMem_tsupport Φ hx] with y hy
-    rw [hA]
-    simp only [image_eq_zero_of_notMem_tsupport (hy _), mul_zero]
-  have hAin : ∀ x ∈ ZB.disc, A =ᶠ[𝓝 x] fun y ↦ a y * Φ (y, t + g y) := by
-    intro x hx
-    filter_upwards [ext_eventuallyEq (g := g) hx] with y hy
-    rw [hA]
-    simp only [hy]
-  have hgr : ∀ x ∈ ZB.disc, ContDiffAt ℝ 1 g x := fun x hx ↦
-    ((hg.analyticOnNhd isOpen_disc' x hx).contDiffAt (n := 1)).restrict_scalars ℝ
-  have hΦ1 : ContDiff ℝ 1 Φ := Φ.contDiff.of_le (by simp)
-  have hAC : ContDiff ℝ 1 A := by
-    rw [contDiff_iff_contDiffAt]
-    intro x
-    by_cases hx : x ∈ ZB.disc
-    · refine ContDiffAt.congr_of_eventuallyEq ?_ (hAin x hx)
-      exact (ha.contDiffAt (isOpen_disc'.mem_nhds hx)).mul
-        (hΦ1.contDiffAt.comp x (contDiffAt_id.prodMk (contDiffAt_const.add (hgr x hx))))
-    · exact contDiffAt_const.congr_of_eventuallyEq (hAout x fun h ↦ hx (hKd h))
-  have hAs : HasCompactSupport A := by
-    refine HasCompactSupport.intro hK fun x hx ↦ ?_
-    exact (hAout x hx).eq_of_nhds
-  have hzero : ∫ x, D1 s A x = 0 := by
-    rcases sq_eq_one_iff.1 hs with h | h
-    · have : D1 s A = AnalysisToolkit.dbar A := by
-        funext x
-        simp only [D1, h, AnalysisToolkit.dbar, one_mul]
-        ring
-      rw [this]
-      exact AnalysisToolkit.integral_dbar_eq_zero hAC hAs
-    · have : D1 s A = AnalysisToolkit.dz A := by
-        funext x
-        simp only [D1, h, AnalysisToolkit.dz]
-        ring
-      rw [this]
-      exact AnalysisToolkit.integral_dz_eq_zero hAC hAs
-  rw [← hzero]
+  rw [← integral_D1_sheared hg hs ha Φ t]
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-  change F (x, t + ext g x) = D1 s A x
+  change F (x, t + ext g x) = D1 s (fun x ↦ a x * Φ (x, t + ext g x)) x
   by_cases hx : x ∈ ZB.disc
-  swap
+  · rw [D1_sheared hg hs ha ha0 Φ t hx, ext_of_mem hx]
   · rw [hF0 x hx]
-    have := (hAout x fun h ↦ hx (hKd h)).fderiv_eq (𝕜 := ℝ)
+    have := (sheared_eventuallyEq_zero g a Φ t fun h ↦ hx (hKd h)).fderiv_eq (𝕜 := ℝ)
     simp [D1, this]
-  have had : DifferentiableAt ℝ a x :=
-    (ha.contDiffAt (isOpen_disc'.mem_nhds hx)).differentiableAt one_ne_zero
-  have hgd : HasFDerivAt g
-      (deriv g x • ContinuousLinearMap.id ℝ ℂ) x :=
-    ((hg.differentiableAt (isOpen_disc'.mem_nhds hx)).hasDerivAt).complexToReal_fderiv
-  have hcomp : HasFDerivAt (fun y ↦ Φ (y, t + g y))
-      ((fderiv ℝ Φ (x, t + g x)).comp
-        ((ContinuousLinearMap.id ℝ ℂ).prod (deriv g x • ContinuousLinearMap.id ℝ ℂ))) x :=
-    ((hΦ1.differentiable one_ne_zero) _).hasFDerivAt.comp x
-      ((hasFDerivAt_id x).prodMk (hgd.const_add t))
-  have hder := (had.hasFDerivAt.mul hcomp).congr_of_eventuallyEq (hAin x hx)
-  set L := fderiv ℝ Φ (x, t + g x) with hL
-  have hsplit : ∀ v : ℂ, L (v, deriv g x * v) = L (v, 0) + L (0, deriv g x * v) := by
-    intro v
-    rw [← map_add, Prod.mk_add_mk, add_zero, zero_add]
-  have hlin : ∀ c : ℂ, L (0, c) = c.re • L (0, 1) + c.im • L (0, Complex.I) := by
-    intro c
-    rw [← map_smul, ← map_smul, ← map_add]
-    congr 1
-    ext <;> simp
-  have h0 := ha0 x hx
-  simp only [D1] at h0 ⊢
-  rw [hder.fderiv]
-  have hs' : s ^ 2 * Complex.I ^ 2 = -1 := by rw [hs, Complex.I_sq, one_mul]
-  have d0 : ZB.dir 0 = (1, 0) := rfl
-  have d1 : ZB.dir 1 = (0, 1) := rfl
-  simp only [hF, D2, tw, d0, d1, Prod.smul_mk, smul_eq_mul, mul_one, mul_zero,
-    ext_of_mem hx, ← hL, add_apply, smul_apply,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
-    ContinuousLinearMap.id_apply]
-  have hsplit1 := hsplit 1
-  rw [mul_one] at hsplit1
-  rw [hsplit1, hsplit Complex.I, hlin (deriv g x), hlin (deriv g x * Complex.I)]
-  simp only [Complex.mul_I_re, Complex.mul_I_im, Complex.real_smul, Complex.ofReal_neg]
-  linear_combination (-(Φ (x, t + g x))) * h0 -
-    (a x * (deriv g x).im * L (0, Complex.I) / 2) * hs'
 
 /-- `∫ log |t - c| ∂₂∂̄₂φ(x, t) dm(t) = (π / 2) φ(x, c)`. -/
 private lemma integral_log_slice (φ : 𝓓(ZB.bidisc, ℂ)) (x c : ℂ) :

@@ -18,8 +18,8 @@ https://github.com/joaquimortega/MR2754834 (same author, Apache 2.0); see `VENDO
 
 The class `S^p` is defined by the summability of the `p`-th powers of the singular numbers. The file
 proves that this is the definition with eigenvalues (`memSchatten_iff_eigenvalues`), the criterion
-of Gohberg and Krein with orthonormal bases for `p ≥ 2` (`memSchatten_iff_forall_hilbertBasis`), the
-ideal property, and that `T ∈ S^p` if and only if `T* T ∈ S^{p/2}`.
+of Gohberg and Krein with orthonormal bases for `p ≥ 2` (`memSchatten_iff_forall_hilbertBasis`), and
+that `T ∈ S^p` if and only if `T* T ∈ S^{p/2}`.
 -/
 
 open MeasureTheory Metric Set Complex Filter Topology
@@ -145,11 +145,10 @@ private theorem exists_orthonormal_le_norm_apply [CompleteSpace F] {T : E →L[�
 
 end General
 
-variable {E : Type u} {F G H : Type*}
+variable {E : Type u} {F G : Type*}
   [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
   [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
   [NormedAddCommGroup G] [InnerProductSpace ℂ G] [CompleteSpace G]
-  [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
 /-- `b` is an orthonormal basis of eigenvectors of `(T* T)^{1/2}`, with eigenvalues `s i ≥ 0`. -/
 structure IsSingularBasis (T : E →L[ℂ] F) {ι : Type*} (b : HilbertBasis ι ℂ E) (s : ι → ℝ) :
@@ -384,18 +383,6 @@ theorem MemSchatten.of_norm_apply_le {p : ℝ} (hp : 0 < p) {S : E →L[ℂ] G} 
   rw [← Real.mul_rpow (by positivity) (by positivity)]
   gcongr
   exact_mod_cast ContinuousLinearMap.singularValue_le_mul_of_forall_norm_apply_le h' n
-
-omit [CompleteSpace E] [CompleteSpace F] [CompleteSpace G] [CompleteSpace H] in
-/-- The ideal property of `S^p`. -/
-theorem MemSchatten.comp_comp {p : ℝ} (hp : 0 < p) {T : F →L[ℂ] G} (hT : MemSchatten p T)
-    (A : G →L[ℂ] H) (B : E →L[ℂ] F) : MemSchatten p (A ∘L T ∘L B) := by
-  refine Summable.of_nonneg_of_le (fun n ↦ by positivity) (fun n ↦ ?_)
-    (hT.mul_left ((‖A‖ * ‖B‖) ^ p))
-  rw [← Real.mul_rpow (by positivity) (by positivity)]
-  gcongr
-  have h2 : ((A ∘L T ∘L B).singularValue n : ℝ) ≤ ‖A‖ * T.singularValue n * ‖B‖ := by
-    exact_mod_cast ContinuousLinearMap.singularValue_comp_comp_le A T B n
-  linarith [mul_right_comm ‖A‖ (T.singularValue n : ℝ) ‖B‖]
 
 /-- `T* T ∈ S^{p/2}` if and only if `T ∈ S^p`. -/
 theorem memSchatten_adjoint_comp_self_iff {p : ℝ} (hp : 0 < p) (T : E →L[ℂ] F) :

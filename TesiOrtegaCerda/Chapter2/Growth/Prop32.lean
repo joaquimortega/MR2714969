@@ -129,6 +129,80 @@ theorem kernelCondition_of_le {α β : ℝ} (hαβ : α ≤ β) (hH : ZB.IsDensi
     rw [mul_comm (A * A)]
     gcongr
 
+/-- The bound of the regularisations of `u` at the points with `|w₁| = |w₂|`. -/
+private lemma mollify_le_of_norm_eq {u : ℂ × ℂ → ℝ} (hul : LocallyIntegrableOn u ZB.bidisc)
+    (hs : SliceSubharmonic u) (hs' : SliceSubharmonic (u ∘ Prod.swap)) {n : ℕ} {C₁ : ℝ}
+    (h₁ : KernelCondition n σ H C₁) {E : ℝ≥0}
+    (hav : ∀ z ∈ ZB.bidisc, ∫⁻ w in halfDisc z.1 ×ˢ halfDisc z.2, ‖u w‖ₑ ≤
+      E * volume (halfDisc z.1 ×ˢ halfDisc z.2) *
+        (mixedIntegral n σ H z + leftIntegral n σ H z.1 + rightIntegral n σ H z.2))
+    {w : ℂ × ℂ} (hw1 : ‖w.1‖ < 1) (hw2 : ‖w.2‖ = ‖w.1‖) {η : ℝ} (hη : 0 < η)
+    (hη8 : η ≤ (1 - ‖w.1‖) / 8) :
+    mollify η u w ≤ 4096 * (E : ℝ) * (3 * max C₁ 0) * Real.log (Real.exp 1 / ZB.rho w.1) := by
+  set D : ℝ := max C₁ 0
+  set M : ℝ := 4096 * (E : ℝ) * (3 * D)
+  have : 0 ≤ D := le_max_right _ _
+  have : 0 ≤ M := by positivity
+  have hlog : ∀ r : ℝ, 0 < r → r ≤ 1 → 1 ≤ Real.log (Real.exp 1 / r) := by
+    intro r hr hr1
+    rw [Real.log_div (Real.exp_pos _).ne' hr.ne', Real.log_exp]
+    linarith [Real.log_nonpos hr.le hr1]
+  set R : ℝ := ‖w.1‖ with hR
+  have : 0 ≤ R := norm_nonneg _
+  set η₀ : ℝ := (1 - R) / 8 with hη₀
+  have hη₀0 : 0 < η₀ := by rw [hη₀]; linarith
+  have hwn : ‖w‖ = R := by rw [Prod.norm_def, hw2, ← hR, max_self]
+  have hw : w ∈ ZB.bidisc :=
+    ⟨mem_ball_zero_iff.2 hw1, mem_ball_zero_iff.2 (hw2.trans_lt hw1)⟩
+  refine (mollify_mono hul hs hs' hη hη8 (by rw [hwn, hη₀]; linarith)).trans ?_
+  set L : ℝ := Real.log (Real.exp 1 / ZB.rho w.1)
+  have hr1 : ZB.rho w.1 = ZB.rho w.2 := by rw [ZB.rho, ZB.rho, hw2]
+  have hL0 : 0 ≤ L := zero_le_one.trans (hlog _ (rho_pos_of_mem hw.1) (rho_le_one _))
+  have hle : ENNReal.ofReal (C₁ * L) ≤ ENNReal.ofReal (D * L) :=
+    ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right (le_max_left _ _) hL0)
+  have h3 : mixedIntegral n σ H w + leftIntegral n σ H w.1 + rightIntegral n σ H w.2 ≤
+      ENNReal.ofReal (3 * D * L) := by
+    rw [show 3 * D * L = D * L + D * L + D * L by ring,
+      ENNReal.ofReal_add (by positivity) (by positivity),
+      ENNReal.ofReal_add (by positivity) (by positivity)]
+    refine add_le_add (add_le_add ((h₁.mixed w hw hw2.symm).trans hle)
+      ((h₁.left _ hw.1).trans hle)) ((h₁.right _ hw.2).trans ?_)
+    rwa [← hr1]
+  have hsub : closedBall w η₀ ⊆ halfDisc w.1 ×ˢ halfDisc w.2 := by
+    intro v hv
+    rw [← Prod.mk.eta (p := w), ← closedBall_prod_same] at hv
+    have : η₀ < (1 - R) / 2 := by rw [hη₀]; linarith
+    refine ⟨closedBall_subset_ball ?_ hv.1, closedBall_subset_ball ?_ hv.2⟩
+    · rwa [← hR]
+    · rwa [hw2]
+  have hvol : volume (halfDisc w.1 ×ˢ halfDisc w.2) =
+      ENNReal.ofReal (π * ((1 - R) / 2) ^ 2) ^ 2 := by
+    have e : ∀ z : ℂ, ‖z‖ = R → volume (halfDisc z) = ENNReal.ofReal (π * ((1 - R) / 2) ^ 2) := by
+      intro z hz
+      rw [halfDisc, Complex.volume_ball, hz, ENNReal.ofReal_mul Real.pi_pos.le, mul_comm,
+        ENNReal.ofReal_pow (by linarith)]
+      congr 1
+      rw [← ENNReal.ofReal_coe_nnreal, NNReal.coe_real_pi]
+    rw [Measure.volume_eq_prod, Measure.prod_prod, e _ hR.symm, e _ hw2]
+    exact (sq (ENNReal.ofReal (π * ((1 - R) / 2) ^ 2))).symm
+  have key := (ofReal_mollify_le (u := u) hη₀0 hsub).trans
+    (mul_le_mul_right ((hav w hw).trans (mul_le_mul_right h3 _)) _)
+  rw [hvol] at key
+  have hnum : ENNReal.ofReal (4 / (π * η₀ ^ 2)) ^ 2 *
+      (E * ENNReal.ofReal (π * ((1 - R) / 2) ^ 2) ^ 2 * ENNReal.ofReal (3 * D * L)) =
+      ENNReal.ofReal (M * L) := by
+    rw [← ENNReal.ofReal_coe_nnreal (p := E), ← ENNReal.ofReal_pow (by positivity),
+      ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by positivity),
+      ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+    congr 1
+    have h1R : (1 - R) ≠ 0 := by linarith
+    have := Real.pi_ne_zero
+    simp only [M, hη₀]
+    field_simp
+    ring
+  rw [hnum] at key
+  exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 key
+
 /-- **Proposition 3.2**, for every real exponent `α` (the thesis asks for some `α > 0`). -/
 theorem proposition3_2 (hH : ZB.IsDensity Θ σ H) {α C : ℝ}
     (h : KernelCondition α σ H C) : ∃ u, ZB.IsSolution Θ u ∧ GrowthBound u := by
@@ -146,69 +220,9 @@ theorem proposition3_2 (hH : ZB.IsDensity Θ σ H) {α C : ℝ}
   set M : ℝ := 4096 * (E : ℝ) * (3 * D)
   have : 0 ≤ D := le_max_right _ _
   have : 0 ≤ M := by positivity
-  have hlog : ∀ r : ℝ, 0 < r → r ≤ 1 → 1 ≤ Real.log (Real.exp 1 / r) := by
-    intro r hr hr1
-    rw [Real.log_div (Real.exp_pos _).ne' hr.ne', Real.log_exp]
-    linarith [Real.log_nonpos hr.le hr1]
-  -- the bound of the regularisation at the points with equal moduli
   have equal : ∀ w : ℂ × ℂ, ‖w.1‖ < 1 → ‖w.2‖ = ‖w.1‖ → ∀ η, 0 < η → η ≤ (1 - ‖w.1‖) / 8 →
-      mollify η u w ≤ M * Real.log (Real.exp 1 / ZB.rho w.1) := by
-    intro w hw1 hw2 η hη hη8
-    set R : ℝ := ‖w.1‖ with hR
-    have : 0 ≤ R := norm_nonneg _
-    set η₀ : ℝ := (1 - R) / 8 with hη₀
-    have hη₀0 : 0 < η₀ := by rw [hη₀]; linarith
-    have hwn : ‖w‖ = R := by rw [Prod.norm_def, hw2, ← hR, max_self]
-    have hw : w ∈ ZB.bidisc :=
-      ⟨mem_ball_zero_iff.2 hw1, mem_ball_zero_iff.2 (hw2.trans_lt hw1)⟩
-    refine (mollify_mono hul hs hs' hη hη8 (by rw [hwn, hη₀]; linarith)).trans ?_
-    set L : ℝ := Real.log (Real.exp 1 / ZB.rho w.1)
-    have hr1 : ZB.rho w.1 = ZB.rho w.2 := by rw [ZB.rho, ZB.rho, hw2]
-    have hL0 : 0 ≤ L := zero_le_one.trans (hlog _ (rho_pos_of_mem hw.1) (rho_le_one _))
-    have hle : ENNReal.ofReal (C₁ * L) ≤ ENNReal.ofReal (D * L) :=
-      ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right (le_max_left _ _) hL0)
-    have h3 : mixedIntegral n σ H w + leftIntegral n σ H w.1 + rightIntegral n σ H w.2 ≤
-        ENNReal.ofReal (3 * D * L) := by
-      rw [show 3 * D * L = D * L + D * L + D * L by ring,
-        ENNReal.ofReal_add (by positivity) (by positivity),
-        ENNReal.ofReal_add (by positivity) (by positivity)]
-      refine add_le_add (add_le_add ((h₁.mixed w hw hw2.symm).trans hle)
-        ((h₁.left _ hw.1).trans hle)) ((h₁.right _ hw.2).trans ?_)
-      rwa [← hr1]
-    have hsub : closedBall w η₀ ⊆ halfDisc w.1 ×ˢ halfDisc w.2 := by
-      intro v hv
-      rw [← Prod.mk.eta (p := w), ← closedBall_prod_same] at hv
-      have : η₀ < (1 - R) / 2 := by rw [hη₀]; linarith
-      refine ⟨closedBall_subset_ball ?_ hv.1, closedBall_subset_ball ?_ hv.2⟩
-      · rwa [← hR]
-      · rwa [hw2]
-    have hvol : volume (halfDisc w.1 ×ˢ halfDisc w.2) =
-        ENNReal.ofReal (π * ((1 - R) / 2) ^ 2) ^ 2 := by
-      have e : ∀ z : ℂ, ‖z‖ = R → volume (halfDisc z) = ENNReal.ofReal (π * ((1 - R) / 2) ^ 2) := by
-        intro z hz
-        rw [halfDisc, Complex.volume_ball, hz, ENNReal.ofReal_mul Real.pi_pos.le, mul_comm,
-          ENNReal.ofReal_pow (by linarith)]
-        congr 1
-        rw [← ENNReal.ofReal_coe_nnreal, NNReal.coe_real_pi]
-      rw [Measure.volume_eq_prod, Measure.prod_prod, e _ hR.symm, e _ hw2]
-      exact (sq (ENNReal.ofReal (π * ((1 - R) / 2) ^ 2))).symm
-    have key := (ofReal_mollify_le (u := u) hη₀0 hsub).trans
-      (mul_le_mul_right ((hav w hw).trans (mul_le_mul_right h3 _)) _)
-    rw [hvol] at key
-    have hnum : ENNReal.ofReal (4 / (π * η₀ ^ 2)) ^ 2 *
-        (E * ENNReal.ofReal (π * ((1 - R) / 2) ^ 2) ^ 2 * ENNReal.ofReal (3 * D * L)) =
-        ENNReal.ofReal (M * L) := by
-      rw [← ENNReal.ofReal_coe_nnreal (p := E), ← ENNReal.ofReal_pow (by positivity),
-        ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by positivity),
-        ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
-      congr 1
-      have h1R : (1 - R) ≠ 0 := by linarith
-      have := Real.pi_ne_zero
-      simp only [M, hη₀]
-      field_simp
-      ring
-    rw [hnum] at key
-    exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 key
+      mollify η u w ≤ M * Real.log (Real.exp 1 / ZB.rho w.1) :=
+    fun w hw1 hw2 η hη hη8 ↦ mollify_le_of_norm_eq hul hs hs' h₁ hav hw1 hw2 hη hη8
   refine ⟨M, ?_⟩
   filter_upwards [ae_tendsto_mollify hul, ae_restrict_mem ZB.bidisc.isOpen.measurableSet]
     with z hz hzb

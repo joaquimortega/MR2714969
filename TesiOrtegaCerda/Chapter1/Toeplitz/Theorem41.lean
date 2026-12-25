@@ -76,21 +76,6 @@ private theorem rpow_lintegral_le {α : Type*} [MeasurableSpace α] {μ : Measur
   have h' := ENNReal.rpow_le_rpow h (zero_le_one.trans hp)
   rwa [← ENNReal.rpow_mul, one_div_mul_cancel (by positivity), ENNReal.rpow_one] at h'
 
-private theorem eNorm_value_sq_le {f : BergmanDisc} (hf : ‖f‖ ≤ 1) {z : ℂ} (hz : z ∈ disc) :
-    ‖value f z‖ₑ ^ 2 ≤
-      ENNReal.ofReal Real.pi⁻¹ * (ENNReal.ofReal ((1 - ‖z‖ ^ 2) ^ 2))⁻¹ := by
-  have hz' : ‖z‖ < 1 := mem_ball_zero_iff.1 hz
-  have h0 : 0 < 1 - ‖z‖ ^ 2 := by nlinarith [norm_nonneg z]
-  have h1 : ‖value f z‖ ≤ ‖kz z‖ := by
-    rw [← inner_kz f hz]
-    exact (norm_inner_le_norm _ _).trans (mul_le_of_le_one_right (norm_nonneg _) hf)
-  have h2 := pow_le_pow_left₀ (norm_nonneg _) h1 2
-  rw [norm_kz_sq hz, mul_inv] at h2
-  rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
-    ← ENNReal.ofReal_inv_of_pos (pow_pos h0 2),
-    ← ENNReal.ofReal_mul (inv_nonneg.2 Real.pi_pos.le)]
-  exact ENNReal.ofReal_le_ofReal h2
-
 private theorem lintegral_sq_le_ratio {ν : Measure ℂ}
     (hν : ∀ K : Set ℂ, IsCompact K → K ⊆ disc → ν K < ∞) (f : BergmanDisc) :
     ∫⁻ w in disc, ‖value f w‖ₑ ^ 2 ∂ν ≤ ENNReal.ofReal (16 / Real.pi) *

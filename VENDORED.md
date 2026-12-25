@@ -70,5 +70,5 @@ differs from the old one at the exponent `p = 0` (it asks for a support of finit
 ## Single files
 
 * `TesiOrtegaCerda/Foundations/Schatten.lean`: from https://github.com/joaquimortega/MR2754834,
-  `FockHankel/Schatten.lean` and the definition `MemSchatten` of `FockHankel/Defs.lean`. Only the namespace, the imports
-  and the module docstring changed.
+  `FockHankel/Schatten.lean` and the definition `MemSchatten` of `FockHankel/Defs.lean`. The namespace, the imports
+  and the module docstring changed, and one unused lemma (`MemSchatten.comp_comp`) was removed.

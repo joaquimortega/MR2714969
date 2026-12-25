@@ -49,7 +49,7 @@ with the numbers of the thesis. "New" = proved here. The documents `M*.md` conta
 | Example: a variety of infinite area | `Chapter2.example_infiniteArea`, `exists_innerFunction_not_finiteBlaschke` | new, M40 |
 | Example: finite area (corrected) | `Chapter2.example_finiteArea*` | library and new |
 | Amar's example | `Chapter2.example_amar_bounded`, `example_amar_not_zeroSet`, `exists_amar_function`, `exists_amar_example` | library; the existence of the function is new, M40 |
-| Prop 3.1, 3.2, Lemma 3.3 and example, Thm 3.4, Cor 3.5 | `Growth.proposition3_1`, `proposition3_2`, `lemma3_3`, `example3_*`, `theorem3_4`, `corollary3_5` | new, M23 |
+| Prop 3.1, 3.2, Lemma 3.3 and example, Thm 3.4, Cor 3.5 | `Growth.proposition3_1`, `proposition3_2`, `lemma3_3`, `example3_*`, `exists_not_integrable_deriv`, `exists_solution_average_le`, `theorem3_4`, `corollary3_5` | new, M23 |
 
 ## Chapter 3: interpolation and sampling
 
@@ -65,5 +65,5 @@ with the numbers of the thesis. "New" = proved here. The documents `M*.md` conta
 | Thm 4.2 (Berndtsson, quoted) | `Chapter3.theorem4_2`: one variable, finitely many logarithmic poles | library |
 | Prop 4.4 | `Interpolation.proposition4_4` | new, M31 |
 | Thm 4.5 (false as printed) | `Chapter3.theorem4_5` (corrected), `theorem4_5_printed_false` | library |
-| Thm 4.6 (Berndtsson, quoted) | not formalized; not needed for 4.5 | |
+| Thm 4.6 (Berndtsson, quoted) | not formalized (see `README.md`); not needed for 4.5 | |
 | Thm 6.1, Lemma 6.2, Prop 6.3, Lemmas 6.4–6.6 | `Bergman.theorem6_1`, `lemma6_2`, `proposition6_3`, `lemma6_4`, `lemma6_5_sum`, `lemma6_5_count`, `lemma6_6`, `exists_interpolatesWith` | new, M36 |

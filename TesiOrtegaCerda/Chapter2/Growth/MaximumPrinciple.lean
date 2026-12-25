@@ -50,10 +50,6 @@ variable {η ε : ℝ} {u : ℂ × ℂ → ℝ}
 private theorem kernel_neg (η : ℝ) (x : ℂ) : mollifierKernel η (-x) = mollifierKernel η x := by
   simp only [mollifierKernel, averagingKernel, radialKernel, norm_neg]
 
-private theorem kernel_sub_comm (η : ℝ) (x y : ℂ) :
-    mollifierKernel η (x - y) = mollifierKernel η (y - x) := by
-  rw [← kernel_neg, neg_sub]
-
 private theorem kernel_le (hη : 0 < η) (x : ℂ) : mollifierKernel η x ≤ 4 / (π * η ^ 2) := by
   refine (mollifierKernel_le_indicator hη x).trans (mul_le_of_le_one_right (by positivity) ?_)
   exact indicator_le_self' (fun _ _ ↦ zero_le_one) x
@@ -68,11 +64,6 @@ private theorem mem_closedBall_of_kernel_ne (hη : 0 < η) {x c : ℂ}
   rw [mem_closedBall, dist_eq_norm]
   by_contra hc
   exact h (mollifierKernel_eq_zero hη (not_le.1 hc).le)
-
-private theorem tsupport_kernel_subset (hη : 0 < η) :
-    tsupport (mollifierKernel η) ⊆ closedBall (0 : ℂ) η :=
-  closure_minimal (fun x hx ↦ mem_closedBall_of_kernel_ne hη (by rwa [sub_zero]))
-    isClosed_closedBall
 
 private theorem continuous_laplacian_kernel (η : ℝ) : Continuous (Δ (mollifierKernel η)) := by
   have h : ContDiff ℝ 2 (mollifierKernel η) :=
@@ -431,6 +422,38 @@ private theorem mollify_eq_iterated {v : ℂ × ℂ → ℝ} {s : ℝ} {z : ℂ 
   rw [Measure.volume_eq_prod, integral_prod _ (by rwa [← Measure.volume_eq_prod])]
   simp only [mul_assoc, integral_const_mul]
 
+/-- The mean `mollify a u` of a locally integrable function is continuous. -/
+private lemma continuousOn_mollify (hu : LocallyIntegrableOn u ZB.bidisc) {a : ℝ} (ha : 0 < a) :
+    ContinuousOn (mollify a u) (ball 0 (1 - a)) := by
+  intro x hx
+  refine ContinuousAt.continuousWithinAt ?_
+  rw [mem_ball_zero_iff] at hx
+  obtain ⟨r, hxr, hr⟩ := exists_between (show ‖x‖ < 1 - a by linarith)
+  set Q : Set (ℂ × ℂ) := closedBall 0 (r + a) with hQ
+  have hQb : Q ⊆ ZB.bidisc := bidisc_of_closedBall (z := 0) (by simp; linarith)
+  have hui : IntegrableOn u Q := hu.integrableOn_compact_subset hQb (isCompact_closedBall _ _)
+  have hkc : Continuous (mollifierKernel a) := (contDiff_mollifierKernel a).continuous
+  have : ContinuousAt (fun y : ℂ × ℂ ↦ ∫ w in Q,
+      mollifierKernel a (w.1 - y.1) * mollifierKernel a (w.2 - y.2) * u w) x := by
+    refine continuousAt_of_dominated (bound := fun w ↦ (4 / (π * a ^ 2)) ^ 2 * ‖u w‖)
+      (Eventually.of_forall fun y ↦
+        (continuous_prod_kernel a y).aestronglyMeasurable.mul hui.aestronglyMeasurable)
+      (Eventually.of_forall fun y ↦ ae_of_all _ fun w ↦ ?_)
+      (hui.norm.const_mul _) (ae_of_all _ fun w ↦ by fun_prop)
+    rw [norm_mul, norm_mul, sq]
+    gcongr <;> exact norm_kernel_le ha _
+  refine this.congr ?_
+  filter_upwards [isOpen_ball.mem_nhds (mem_ball_zero_iff.2 hxr)] with y hy
+  refine setIntegral_eq_integral_of_forall_compl_eq_zero fun w hw ↦ ?_
+  rw [prod_eq_zero ha, zero_mul]
+  intro h
+  apply hw
+  rw [hQ, mem_closedBall_zero_iff]
+  rw [mem_ball_zero_iff] at hy
+  rw [mem_closedBall, dist_eq_norm] at h
+  have := norm_le_norm_add_norm_sub' w y
+  linarith
+
 /-- `mollify η (mollify ε u)` increases with `η`. -/
 private theorem mono_mollify (hu : LocallyIntegrableOn u ZB.bidisc) (hs : SliceSubharmonic u)
     (hs' : SliceSubharmonic (u ∘ Prod.swap)) (hε : 0 < ε) {s t : ℝ} (hs0 : 0 < s) (hst : s ≤ t)
@@ -440,35 +463,7 @@ private theorem mono_mollify (hu : LocallyIntegrableOn u ZB.bidisc) (hs : SliceS
   set v := mollify ε u
   have z1 := norm_fst_le z
   have z2 := norm_snd_le z
-  have hcv : ContinuousOn v (ball 0 (1 - ε)) := by
-    intro x hx
-    refine ContinuousAt.continuousWithinAt ?_
-    rw [mem_ball_zero_iff] at hx
-    obtain ⟨r, hxr, hr⟩ := exists_between (show ‖x‖ < 1 - ε by linarith)
-    set Q : Set (ℂ × ℂ) := closedBall 0 (r + ε) with hQ
-    have hQb : Q ⊆ ZB.bidisc := bidisc_of_closedBall (z := 0) (by simp; linarith)
-    have hui : IntegrableOn u Q := hu.integrableOn_compact_subset hQb (isCompact_closedBall _ _)
-    have hkc : Continuous (mollifierKernel ε) := (contDiff_mollifierKernel ε).continuous
-    have : ContinuousAt (fun y : ℂ × ℂ ↦ ∫ w in Q,
-        mollifierKernel ε (w.1 - y.1) * mollifierKernel ε (w.2 - y.2) * u w) x := by
-      refine continuousAt_of_dominated (bound := fun w ↦ (4 / (π * ε ^ 2)) ^ 2 * ‖u w‖)
-        (Eventually.of_forall fun y ↦
-          (continuous_prod_kernel ε y).aestronglyMeasurable.mul hui.aestronglyMeasurable)
-        (Eventually.of_forall fun y ↦ ae_of_all _ fun w ↦ ?_)
-        (hui.norm.const_mul _) (ae_of_all _ fun w ↦ by fun_prop)
-      rw [norm_mul, norm_mul, sq]
-      gcongr <;> exact norm_kernel_le hε _
-    refine this.congr ?_
-    filter_upwards [isOpen_ball.mem_nhds (mem_ball_zero_iff.2 hxr)] with y hy
-    refine setIntegral_eq_integral_of_forall_compl_eq_zero fun w hw ↦ ?_
-    rw [prod_eq_zero hε, zero_mul]
-    intro h
-    apply hw
-    rw [hQ, mem_closedBall_zero_iff]
-    rw [mem_ball_zero_iff] at hy
-    rw [mem_closedBall, dist_eq_norm] at h
-    have := norm_le_norm_add_norm_sub' w y
-    linarith
+  have hcv : ContinuousOn v (ball 0 (1 - ε)) := continuousOn_mollify hu hε
   have hvl : LocallyIntegrableOn v (ball 0 (1 - ε)) := hcv.locallyIntegrableOn measurableSet_ball
   have hint : ∀ a b : ℝ, 0 < a → a ≤ t → 0 < b → b ≤ t → Integrable fun w ↦
       mollifierKernel a (w.1 - z.1) * mollifierKernel b (w.2 - z.2) * v w := by
@@ -735,35 +730,7 @@ theorem mollify_mono (hu : LocallyIntegrableOn u ZB.bidisc) (hs : SliceSubharmon
   have lim : ∀ a : ℝ, 0 < a → a ≤ t →
       Tendsto (fun ε ↦ mollify a (mollify ε u) z) (𝓝[>] 0) (𝓝 (mollify a u z)) := by
     intro a ha hat
-    have hcont : ContinuousOn (mollify a u) (ball 0 (1 - a)) := by
-      intro x hx
-      refine ContinuousAt.continuousWithinAt ?_
-      rw [mem_ball_zero_iff] at hx
-      obtain ⟨r, hxr, hr⟩ := exists_between (show ‖x‖ < 1 - a by linarith)
-      set Q : Set (ℂ × ℂ) := closedBall 0 (r + a) with hQ
-      have hQb : Q ⊆ ZB.bidisc := bidisc_of_closedBall (z := 0) (by simp; linarith)
-      have hui : IntegrableOn u Q := hu.integrableOn_compact_subset hQb (isCompact_closedBall _ _)
-      have hkc : Continuous (mollifierKernel a) := (contDiff_mollifierKernel a).continuous
-      have : ContinuousAt (fun y : ℂ × ℂ ↦ ∫ w in Q,
-          mollifierKernel a (w.1 - y.1) * mollifierKernel a (w.2 - y.2) * u w) x := by
-        refine continuousAt_of_dominated (bound := fun w ↦ (4 / (π * a ^ 2)) ^ 2 * ‖u w‖)
-          (Eventually.of_forall fun y ↦
-            (continuous_prod_kernel a y).aestronglyMeasurable.mul hui.aestronglyMeasurable)
-          (Eventually.of_forall fun y ↦ ae_of_all _ fun w ↦ ?_)
-          (hui.norm.const_mul _) (ae_of_all _ fun w ↦ by fun_prop)
-        rw [norm_mul, norm_mul, sq]
-        gcongr <;> exact norm_kernel_le ha _
-      refine this.congr ?_
-      filter_upwards [isOpen_ball.mem_nhds (mem_ball_zero_iff.2 hxr)] with y hy
-      refine setIntegral_eq_integral_of_forall_compl_eq_zero fun w hw ↦ ?_
-      rw [prod_eq_zero ha, zero_mul]
-      intro h
-      apply hw
-      rw [hQ, mem_closedBall_zero_iff]
-      rw [mem_ball_zero_iff] at hy
-      rw [mem_closedBall, dist_eq_norm] at h
-      have := norm_le_norm_add_norm_sub' w y
-      linarith
+    have hcont : ContinuousOn (mollify a u) (ball 0 (1 - a)) := continuousOn_mollify hu ha
     -- `mollify a u`, cut to the bidisc, is locally integrable near `z`
     set r : ℝ := (‖z‖ + (1 - a)) / 2 with hr
     have hzr : ‖z‖ < r := by rw [hr]; linarith

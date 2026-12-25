@@ -159,22 +159,57 @@ private theorem memW_strictExample {p : ℝ} (hp : 1 < p) : MemW p (strictExampl
     Real.mul_rpow (Real.rpow_nonneg hr1 _) hC0, ← Real.rpow_mul hr1,
     show -b * p = -s by rw [hb]; field_simp]
 
+/-- Near `1` the real part of `v ^ b` is at least `1 / 2`. -/
+private lemma exists_ball_half_le_re_cpow (b : ℝ) : ∃ δ : ℝ, 0 < δ ∧ δ ≤ 1 / 2 ∧
+    ∀ v ∈ ball (1 : ℂ) δ, 1 / 2 ≤ (v ^ (b : ℂ)).re := by
+  have hc : ContinuousAt (fun v : ℂ ↦ (v ^ (b : ℂ)).re) 1 :=
+    continuous_re.continuousAt.comp (continuousAt_cpow_const (by simp [mem_slitPlane_iff]))
+  have h : ∀ᶠ v in 𝓝 (1 : ℂ), 1 / 2 < (v ^ (b : ℂ)).re :=
+    hc.eventually_const_lt (by simp only [one_cpow, one_re]; norm_num)
+  obtain ⟨ε, hε, h⟩ := Metric.eventually_nhds_iff_ball.1 h
+  exact ⟨min ε (1 / 2), lt_min hε (by norm_num), min_le_right _ _,
+    fun v hv ↦ (h v (ball_subset_ball (min_le_left _ _) hv)).le⟩
+
+/-- Lower bound for `Re (1 - z) ^ (-a)` on the disc of centre `1 - d` and radius `δ d`. -/
+private lemma mem_disc_and_le_re_cpow {a δ d : ℝ} (hδ1 : δ ≤ 1 / 2)
+    (hδ : ∀ v ∈ ball (1 : ℂ) δ, 1 / 2 ≤ (v ^ ((-a : ℝ) : ℂ)).re) (h0 : 0 < d) (h1 : d ≤ 1)
+    {z : ℂ} (hz : z ∈ ball ((1 - d : ℝ) : ℂ) (δ * d)) :
+    z ∈ disc ∧ d ^ (-a) * (1 / 2) ≤ ((1 - z) ^ ((-a : ℝ) : ℂ)).re := by
+  rw [mem_ball, dist_eq_norm] at hz
+  have hc : ‖((1 - d : ℝ) : ℂ)‖ = 1 - d := by
+    rw [Complex.norm_real, Real.norm_of_nonneg (by linarith)]
+  have hzd : z ∈ disc := by
+    have := norm_le_norm_add_norm_sub' z ((1 - d : ℝ) : ℂ)
+    have h2 : δ * d ≤ 1 / 2 * d := mul_le_mul_of_nonneg_right hδ1 h0.le
+    have : ‖z‖ < 1 := by linarith
+    simpa [disc] using this
+  refine ⟨hzd, ?_⟩
+  set v : ℂ := (1 - z) / (d : ℂ) with hv
+  have hdne : (d : ℂ) ≠ 0 := ofReal_ne_zero.2 h0.ne'
+  have hvb : v ∈ ball (1 : ℂ) δ := by
+    have e : v - 1 = -(z - ((1 - d : ℝ) : ℂ)) / (d : ℂ) := by
+      rw [hv]
+      push_cast
+      field_simp
+      ring
+    rw [mem_ball, dist_eq_norm, e, norm_div, norm_neg, Complex.norm_real,
+      Real.norm_of_nonneg h0.le, div_lt_iff₀ h0]
+    exact hz
+  have e : (1 - z) ^ ((-a : ℝ) : ℂ) = ((d ^ (-a) : ℝ) : ℂ) * v ^ ((-a : ℝ) : ℂ) := by
+    have hv0 : v ≠ 0 := div_ne_zero (slitPlane_ne_zero (one_sub_mem_slitPlane hzd)) hdne
+    have e1 : 1 - z = (d : ℂ) * v := by rw [hv]; field_simp
+    rw [e1, ofReal_cpow h0.le, cpow_def_of_ne_zero (mul_ne_zero hdne hv0),
+      cpow_def_of_ne_zero hdne, cpow_def_of_ne_zero hv0, log_ofReal_mul h0 hv0,
+      ofReal_log h0.le, add_mul, Complex.exp_add]
+  rw [e, re_ofReal_mul]
+  exact mul_le_mul_of_nonneg_left (hδ v hvb) (Real.rpow_nonneg h0.le _)
+
 private theorem not_memB_strictExample {p : ℝ} (hp : 1 < p) :
     ¬ MemB p (strictExample (2 / p)) := by
   have hp0 : 0 < p := by linarith
   rintro ⟨-, -, hL⟩
   set a : ℝ := 2 / p with ha
-  -- near `1` the real part of `v ^ (-a)` is at least `1 / 2`
-  obtain ⟨δ, hδ0, hδ1, hδ⟩ : ∃ δ : ℝ, 0 < δ ∧ δ ≤ 1 / 2 ∧
-      ∀ v ∈ ball (1 : ℂ) δ, 1 / 2 ≤ (v ^ ((-a : ℝ) : ℂ)).re := by
-    have hc : ContinuousAt (fun v : ℂ ↦ (v ^ ((-a : ℝ) : ℂ)).re) 1 :=
-      continuous_re.continuousAt.comp
-        (continuousAt_cpow_const (by simp [mem_slitPlane_iff]))
-    have h : ∀ᶠ v in 𝓝 (1 : ℂ), 1 / 2 < (v ^ ((-a : ℝ) : ℂ)).re :=
-      hc.eventually_const_lt (by simp only [one_cpow, one_re]; norm_num)
-    obtain ⟨ε, hε, h⟩ := Metric.eventually_nhds_iff_ball.1 h
-    exact ⟨min ε (1 / 2), lt_min hε (by norm_num), min_le_right _ _,
-      fun v hv ↦ (h v (ball_subset_ball (min_le_left _ _) hv)).le⟩
+  obtain ⟨δ, hδ0, hδ1, hδ⟩ := exists_ball_half_le_re_cpow (-a)
   set F : ℂ → ℝ≥0∞ := fun z ↦ ‖Real.posLog ‖strictExample a z‖‖ₑ ^ p with hF
   have hfin : ∫⁻ z in disc, F z ≠ ∞ := by
     have := lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top
@@ -186,38 +221,8 @@ private theorem not_memB_strictExample {p : ℝ} (hp : 1 < p) :
     inv_le_one_of_one_le₀ (le_add_of_nonneg_left n.cast_nonneg)
   set S : ℕ → Set ℂ := fun n ↦ ball ((1 - d n : ℝ) : ℂ) (δ * d n)
   have hmem : ∀ n, ∀ z ∈ S n, z ∈ disc ∧
-      d n ^ (-a) * (1 / 2) ≤ ((1 - z) ^ ((-a : ℝ) : ℂ)).re := by
-    intro n z hz
-    have h0 := hd0 n
-    have h1 := hd1 n
-    rw [mem_ball, dist_eq_norm] at hz
-    have hc : ‖((1 - d n : ℝ) : ℂ)‖ = 1 - d n := by
-      rw [Complex.norm_real, Real.norm_of_nonneg (by linarith)]
-    have hzd : z ∈ disc := by
-      have := norm_le_norm_add_norm_sub' z ((1 - d n : ℝ) : ℂ)
-      have h2 : δ * d n ≤ 1 / 2 * d n := mul_le_mul_of_nonneg_right hδ1 h0.le
-      have : ‖z‖ < 1 := by linarith
-      simpa [disc] using this
-    refine ⟨hzd, ?_⟩
-    set v : ℂ := (1 - z) / (d n : ℂ) with hv
-    have hdne : (d n : ℂ) ≠ 0 := ofReal_ne_zero.2 h0.ne'
-    have hvb : v ∈ ball (1 : ℂ) δ := by
-      have e : v - 1 = -(z - ((1 - d n : ℝ) : ℂ)) / (d n : ℂ) := by
-        rw [hv]
-        push_cast
-        field_simp
-        ring
-      rw [mem_ball, dist_eq_norm, e, norm_div, norm_neg, Complex.norm_real,
-        Real.norm_of_nonneg h0.le, div_lt_iff₀ h0]
-      exact hz
-    have e : (1 - z) ^ ((-a : ℝ) : ℂ) = ((d n ^ (-a) : ℝ) : ℂ) * v ^ ((-a : ℝ) : ℂ) := by
-      have hv0 : v ≠ 0 := div_ne_zero (slitPlane_ne_zero (one_sub_mem_slitPlane hzd)) hdne
-      have e1 : 1 - z = (d n : ℂ) * v := by rw [hv]; field_simp
-      rw [e1, ofReal_cpow h0.le, cpow_def_of_ne_zero (mul_ne_zero hdne hv0),
-        cpow_def_of_ne_zero hdne, cpow_def_of_ne_zero hv0, log_ofReal_mul h0 hv0,
-        ofReal_log h0.le, add_mul, Complex.exp_add]
-    rw [e, re_ofReal_mul]
-    exact mul_le_mul_of_nonneg_left (hδ v hvb) (Real.rpow_nonneg h0.le _)
+      d n ^ (-a) * (1 / 2) ≤ ((1 - z) ^ ((-a : ℝ) : ℂ)).re := fun n z hz ↦
+    mem_disc_and_le_re_cpow hδ1 hδ (hd0 n) (hd1 n) hz
   have hsub : ∀ n, S n ⊆ disc := fun n z hz ↦ (hmem n z hz).1
   have hvol : ∀ n, volume (S n) = ENNReal.ofReal (Real.pi * (δ * d n) ^ 2) := by
     intro n

@@ -62,9 +62,6 @@ variable {n : ℕ} {F : ℂ × ℂ → ℂ} {ζ : ℂ × ℂ}
 theorem contDiffOn_kerTc (n : ℕ) :
     ContDiffOn ℝ ∞ (fun p : ℂ × ℂ ↦ kerTc n p.1 p.2) (disc ×ˢ disc) := (contDiffOn_kerT n).star
 
-theorem contDiffOn_kerBc (n : ℕ) :
-    ContDiffOn ℝ ∞ (fun p : ℂ × ℂ ↦ kerBc n p.1 p.2) (disc ×ˢ disc) := (contDiffOn_kerB n).star
-
 theorem contDiffOn_kerDc (N : ℕ) :
     ContDiffOn ℝ ∞ (fun p : ℂ × ℂ ↦ kerDc N p.1 p.2) (disc ×ˢ disc) := (contDiffOn_kerD N).star
 
@@ -195,10 +192,6 @@ theorem regular_opSc (n : ℕ) : Regular (opSc n) := by
 theorem conj_opFst_kerM (n : ℕ) (F : ℂ × ℂ → ℂ) (ζ : ℂ × ℂ) :
     conj (opFst (kerM n) F ζ) = opFst (kerM n) (fun ζ ↦ conj (F ζ)) ζ := by
   rw [conj_opFst]; simp only [kerM, conj_ofReal]; rfl
-
-theorem conj_opFst_kerT (n : ℕ) (F : ℂ × ℂ → ℂ) (ζ : ℂ × ℂ) :
-    conj (opFst (kerT n) F ζ) = opFst (kerTc n) (fun ζ ↦ conj (F ζ)) ζ := by
-  rw [conj_opFst]; rfl
 
 theorem conj_opFst_kerTc (n : ℕ) (F : ℂ × ℂ → ℂ) (ζ : ℂ × ℂ) :
     conj (opFst (kerTc n) F ζ) = opFst (kerT n) (fun ζ ↦ conj (F ζ)) ζ := by
@@ -388,26 +381,5 @@ theorem dzbar_opFst_kerM_dz (hF : FstCompact F) (hζ : ζ ∈ bidisc) :
 theorem dz_opFst_kerM_dzbar (hF : FstCompact F) (hζ : ζ ∈ bidisc) :
     dz 0 (opFst (kerM n) (dzbar 0 F)) ζ = F ζ - opFst (kerTc n) (dzbar 0 F) ζ := by
   rw [dz_opFst_kerM (hF.dzbar 0) hζ, opS_dzbar hF hζ]; ring
-
-/-- `∂∂̄ M F = F - B F - B̄ F + E F`. -/
-theorem dz_dzbar_opFst_kerM (hF : FstCompact F) (hζ : ζ ∈ bidisc) :
-    dz 0 (dzbar 0 (opFst (kerM n) F)) ζ =
-      F ζ - opFst (kerB n) F ζ - opFst (kerBc n) F ζ + opFst (kerE n) F ζ := by
-  have e : EqOn (dzbar 0 (opFst (kerM n) F))
-      (fun ζ ↦ (-1) * (opSc n F ζ + opFst (kerT n) F ζ)) bidisc := fun ζ hζ ↦ by
-    rw [dzbar_opFst_kerM hF hζ]
-    exact (neg_one_mul _).symm
-  have h1 := differentiableAt_of_contDiffOn ((regular_opSc n).smooth F hF) hζ
-  have h2 := differentiableAt_of_contDiffOn
-    (contDiffOn_opFst_of_smooth (contDiffOn_kerT n) hF) hζ
-  have h3 : dz 0 (fun ζ ↦ (-1) * (opSc n F ζ + opFst (kerT n) F ζ)) ζ =
-      -(dz 0 (opSc n F) ζ + dz 0 (opFst (kerT n) F) ζ) := by
-    have h4 : HasFDerivAt (fun ζ ↦ (-1) * (opSc n F ζ + opFst (kerT n) F ζ))
-        ((-1 : ℂ) • (fderiv ℝ (opSc n F) ζ + fderiv ℝ (opFst (kerT n) F) ζ)) ζ :=
-      (h1.hasFDerivAt.add h2.hasFDerivAt).const_mul _
-    simp only [dz, h4.fderiv, _root_.smul_apply, _root_.add_apply, smul_eq_mul]
-    ring
-  rw [dz_congr e 0 hζ, h3, dz_opSc hF hζ, dz_opFst_kerT hF hζ]
-  ring
 
 end Tesi.Growth.Sym

@@ -372,10 +372,6 @@ theorem contDiffOn_kerD (N : ℕ) :
   ((contDiff_conj_fst.contDiffOn).mul (ContDiffOn.sum fun k _ ↦
     ((contDiff_rho.contDiffOn).pow k).mul (contDiffOn_uKer.pow (k + 1)))).div_const _
 
-theorem contDiffOn_dzS (n : ℕ) :
-    ContDiffOn ℝ ∞ (fun p : ℂ × ℂ ↦ dzS n p.1 p.2) (disc ×ˢ disc) :=
-  (contDiffOn_kerT n).star.neg.sub (contDiffOn_kerD (n + 1))
-
 theorem contDiffOn_kerS (n : ℕ) :
     ContDiffOn ℝ ∞ (fun p : ℂ × ℂ ↦ kerS n p.1 p.2) (disc ×ˢ disc) := by
   have hu := contDiffOn_uKer

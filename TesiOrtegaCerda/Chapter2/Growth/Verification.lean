@@ -133,8 +133,6 @@ theorem regular_opT (n : ℕ) : Regular (opFst (kerT n)) := regular_opFst (contD
 
 theorem regular_opTc (n : ℕ) : Regular (opFst (kerTc n)) := regular_opFst (contDiffOn_kerTc n)
 
-theorem regular_opBc (n : ℕ) : Regular (opFst (kerBc n)) := regular_opFst (contDiffOn_kerBc n)
-
 /-! ## The four adjoint operators -/
 
 /-- `K₀₀* ψ = M₁ E₂ ψ`. -/
@@ -399,143 +397,204 @@ theorem fourSum_one_zero (h : IsDensity Θ σ H) (φ : 𝓓(bidisc, ℂ)) :
 
 /-! ## The coefficient `(0, 1)` -/
 
-theorem fourSum_zero_one (h : IsDensity Θ σ H) (hm : HasMassN n σ H) (φ : 𝓓(bidisc, ℂ)) :
-    fourSum n σ H (testDz 0 (testDzbar 1 φ)) = Θ.coeff 0 1 φ := by
-  have hF := FstCompact.of_testFunction φ
-  set ψ := testDz 0 (testDzbar 1 φ)
-  have hψF := FstCompact.of_testFunction ψ
-  have hψS := SndCompact.of_testFunction ψ
-  set χ := testDz 0 φ
-  have hχF := FstCompact.of_testFunction χ
-  have hχS := SndCompact.of_testFunction χ
-  have hψ' : ψ = testDzbar 1 χ := testDz_testDzbar_comm φ 0 1
-  have hψ'' : (ψ : ℂ × ℂ → ℂ) = dzbar 1 χ := by rw [hψ']; rfl
-  set W := onSnd (opFst (kerM n)) ψ with hW
+/-- The function `w = M₂ ∂₁∂̄₂φ` of the coefficient `(0, 1)`. -/
+private def mixW (n : ℕ) (φ : 𝓓(bidisc, ℂ)) : ℂ × ℂ → ℂ :=
+  onSnd (opFst (kerM n)) (testDz 0 (testDzbar 1 φ))
+
+/-- The function `r = T̃₂ ∂̄₂φ` of the coefficient `(0, 1)`. -/
+private def mixR (n : ℕ) (φ : 𝓓(bidisc, ℂ)) : ℂ × ℂ → ℂ :=
+  onSnd (opFst (kerTc n)) (testDzbar 1 φ)
+
+/-- `∂₁∂̄₂φ` is `∂̄₂` of the test function `∂₁φ`. -/
+private theorem testDz_zero_testDzbar_one (φ : 𝓓(bidisc, ℂ)) :
+    (testDz 0 (testDzbar 1 φ) : ℂ × ℂ → ℂ) = dzbar 1 (testDz 0 φ) := by
+  rw [testDz_testDzbar_comm φ 0 1]; rfl
+
+/-- `w` has compact support in the first variable. -/
+private theorem fstCompact_mixW (φ : 𝓓(bidisc, ℂ)) : FstCompact (mixW n φ) :=
+  fstCompact_onSnd (regular_opM n) (FstCompact.of_testFunction _) (SndCompact.of_testFunction _)
+
+/-- `r` has compact support in the first variable. -/
+private theorem fstCompact_mixR (φ : 𝓓(bidisc, ℂ)) : FstCompact (mixR n φ) :=
+  fstCompact_onSnd (regular_opTc n) (FstCompact.of_testFunction _)
+    (SndCompact.of_testFunction _)
+
+/-- `∂₁ (M₂ ∂̄₂φ) = w`. -/
+private theorem dz_zero_onSnd_opM_dzbar (φ : 𝓓(bidisc, ℂ)) (hζ : ζ ∈ bidisc) :
+    dz 0 (onSnd (opFst (kerM n)) (testDzbar 1 φ)) ζ = mixW n φ ζ :=
+  (dz_onSnd (regular_opM n) (SndCompact.of_testFunction (testDzbar 1 φ)) hζ).1
+
+/-- `∂₁ r = T̃₂ ∂₁∂̄₂φ`. -/
+private theorem dz_zero_mixR (φ : 𝓓(bidisc, ℂ)) (hζ : ζ ∈ bidisc) :
+    dz 0 (mixR n φ) ζ = onSnd (opFst (kerTc n)) (testDz 0 (testDzbar 1 φ)) ζ :=
+  (dz_onSnd (regular_opTc n) (SndCompact.of_testFunction (testDzbar 1 φ)) hζ).1
+
+/-- `∂₂ w`, in terms of `∂₁φ`. -/
+private theorem dz_one_mixW (φ : 𝓓(bidisc, ℂ)) (hζ : ζ ∈ bidisc) :
+    dz 1 (mixW n φ) ζ =
+      testDz 0 φ ζ - onSnd (opFst (kerTc n)) (testDz 0 (testDzbar 1 φ)) ζ := by
+  rw [mixW, testDz_zero_testDzbar_one]
+  exact dz_one_onSnd_opM_dzbar (SndCompact.of_testFunction (testDz 0 φ)) hζ
+
+/-- `∂₂ w = ∂₁ (φ - r)`. -/
+private theorem dz_one_mixW_eq (φ : 𝓓(bidisc, ℂ)) (hζ : ζ ∈ bidisc) :
+    dz 1 (mixW n φ) ζ = dz 0 (fun ζ ↦ φ ζ - mixR n φ ζ) ζ := by
+  have d1 := differentiableAt_of_contDiffOn φ.contDiff.contDiffOn hζ
+  have d2 := differentiableAt_of_contDiffOn (fstCompact_mixR (n := n) φ).contDiffOn hζ
+  rw [dz_one_mixW φ hζ, (dz_sub d1 d2 0).1, dz_zero_mixR φ hζ]
+  rfl
+
+/-- `∂̄₂ w`. -/
+private theorem dzbar_one_mixW (φ : 𝓓(bidisc, ℂ)) (hζ : ζ ∈ bidisc) :
+    dzbar 1 (mixW n φ) ζ = -onSnd (opSc n) (testDz 0 (testDzbar 1 φ)) ζ := by
+  have e : onSnd (opSc n) (testDz 0 (testDzbar 1 φ)) ζ = -dzbar 1 (mixW n φ) ζ := by
+    rw [mixW, testDz_zero_testDzbar_one]
+    exact onSnd_opSc_dzbar (SndCompact.of_testFunction (testDz 0 φ)) hζ
+  rw [e, neg_neg]
+
+/-- The adjoint of the coefficient `(1, 0)` on `∂₁∂̄₂φ` is `∂₁∂̄₂ M₁w`. -/
+private theorem adj10_mixed (φ : 𝓓(bidisc, ℂ)) (hζ : ζ ∈ bidisc) :
+    adj10 n (testDz 0 (testDzbar 1 φ)) ζ = dz 0 (dzbar 1 (opFst (kerM n) (mixW n φ))) ζ := by
+  have hψF := FstCompact.of_testFunction (testDz 0 (testDzbar 1 φ))
+  have hψS := SndCompact.of_testFunction (testDz 0 (testDzbar 1 φ))
+  set W := mixW n φ with hW
   set V := onSnd (opFst (kerM n)) (testDzbar 1 φ)
   set G := opFst (kerM n) W
-  set R := onSnd (opFst (kerTc n)) (testDzbar 1 φ)
-  set P := opFst (kerT n) χ
-  set Q : ℂ × ℂ → ℂ := fun ζ ↦ φ ζ - R ζ with hQ
-  have cW : FstCompact W := fstCompact_onSnd (regular_opM n) hψF hψS
+  have cW : FstCompact W := fstCompact_mixW φ
   have cV : FstCompact V := fstCompact_onSnd (regular_opM n)
     (FstCompact.of_testFunction (testDzbar 1 φ)) (SndCompact.of_testFunction _)
-  have cR : FstCompact R := fstCompact_onSnd (regular_opTc n)
-    (FstCompact.of_testFunction (testDzbar 1 φ)) (SndCompact.of_testFunction _)
-  have cQ : FstCompact Q := FstCompact.fun_sub hF cR
   have cG : ContDiffOn ℝ ∞ G bidisc := (regular_opM n).smooth _ cW
-  -- derivatives of `W`
-  have wz : ∀ ζ ∈ bidisc, dz 0 V ζ = W ζ := fun ζ hζ ↦
-    (dz_onSnd (regular_opM n) (SndCompact.of_testFunction (testDzbar 1 φ)) hζ).1
-  have rz : ∀ ζ ∈ bidisc, dz 0 R ζ = onSnd (opFst (kerTc n)) ψ ζ := fun ζ hζ ↦
-    (dz_onSnd (regular_opTc n) (SndCompact.of_testFunction (testDzbar 1 φ)) hζ).1
-  have w1 : ∀ ζ ∈ bidisc, dz 1 W ζ = χ ζ - onSnd (opFst (kerTc n)) ψ ζ := fun ζ hζ ↦ by
-    rw [hW, hψ'']
-    exact dz_one_onSnd_opM_dzbar hχS hζ
-  have w1' : ∀ ζ ∈ bidisc, dz 1 W ζ = dz 0 Q ζ := fun ζ hζ ↦ by
-    have d1 := differentiableAt_of_contDiffOn φ.contDiff.contDiffOn hζ
-    have d2 := differentiableAt_of_contDiffOn cR.contDiffOn hζ
-    rw [w1 ζ hζ, hQ, (dz_sub d1 d2 0).1, rz ζ hζ]
-    rfl
-  have w2 : ∀ ζ ∈ bidisc, dzbar 1 W ζ = -onSnd (opSc n) ψ ζ := fun ζ hζ ↦ by
-    have e : onSnd (opSc n) ψ ζ = -dzbar 1 W ζ := by
-      rw [hW, hψ'']
-      exact onSnd_opSc_dzbar hχS hζ
-    rw [e, neg_neg]
-  have e00 : ∀ ζ ∈ bidisc, adj00 n ψ ζ = 0 := fun ζ hζ ↦
-    opFst_eq_zero_of_eq_zero (fun x hx ↦ by
-      rw [← onSnd_opFst, hψ'']
-      exact (onSnd_opE_dz hχS hx).2) hζ
-  have e11 : ∀ ζ ∈ bidisc, adj11 n ψ ζ = 0 := fun ζ hζ ↦ by
-    rw [adj11, ← onSnd_opFst, opFst_congr (fun x hx ↦ (wz x hx).symm) hζ]
-    exact (opFst_kerE_dz cV hζ).1
-  have e10 : ∀ ζ ∈ bidisc, adj10 n ψ ζ = dz 0 (dzbar 1 G) ζ := by
-    intro ζ hζ
-    have e : EqOn (onSnd (opSc n) ψ) (fun x ↦ -dzbar 1 W x) bidisc := fun x hx ↦ by
+  have wz : ∀ ζ ∈ bidisc, dz 0 V ζ = W ζ := fun ζ hζ ↦ dz_zero_onSnd_opM_dzbar φ hζ
+  have e : EqOn (onSnd (opSc n) (testDz 0 (testDzbar 1 φ))) (fun x ↦ -dzbar 1 W x) bidisc :=
+    fun x hx ↦ by
       change _ = -dzbar 1 W x
-      rw [w2 x hx, neg_neg]
-    have a : EqOn (opS n W) (fun x ↦ -dz 0 G x) bidisc := fun x hx ↦ by
-      have k := dz_opFst_kerM (n := n) (FstCompact.dz cV 0) hx
-      rw [opFst_kerTc_dz cV hx, add_zero] at k
-      change _ = -dz 0 G x
-      rw [opS_congr (fun y hy ↦ (wz y hy).symm) hx]
-      have k' : dz 0 G x = dz 0 (opFst (kerM n) (dz 0 V)) x :=
-        dz_congr (opFst_congr fun y hy ↦ (wz y hy).symm) 0 hx
-      rw [k', k, neg_neg]
-    have b : dzbar 1 (opS n W) ζ = -dzbar 1 (dz 0 G) ζ := by
-      rw [dzbar_congr a 1 hζ]
-      have : dzbar 1 (fun x ↦ -dz 0 G x) ζ = -dzbar 1 (dz 0 G) ζ := by
-        have hn : fderiv ℝ (fun x ↦ -dz 0 G x) ζ = -fderiv ℝ (dz 0 G) ζ := fderiv_fun_neg
-        simp only [dzbar, hn, _root_.neg_apply]; ring
-      exact this
-    rw [adj10_eq hψF hψS hζ, opS_congr e hζ, opS_neg, ← (regular_opS n).dzbar_one _ cW ζ hζ, b,
-      neg_neg, dz_dzbar_comm (contDiffAt_two cG hζ)]
-  have e01 : ∀ ζ ∈ bidisc, adj01 n ψ ζ = R ζ + P ζ - opFst (kerT n) (dz 0 R) ζ := by
-    intro ζ hζ
-    have t1 : opSc n (onSnd (opFst (kerTc n)) ψ) ζ = -R ζ := by
-      rw [opSc_congr (fun x hx ↦ (rz x hx).symm) hζ, opSc_dz cR hζ]
-    have t2 : opFst (kerT n) (onSnd (opS n) ψ) ζ = -P ζ := by
-      have b : EqOn (onSnd (opS n) ψ) (fun x ↦ -χ x) bidisc := fun x hx ↦ by
-        rw [hψ'']
-        exact onSnd_opS_dzbar hχS hx
-      rw [opFst_congr b hζ, opFst_fun_neg]
-    have t3 : opFst (kerT n) (onSnd (opFst (kerTc n)) ψ) ζ = opFst (kerT n) (dz 0 R) ζ :=
-      opFst_congr (fun x hx ↦ (rz x hx).symm) hζ
-    rw [adj01_eq hψF hψS hζ, t1, t2, t3]; ring
-  -- the derivatives of `G`
+      rw [hW, dzbar_one_mixW φ hx, neg_neg]
+  have a : EqOn (opS n W) (fun x ↦ -dz 0 G x) bidisc := fun x hx ↦ by
+    have k := dz_opFst_kerM (n := n) (FstCompact.dz cV 0) hx
+    rw [opFst_kerTc_dz cV hx, add_zero] at k
+    change _ = -dz 0 G x
+    rw [opS_congr (fun y hy ↦ (wz y hy).symm) hx]
+    have k' : dz 0 G x = dz 0 (opFst (kerM n) (dz 0 V)) x :=
+      dz_congr (opFst_congr fun y hy ↦ (wz y hy).symm) 0 hx
+    rw [k', k, neg_neg]
+  have b : dzbar 1 (opS n W) ζ = -dzbar 1 (dz 0 G) ζ := by
+    rw [dzbar_congr a 1 hζ]
+    have : dzbar 1 (fun x ↦ -dz 0 G x) ζ = -dzbar 1 (dz 0 G) ζ := by
+      have hn : fderiv ℝ (fun x ↦ -dz 0 G x) ζ = -fderiv ℝ (dz 0 G) ζ := fderiv_fun_neg
+      simp only [dzbar, hn, _root_.neg_apply]; ring
+    exact this
+  rw [adj10_eq hψF hψS hζ, opS_congr e hζ, opS_neg, ← (regular_opS n).dzbar_one _ cW ζ hζ, b,
+    neg_neg, dz_dzbar_comm (contDiffAt_two cG hζ)]
+
+/-- The adjoint of the coefficient `(0, 1)` on `∂₁∂̄₂φ`. -/
+private theorem adj01_mixed (φ : 𝓓(bidisc, ℂ)) (hζ : ζ ∈ bidisc) :
+    adj01 n (testDz 0 (testDzbar 1 φ)) ζ =
+      mixR n φ ζ + opFst (kerT n) (testDz 0 φ) ζ - opFst (kerT n) (dz 0 (mixR n φ)) ζ := by
+  have hψF := FstCompact.of_testFunction (testDz 0 (testDzbar 1 φ))
+  have hψS := SndCompact.of_testFunction (testDz 0 (testDzbar 1 φ))
+  have rz : ∀ ζ ∈ bidisc,
+      dz 0 (mixR n φ) ζ = onSnd (opFst (kerTc n)) (testDz 0 (testDzbar 1 φ)) ζ :=
+    fun ζ hζ ↦ dz_zero_mixR φ hζ
+  have t1 : opSc n (onSnd (opFst (kerTc n)) (testDz 0 (testDzbar 1 φ))) ζ = -mixR n φ ζ := by
+    rw [opSc_congr (fun x hx ↦ (rz x hx).symm) hζ, opSc_dz (fstCompact_mixR φ) hζ]
+  have t2 : opFst (kerT n) (onSnd (opS n) (testDz 0 (testDzbar 1 φ))) ζ =
+      -opFst (kerT n) (testDz 0 φ) ζ := by
+    have b : EqOn (onSnd (opS n) (testDz 0 (testDzbar 1 φ))) (fun x ↦ -testDz 0 φ x) bidisc :=
+      fun x hx ↦ by
+        rw [testDz_zero_testDzbar_one]
+        exact onSnd_opS_dzbar (SndCompact.of_testFunction (testDz 0 φ)) hx
+    rw [opFst_congr b hζ, opFst_fun_neg]
+  have t3 : opFst (kerT n) (onSnd (opFst (kerTc n)) (testDz 0 (testDzbar 1 φ))) ζ =
+      opFst (kerT n) (dz 0 (mixR n φ)) ζ :=
+    opFst_congr (fun x hx ↦ (rz x hx).symm) hζ
+  rw [adj01_eq hψF hψS hζ, t1, t2, t3]; ring
+
+/-- `∂̄₁∂₂ M₁w` is `φ` minus the adjoint of the coefficient `(0, 1)`. -/
+private theorem dzbar_zero_dz_one_mixed (φ : 𝓓(bidisc, ℂ)) (hζ : ζ ∈ bidisc) :
+    dzbar 0 (dz 1 (opFst (kerM n) (mixW n φ))) ζ =
+      φ ζ - mixR n φ ζ - opFst (kerT n) (testDz 0 φ) ζ +
+        opFst (kerT n) (dz 0 (mixR n φ)) ζ := by
+  set W := mixW n φ with hW
+  set R := mixR n φ with hR
+  set χ := testDz 0 φ
+  set Q : ℂ × ℂ → ℂ := fun ζ ↦ φ ζ - R ζ with hQ
+  have cW : FstCompact W := fstCompact_mixW φ
+  have cR : FstCompact R := fstCompact_mixR φ
+  have cQ : FstCompact Q := FstCompact.fun_sub (FstCompact.of_testFunction φ) cR
+  have w1' : ∀ ζ ∈ bidisc, dz 1 W ζ = dz 0 Q ζ := fun ζ hζ ↦ dz_one_mixW_eq φ hζ
+  have z1 : ∀ ζ ∈ bidisc, dz 1 (opFst (kerM n) W) ζ = opFst (kerM n) (dz 1 W) ζ :=
+    fun ζ hζ ↦ (regular_opM n).dz_one _ cW ζ hζ
+  have k : dzbar 0 (dz 1 (opFst (kerM n) W)) ζ = dzbar 0 (opFst (kerM n) (dz 0 Q)) ζ :=
+    dzbar_congr (fun x hx ↦ (z1 x hx).trans (opFst_congr w1' hx)) 0 hζ
+  have l : opFst (kerT n) (dz 0 Q) ζ = opFst (kerT n) χ ζ - opFst (kerT n) (dz 0 R) ζ := by
+    have e : EqOn (dz 0 Q) (fun x ↦ χ x - dz 0 R x) bidisc := fun x hx ↦ by
+      change _ = χ x - dz 0 R x
+      rw [← w1' x hx, hW, dz_one_mixW φ hx, hR, dz_zero_mixR φ hx]
+    rw [opFst_congr e hζ]
+    simp only [opFst, mul_sub]
+    exact integral_sub (integrable_opFst_of_smooth (contDiffOn_kerT n)
+      (FstCompact.of_testFunction χ) hζ)
+      (integrable_opFst_of_smooth (contDiffOn_kerT n) (cR.dz 0) hζ)
+  rw [k, dzbar_opFst_kerM_dz cQ hζ, l, hQ]; ring
+
+/-- The decay of the derivatives of `w`. -/
+private theorem decay_mixW (φ : 𝓓(bidisc, ℂ)) :
+    Decay 0 (n + 1) (dzbar 1 (mixW n φ)) ∧ Decay 0 (n + 1) (dz 1 (mixW n φ)) ∧
+      Decay 0 n (dz 1 (dzbar 1 (mixW n φ))) := by
+  set ψ := testDz 0 (testDzbar 1 φ) with hψ
+  have hψS := SndCompact.of_testFunction ψ
+  set χ := testDz 0 φ
+  set W := mixW n φ with hW
+  have cW : FstCompact W := fstCompact_mixW φ
+  have w1 : ∀ ζ ∈ bidisc, dz 1 W ζ = χ ζ - onSnd (opFst (kerTc n)) ψ ζ := fun ζ hζ ↦
+    dz_one_mixW φ hζ
+  refine ⟨?_, ?_, ?_⟩
+  · obtain ⟨C, hC⟩ := decay_onSnd (gains_opSc n) hψS (decay_testFunction 0 0 ψ)
+    refine ⟨C, fun ζ hζ ↦ ?_⟩
+    rw [hW, dzbar_one_mixW φ hζ, norm_neg]; exact hC ζ hζ
+  · exact ((decay_testFunction 0 (n + 1) χ).sub
+      (decay_onSnd (gains_opTc n) hψS (decay_testFunction 0 0 ψ))).congr w1
+  have e : ∀ ζ ∈ bidisc, dz 1 (dzbar 1 W) ζ =
+      ψ ζ - (onSnd (opFst (kerBc n)) ψ ζ - onSnd (opFst (kerE n)) ψ ζ) := fun ζ hζ ↦ by
+    have c2 := contDiffAt_two cW.contDiffOn hζ
+    have d2 := differentiableAt_of_contDiffOn
+      (contDiffOn_onSnd (regular_opTc n) hψS) hζ
+    have k : dzbar 1 (dz 1 W) ζ = dzbar 1 (testDzbar 1 χ) ζ * 0 +
+        (dzbar 1 χ ζ - dzbar 1 (onSnd (opFst (kerTc n)) ψ) ζ) := by
+      have d3 := differentiableAt_of_contDiffOn χ.contDiff.contDiffOn hζ
+      rw [mul_zero, zero_add, dzbar_congr w1 1 hζ, (dz_sub d3 d2 1).2]
+    rw [dz_dzbar_comm c2, k, mul_zero, zero_add, dzbar_one_onSnd_opTc hψS hζ, hψ,
+      testDz_zero_testDzbar_one]
+  exact ((decay_testFunction 0 n ψ).sub ((decay_onSnd (gains_opBc n) hψS
+    (decay_testFunction 0 0 ψ)).sub (decay_onSnd (gains_opE n) hψS
+      (decay_testFunction 0 0 ψ)))).congr e
+
+/-- The decay of `M₁w` and of its derivatives. -/
+private theorem decay_opM_mixW (φ : 𝓓(bidisc, ℂ)) :
+    Decay (n + 2) (n + 1) (dzbar 1 (opFst (kerM n) (mixW n φ))) ∧
+    Decay (n + 2) (n + 1) (dz 1 (opFst (kerM n) (mixW n φ))) ∧
+    Decay (n + 2) n (dz 1 (dzbar 1 (opFst (kerM n) (mixW n φ)))) ∧
+    Decay (n + 1) (n + 1) (dz 0 (dzbar 1 (opFst (kerM n) (mixW n φ)))) ∧
+    Decay (n + 1) (n + 1) (dzbar 0 (dz 1 (opFst (kerM n) (mixW n φ)))) := by
+  obtain ⟨dW2, dW1, dW12⟩ := decay_mixW (n := n) φ
+  set W := mixW n φ
+  set G := opFst (kerM n) W
   set Y := dzbar 1 G
   set Z := dz 1 G
-  have cY : ContDiffOn ℝ ∞ Y bidisc := contDiffOn_dzbar cG 1
-  have cZ : ContDiffOn ℝ ∞ Z bidisc := contDiffOn_dz cG 1
+  have cW : FstCompact W := fstCompact_mixW φ
+  have cW1 : FstCompact (dz 1 W) := cW.dz 1
+  have cW2 : FstCompact (dzbar 1 W) := cW.dzbar 1
   have y1 : ∀ ζ ∈ bidisc, Y ζ = opFst (kerM n) (dzbar 1 W) ζ := fun ζ hζ ↦
     (regular_opM n).dzbar_one _ cW ζ hζ
   have z1 : ∀ ζ ∈ bidisc, Z ζ = opFst (kerM n) (dz 1 W) ζ := fun ζ hζ ↦
     (regular_opM n).dz_one _ cW ζ hζ
-  have yz : ∀ ζ ∈ bidisc, dz 1 Y ζ = dzbar 1 Z ζ := fun ζ hζ ↦
-    dz_dzbar_comm (contDiffAt_two cG hζ) 1 1
-  have zb : ∀ ζ ∈ bidisc, dzbar 0 Z ζ = φ ζ - R ζ - P ζ + opFst (kerT n) (dz 0 R) ζ := by
-    intro ζ hζ
-    have k : dzbar 0 Z ζ = dzbar 0 (opFst (kerM n) (dz 0 Q)) ζ :=
-      dzbar_congr (fun x hx ↦ (z1 x hx).trans (opFst_congr w1' hx)) 0 hζ
-    have l : opFst (kerT n) (dz 0 Q) ζ = P ζ - opFst (kerT n) (dz 0 R) ζ := by
-      have e : EqOn (dz 0 Q) (fun x ↦ χ x - dz 0 R x) bidisc := fun x hx ↦ by
-        change _ = χ x - dz 0 R x
-        rw [← w1' x hx, w1 x hx, rz x hx]
-      rw [opFst_congr e hζ]
-      simp only [opFst, mul_sub]
-      exact integral_sub (integrable_opFst_of_smooth (contDiffOn_kerT n) hχF hζ)
-        (integrable_opFst_of_smooth (contDiffOn_kerT n) (cR.dz 0) hζ)
-    rw [k, dzbar_opFst_kerM_dz cQ hζ, l, hQ]; ring
-  -- decay
-  have dW2 : Decay 0 (n + 1) (dzbar 1 W) := by
-    obtain ⟨C, hC⟩ := decay_onSnd (gains_opSc n) hψS (decay_testFunction 0 0 ψ)
-    refine ⟨C, fun ζ hζ ↦ ?_⟩
-    rw [w2 ζ hζ, norm_neg]; exact hC ζ hζ
-  have dW1 : Decay 0 (n + 1) (dz 1 W) :=
-    ((decay_testFunction 0 (n + 1) χ).sub
-      (decay_onSnd (gains_opTc n) hψS (decay_testFunction 0 0 ψ))).congr w1
-  have dW12 : Decay 0 n (dz 1 (dzbar 1 W)) := by
-    have e : ∀ ζ ∈ bidisc, dz 1 (dzbar 1 W) ζ =
-        ψ ζ - (onSnd (opFst (kerBc n)) ψ ζ - onSnd (opFst (kerE n)) ψ ζ) := fun ζ hζ ↦ by
-      have c2 := contDiffAt_two cW.contDiffOn hζ
-      have d2 := differentiableAt_of_contDiffOn
-        (contDiffOn_onSnd (regular_opTc n) hψS) hζ
-      have k : dzbar 1 (dz 1 W) ζ = dzbar 1 (testDzbar 1 χ) ζ * 0 +
-          (dzbar 1 χ ζ - dzbar 1 (onSnd (opFst (kerTc n)) ψ) ζ) := by
-        have d3 := differentiableAt_of_contDiffOn χ.contDiff.contDiffOn hζ
-        rw [mul_zero, zero_add, dzbar_congr w1 1 hζ, (dz_sub d3 d2 1).2]
-      rw [dz_dzbar_comm c2, k, mul_zero, zero_add, dzbar_one_onSnd_opTc hψS hζ, hψ'']
-    exact ((decay_testFunction 0 n ψ).sub ((decay_onSnd (gains_opBc n) hψS
-      (decay_testFunction 0 0 ψ)).sub (decay_onSnd (gains_opE n) hψS
-        (decay_testFunction 0 0 ψ)))).congr e
-  have cW1 : FstCompact (dz 1 W) := cW.dz 1
-  have cW2 : FstCompact (dzbar 1 W) := cW.dzbar 1
   have DY : Decay (n + 2) (n + 1) Y := (gains_opM n _ _ cW2 dW2).congr y1
   have DZ : Decay (n + 2) (n + 1) Z := (gains_opM n _ _ cW1 dW1).congr z1
   have DY1 : Decay (n + 2) n (dz 1 Y) :=
     (gains_opM n _ _ (cW2.dz 1) dW12).congr fun ζ hζ ↦
       (dz_congr y1 1 hζ).trans ((regular_opM n).dz_one _ cW2 ζ hζ)
-  have DY0 : Decay (n + 1) (n + 1) (dz 0 Y) := by
-    have e : ∀ ζ ∈ bidisc, dz 0 Y ζ =
+  refine ⟨DY, DZ, DY1, ?_, ?_⟩
+  · have e : ∀ ζ ∈ bidisc, dz 0 Y ζ =
         -(opS n (dzbar 1 W) ζ + opFst (kerTc n) (dzbar 1 W) ζ) := fun ζ hζ ↦
       (dz_congr y1 0 hζ).trans (dz_opFst_kerM cW2 hζ)
     obtain ⟨C, hC⟩ := gains_opS n _ _ cW2 dW2
@@ -545,8 +604,7 @@ theorem fourSum_zero_one (h : IsDensity Θ σ H) (hm : HasMassN n σ H) (φ : �
     refine (norm_add_le _ _).trans ?_
     push_cast
     linarith [hC ζ hζ, hC' ζ hζ]
-  have DZ0 : Decay (n + 1) (n + 1) (dzbar 0 Z) := by
-    have e : ∀ ζ ∈ bidisc, dzbar 0 Z ζ =
+  · have e : ∀ ζ ∈ bidisc, dzbar 0 Z ζ =
         -(opSc n (dz 1 W) ζ + opFst (kerT n) (dz 1 W) ζ) := fun ζ hζ ↦
       (dzbar_congr z1 0 hζ).trans (dzbar_opFst_kerM cW1 hζ)
     obtain ⟨C, hC⟩ := gains_opSc n _ _ cW1 dW1
@@ -556,6 +614,34 @@ theorem fourSum_zero_one (h : IsDensity Θ σ H) (hm : HasMassN n σ H) (φ : �
     refine (norm_add_le _ _).trans ?_
     push_cast
     linarith [hC ζ hζ, hC' ζ hζ]
+
+theorem fourSum_zero_one (h : IsDensity Θ σ H) (hm : HasMassN n σ H) (φ : 𝓓(bidisc, ℂ)) :
+    fourSum n σ H (testDz 0 (testDzbar 1 φ)) = Θ.coeff 0 1 φ := by
+  set ψ := testDz 0 (testDzbar 1 φ) with hψ
+  set W := mixW n φ with hW
+  set G := opFst (kerM n) W with hG
+  have cG : ContDiffOn ℝ ∞ G bidisc := (regular_opM n).smooth _ (fstCompact_mixW φ)
+  have e00 : ∀ ζ ∈ bidisc, adj00 n ψ ζ = 0 := fun ζ hζ ↦
+    opFst_eq_zero_of_eq_zero (fun x hx ↦ by
+      rw [← onSnd_opFst, hψ, testDz_zero_testDzbar_one]
+      exact (onSnd_opE_dz (SndCompact.of_testFunction (testDz 0 φ)) hx).2) hζ
+  have e11 : ∀ ζ ∈ bidisc, adj11 n ψ ζ = 0 := fun ζ hζ ↦ by
+    have cV : FstCompact (onSnd (opFst (kerM n)) (testDzbar 1 φ)) :=
+      fstCompact_onSnd (regular_opM n)
+        (FstCompact.of_testFunction (testDzbar 1 φ)) (SndCompact.of_testFunction _)
+    rw [adj11, ← onSnd_opFst,
+      opFst_congr (fun x hx ↦ (show dz 0 (onSnd (opFst (kerM n)) (testDzbar 1 φ)) x =
+        onSnd (opFst (kerM n)) ψ x from dz_zero_onSnd_opM_dzbar φ hx).symm) hζ]
+    exact (opFst_kerE_dz cV hζ).1
+  have e10 : ∀ ζ ∈ bidisc, adj10 n ψ ζ = dz 0 (dzbar 1 G) ζ := fun ζ hζ ↦ adj10_mixed φ hζ
+  -- the derivatives of `G`
+  set Y := dzbar 1 G
+  set Z := dz 1 G with hZ
+  have cY : ContDiffOn ℝ ∞ Y bidisc := contDiffOn_dzbar cG 1
+  have cZ : ContDiffOn ℝ ∞ Z bidisc := contDiffOn_dz cG 1
+  have yz : ∀ ζ ∈ bidisc, dz 1 Y ζ = dzbar 1 Z ζ := fun ζ hζ ↦
+    dz_dzbar_comm (contDiffAt_two cG hζ) 1 1
+  obtain ⟨DY, DZ, DY1, DY0, DZ0⟩ := decay_opM_mixW (n := n) φ
   have c1 : ∫ ζ, dz 0 Y ζ * H 1 0 ζ ∂σ = ∫ ζ, dz 1 Y ζ * H 0 0 ζ ∂σ :=
     integral_dz_eq_of_decayN h hm cY 1 0 0 DY0 DY DY1
   have c2 : ∫ ζ, dzbar 1 Z ζ * H 0 0 ζ ∂σ = ∫ ζ, dzbar 0 Z ζ * H 0 1 ζ ∂σ :=
@@ -568,7 +654,7 @@ theorem fourSum_zero_one (h : IsDensity Θ σ H) (hm : HasMassN n σ H) (φ : �
     simp only [sub_mul]
     exact i0.sub i1
   have f01 : ∀ ζ ∈ bidisc, adj01 n ψ ζ = φ ζ - dzbar 0 Z ζ := fun ζ hζ ↦ by
-    rw [e01 ζ hζ, zb ζ hζ]; ring
+    rw [hψ, adj01_mixed φ hζ, hZ, hG, hW, dzbar_zero_dz_one_mixed φ hζ]; ring
   rw [fourSum, h.integral_eq_zero 0 0 e00, h.integral_congr 0 1 f01, h.integral_congr 1 0 e10,
     h.integral_eq_zero 1 1 e11, zero_add, add_zero, c1,
     h.integral_congr 0 0 yz, c2, h.coeff_eq, ← integral_add i2 i1]

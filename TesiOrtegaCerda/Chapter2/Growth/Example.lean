@@ -37,6 +37,146 @@ namespace Tesi.Growth
 variable {Θ : ZB.ClosedPositiveCurrent} {σ : Measure (ℂ × ℂ)} {H : Fin 2 → Fin 2 → ℂ × ℂ → ℂ}
   {g : ℂ → ℂ}
 
+/-- The normal of the graph has measurable coordinates. -/
+private lemma measurable_graphNormal (g : ℂ → ℂ) (i : Fin 2) : Measurable (graphNormal g i) := by
+  unfold graphNormal
+  split
+  exacts [measurable_deriv g, measurable_const]
+
+/-- The normal of the graph of a holomorphic function has continuous coordinates. -/
+private lemma continuousOn_graphNormal (hg : DifferentiableOn ℂ g ZB.disc) (i : Fin 2) :
+    ContinuousOn (graphNormal g i) ZB.disc := by
+  unfold graphNormal
+  split
+  exacts [(hg.deriv isOpen_ball).continuousOn, continuousOn_const]
+
+/-- If `H_jk σ` and `c V ν` agree against test functions, their densities with respect to
+`σ + ν` agree almost everywhere. -/
+private lemma ae_rnDeriv_mul_coeff_eq (hH : ZB.IsDensity Θ σ H) (j k : Fin 2)
+    {ν : Measure (ℂ × ℂ)} [IsFiniteMeasure ν] (hν0 : ν (ZB.bidisc : Set (ℂ × ℂ))ᶜ = 0)
+    {V : ℂ × ℂ → ℂ} (hVm : Measurable V) (hVc : ContinuousOn V (ZB.bidisc : Set (ℂ × ℂ)))
+    (c : ℝ) (heq : ∀ φ : 𝓓(ZB.bidisc, ℂ),
+      ∫ z, φ z * H j k z ∂σ = c * ∫ z, φ z * V z ∂ν) :
+    ∀ᵐ z ∂(σ + ν), ((σ.rnDeriv (σ + ν) z).toReal : ℂ) * H j k z =
+      c * (((ν.rnDeriv (σ + ν) z).toReal : ℂ) * V z) := by
+  have hbidisc : IsOpen (ZB.bidisc : Set (ℂ × ℂ)) := ZB.bidisc.isOpen
+  have : SigmaFinite σ := hH.sigmaFinite
+  set μ := σ + ν with hμ
+  have : SigmaFinite μ := by rw [hμ]; infer_instance
+  have hσμ : σ ≤ μ := Measure.le_add_right le_rfl
+  have hνμ : ν ≤ μ := Measure.le_add_left le_rfl
+  set a := σ.rnDeriv μ
+  set b := ν.rnDeriv μ
+  have ham : Measurable a := Measure.measurable_rnDeriv _ _
+  have hbm : Measurable b := Measure.measurable_rnDeriv _ _
+  have ha1 : ∀ᵐ z ∂μ, a z ≤ 1 := Measure.rnDeriv_le_one_of_le hσμ
+  have hb1 : ∀ᵐ z ∂μ, b z ≤ 1 := Measure.rnDeriv_le_one_of_le hνμ
+  have hreal : ∀ d : ℝ≥0∞, d ≤ 1 → ‖(d.toReal : ℂ)‖ ≤ 1 := by
+    intro d hd
+    rw [Complex.norm_real, Real.norm_of_nonneg ENNReal.toReal_nonneg]
+    exact ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa using hd)
+  set f : ℂ × ℂ → ℂ := fun z ↦
+    ((a z).toReal : ℂ) * H j k z - c * (((b z).toReal : ℂ) * V z) with hf
+  have hfm : Measurable f :=
+    ((Complex.measurable_ofReal.comp ham.ennreal_toReal).mul (hH.measurable j k)).sub
+      (measurable_const.mul
+        ((Complex.measurable_ofReal.comp hbm.ennreal_toReal).mul hVm))
+  have hμK : ∀ K ⊆ (ZB.bidisc : Set (ℂ × ℂ)), IsCompact K → μ K < ⊤ := by
+    intro K hK hKc
+    rw [hμ, add_apply]
+    exact ENNReal.add_lt_top.2 ⟨hH.lt_top K hK hKc, measure_lt_top _ _⟩
+  have hfi : LocallyIntegrableOn f ZB.bidisc μ := by
+    rw [locallyIntegrableOn_iff hbidisc.isLocallyClosed]
+    intro K hK hKc
+    obtain ⟨M, hM⟩ := hKc.exists_bound_of_continuousOn (hVc.mono hK)
+    refine Measure.integrableOn_of_bounded (M := 1 + |c| * max M 0) (hμK K hK hKc).ne
+      hfm.aestronglyMeasurable ?_
+    filter_upwards [ae_restrict_mem hKc.measurableSet, ae_restrict_of_ae ha1,
+      ae_restrict_of_ae hb1] with z hz haz hbz
+    have h1 : ‖((a z).toReal : ℂ) * H j k z‖ ≤ 1 := by
+      rw [norm_mul]
+      exact (mul_le_mul (hreal _ haz) (hH.norm_le_one j k z) (norm_nonneg _) zero_le_one).trans_eq
+        (one_mul 1)
+    have h2 : ‖((b z).toReal : ℂ) * V z‖ ≤ max M 0 := by
+      rw [norm_mul]
+      exact (mul_le_of_le_one_left (norm_nonneg _) (hreal _ hbz)).trans
+        ((hM z hz).trans (le_max_left _ _))
+    refine (norm_sub_le _ _).trans (add_le_add h1 ?_)
+    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
+    exact mul_le_mul_of_nonneg_left h2 (abs_nonneg c)
+  have hf0 := hbidisc.ae_eq_zero_of_integral_contDiff_smul_eq_zero hfi fun t ht htc hts ↦ by
+    let φ : 𝓓(ZB.bidisc, ℂ) := ZB.ofRealTest ⟨t, ht, htc, hts⟩
+    have hφ : ∀ z, φ z = t z := fun z ↦ by simp [φ, ZB.ofRealTest_apply]
+    have h1 : Integrable (fun z ↦ φ z * H j k z) σ := hH.integrable_testFunction φ j k
+    have h2 : Integrable (fun z ↦ φ z * V z) ν := by
+      obtain ⟨M, hM⟩ := φ.hasCompactSupport.isCompact.exists_bound_of_continuousOn
+        (φ.continuous.continuousOn.mul (hVc.mono φ.tsupport_subset))
+      refine Integrable.of_bound (φ.continuous.measurable.mul hVm).aestronglyMeasurable
+        (max M 0) (ae_of_all _ fun z ↦ ?_)
+      by_cases hz : z ∈ tsupport φ
+      · exact (hM z hz).trans (le_max_left _ _)
+      · rw [image_eq_zero_of_notMem_tsupport hz, zero_mul, norm_zero]
+        exact le_max_right _ _
+    have h1' := (integrable_rnDeriv_smul_iff (Measure.absolutelyContinuous_of_le hσμ)).2 h1
+    have h2' := (integrable_rnDeriv_smul_iff (Measure.absolutelyContinuous_of_le hνμ)).2 h2
+    have e : ∀ z, t z • f z = (a z).toReal • (φ z * H j k z) -
+        c * ((b z).toReal • (φ z * V z)) := by
+      intro z
+      simp only [hf, Complex.real_smul, hφ]
+      ring
+    simp only [e]
+    rw [integral_sub h1' (h2'.const_mul _), integral_const_mul,
+      integral_rnDeriv_smul (Measure.absolutelyContinuous_of_le hσμ),
+      integral_rnDeriv_smul (Measure.absolutelyContinuous_of_le hνμ), heq, sub_self]
+  have hμ0 : ∀ᵐ z ∂μ, z ∈ (ZB.bidisc : Set (ℂ × ℂ)) := by
+    refine ae_iff.2 ?_
+    change μ (ZB.bidisc : Set (ℂ × ℂ))ᶜ = 0
+    rw [hμ, add_apply, hH.measure_compl, hν0, add_zero]
+  filter_upwards [hf0, hμ0] with z hz hzb
+  exact sub_eq_zero.1 (hz hzb)
+
+/-- If `H_jk σ` and `c V ν` agree against test functions, then `|H_jk| σ = c |V| ν`. -/
+private lemma lintegral_mul_enorm_coeff_eq (hH : ZB.IsDensity Θ σ H) (j k : Fin 2)
+    {ν : Measure (ℂ × ℂ)} [IsFiniteMeasure ν] (hν0 : ν (ZB.bidisc : Set (ℂ × ℂ))ᶜ = 0)
+    {V : ℂ × ℂ → ℂ} (hVm : Measurable V) (hVc : ContinuousOn V (ZB.bidisc : Set (ℂ × ℂ)))
+    {c : ℝ} (hc : 0 ≤ c) (heq : ∀ φ : 𝓓(ZB.bidisc, ℂ),
+      ∫ z, φ z * H j k z ∂σ = c * ∫ z, φ z * V z ∂ν)
+    {F : ℂ × ℂ → ℝ≥0∞} (hF : Measurable F) :
+    ∫⁻ ζ, F ζ * ‖H j k ζ‖ₑ ∂σ = ENNReal.ofReal c * ∫⁻ z, F z * ‖V z‖ₑ ∂ν := by
+  have : SigmaFinite σ := hH.sigmaFinite
+  have hae := ae_rnDeriv_mul_coeff_eq hH j k hν0 hVm hVc c heq
+  set μ := σ + ν with hμ
+  have : SigmaFinite μ := by rw [hμ]; infer_instance
+  have hσμ : σ ≤ μ := Measure.le_add_right le_rfl
+  have hνμ : ν ≤ μ := Measure.le_add_left le_rfl
+  set a := σ.rnDeriv μ
+  set b := ν.rnDeriv μ
+  have ha1 : ∀ᵐ z ∂μ, a z ≤ 1 := Measure.rnDeriv_le_one_of_le hσμ
+  have hb1 : ∀ᵐ z ∂μ, b z ≤ 1 := Measure.rnDeriv_le_one_of_le hνμ
+  have key : ∀ᵐ z ∂μ, a z * ‖H j k z‖ₑ = ENNReal.ofReal c * (b z * ‖V z‖ₑ) := by
+    filter_upwards [hae, ha1, hb1] with z hz haz hbz
+    have h1 : ∀ d : ℝ≥0∞, d ≤ 1 → ‖(d.toReal : ℂ)‖ₑ = d := by
+      intro d hd
+      rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg ENNReal.toReal_nonneg,
+        ENNReal.ofReal_toReal (ne_top_of_le_ne_top ENNReal.one_ne_top hd)]
+    have h2 := congrArg (‖·‖ₑ) hz
+    have h3 : ‖(c : ℂ)‖ₑ = ENNReal.ofReal c := by
+      rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg hc]
+    simpa only [eNorm_mul, h1 _ haz, h1 _ hbz, h3] using h2
+  have hHm : Measurable fun z ↦ F z * ‖H j k z‖ₑ := hF.mul (hH.measurable j k).eNorm
+  have hVm' : Measurable fun z ↦ F z * ‖V z‖ₑ := hF.mul hVm.eNorm
+  calc ∫⁻ ζ, F ζ * ‖H j k ζ‖ₑ ∂σ
+      = ∫⁻ z, a z * (F z * ‖H j k z‖ₑ) ∂μ :=
+        (lintegral_rnDeriv_mul (Measure.absolutelyContinuous_of_le hσμ) hHm.aemeasurable).symm
+    _ = ∫⁻ z, ENNReal.ofReal c * (b z * (F z * ‖V z‖ₑ)) ∂μ := by
+        refine lintegral_congr_ae ?_
+        filter_upwards [key] with z hz
+        rw [mul_left_comm, hz]
+        ring
+    _ = ENNReal.ofReal c * ∫⁻ z, F z * ‖V z‖ₑ ∂ν := by
+        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+          lintegral_rnDeriv_mul (Measure.absolutelyContinuous_of_le hνμ) hVm'.aemeasurable]
+
 /-- The total variation of `θ_jk` for the current of the graph of `g`. -/
 private lemma lintegral_enorm_coeff (hg : DifferentiableOn ℂ g ZB.disc)
     (hgd : MapsTo g ZB.disc ZB.disc) (hΘ : ZB.IsSolution Θ fun z ↦ Real.log ‖z.2 - g z.1‖)
@@ -56,7 +196,7 @@ private lemma lintegral_enorm_coeff (hg : DifferentiableOn ℂ g ZB.disc)
   set ν : Measure (ℂ × ℂ) := (volume.restrict ZB.disc).map γ with hν
   have : IsFiniteMeasure (volume.restrict ZB.disc) :=
     isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
-  have : SigmaFinite σ := hH.sigmaFinite
+  have : IsFiniteMeasure ν := by rw [hν]; infer_instance
   have hν0 : ν (ZB.bidisc : Set (ℂ × ℂ))ᶜ = 0 := by
     rw [hν, Measure.map_apply hγm hbidisc.measurableSet.compl,
       Measure.restrict_apply (hγm hbidisc.measurableSet.compl), measure_eq_zero_iff_ae_notMem]
@@ -64,130 +204,30 @@ private lemma lintegral_enorm_coeff (hg : DifferentiableOn ℂ g ZB.disc)
     change G w ∈ ZB.disc
     rw [hGg w hw.2]
     exact hgd hw.2
-  set μ := σ + ν with hμ
-  have hσμ : σ ≤ μ := Measure.le_add_right le_rfl
-  have hνμ : ν ≤ μ := Measure.le_add_left le_rfl
-  set a := σ.rnDeriv μ
-  set b := ν.rnDeriv μ
-  have ham : Measurable a := Measure.measurable_rnDeriv _ _
-  have hbm : Measurable b := Measure.measurable_rnDeriv _ _
-  have ha1 : ∀ᵐ z ∂μ, a z ≤ 1 := Measure.rnDeriv_le_one_of_le hσμ
-  have hb1 : ∀ᵐ z ∂μ, b z ≤ 1 := Measure.rnDeriv_le_one_of_le hνμ
-  have hreal : ∀ c : ℝ≥0∞, c ≤ 1 → ‖(c.toReal : ℂ)‖ ≤ 1 := by
-    intro c hc
-    rw [Complex.norm_real, Real.norm_of_nonneg ENNReal.toReal_nonneg]
-    exact ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa using hc)
   -- the coefficients of the normal
   set V : ℂ × ℂ → ℂ := fun z ↦ graphNormal g j z.1 * conj (graphNormal g k z.1) with hV
-  have hnm : ∀ i, Measurable (graphNormal g i) := by
-    intro i
-    unfold graphNormal
-    split
-    exacts [measurable_deriv g, measurable_const]
-  have hVm : Measurable V := ((hnm j).comp measurable_fst).mul
-    (Complex.continuous_conj.measurable.comp ((hnm k).comp measurable_fst))
-  have hnc : ∀ i, ContinuousOn (graphNormal g i) ZB.disc := by
-    intro i
-    unfold graphNormal
-    split
-    exacts [(hg.deriv hdisc).continuousOn, continuousOn_const]
+  have hVm : Measurable V := ((measurable_graphNormal g j).comp measurable_fst).mul
+    (Complex.continuous_conj.measurable.comp ((measurable_graphNormal g k).comp measurable_fst))
   have hVc : ContinuousOn V (ZB.bidisc : Set (ℂ × ℂ)) := by
     have h1 : MapsTo Prod.fst (ZB.bidisc : Set (ℂ × ℂ)) ZB.disc := fun z hz ↦ hz.1
-    exact ((hnc j).comp continuousOn_fst h1).mul
-      (Complex.continuous_conj.comp_continuousOn ((hnc k).comp continuousOn_fst h1))
-  set f : ℂ × ℂ → ℂ := fun z ↦
-    ((a z).toReal : ℂ) * H j k z - (π / 2 : ℝ) * (((b z).toReal : ℂ) * V z) with hf
-  have hfm : Measurable f :=
-    ((Complex.measurable_ofReal.comp ham.ennreal_toReal).mul (hH.measurable j k)).sub
-      (measurable_const.mul
-        ((Complex.measurable_ofReal.comp hbm.ennreal_toReal).mul hVm))
-  have hμK : ∀ K ⊆ (ZB.bidisc : Set (ℂ × ℂ)), IsCompact K → μ K < ⊤ := by
-    intro K hK hKc
-    have : IsFiniteMeasure ν := by rw [hν]; infer_instance
-    rw [hμ, add_apply]
-    exact ENNReal.add_lt_top.2 ⟨hH.lt_top K hK hKc, measure_lt_top _ _⟩
-  have hfi : LocallyIntegrableOn f ZB.bidisc μ := by
-    rw [locallyIntegrableOn_iff hbidisc.isLocallyClosed]
-    intro K hK hKc
-    obtain ⟨M, hM⟩ := hKc.exists_bound_of_continuousOn (hVc.mono hK)
-    refine Measure.integrableOn_of_bounded (M := 1 + π / 2 * max M 0) (hμK K hK hKc).ne
-      hfm.aestronglyMeasurable ?_
-    filter_upwards [ae_restrict_mem hKc.measurableSet, ae_restrict_of_ae ha1,
-      ae_restrict_of_ae hb1] with z hz haz hbz
-    have h1 : ‖((a z).toReal : ℂ) * H j k z‖ ≤ 1 := by
-      rw [norm_mul]
-      exact (mul_le_mul (hreal _ haz) (hH.norm_le_one j k z) (norm_nonneg _) zero_le_one).trans_eq
-        (one_mul 1)
-    have h2 : ‖((b z).toReal : ℂ) * V z‖ ≤ max M 0 := by
-      rw [norm_mul]
-      exact (mul_le_of_le_one_left (norm_nonneg _) (hreal _ hbz)).trans
-        ((hM z hz).trans (le_max_left _ _))
-    refine (norm_sub_le _ _).trans (add_le_add h1 ?_)
-    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
-    exact mul_le_mul_of_nonneg_left h2 (by positivity)
-  have hf0 := hbidisc.ae_eq_zero_of_integral_contDiff_smul_eq_zero hfi fun t ht htc hts ↦ by
-    let φ : 𝓓(ZB.bidisc, ℂ) := ZB.ofRealTest ⟨t, ht, htc, hts⟩
-    have hφ : ∀ z, φ z = t z := fun z ↦ by simp [φ, ZB.ofRealTest_apply]
-    have h1 : Integrable (fun z ↦ φ z * H j k z) σ := hH.integrable_testFunction φ j k
-    have h2 : Integrable (fun z ↦ φ z * V z) ν := by
-      have : IsFiniteMeasure ν := by rw [hν]; infer_instance
-      obtain ⟨M, hM⟩ := φ.hasCompactSupport.isCompact.exists_bound_of_continuousOn
-        (φ.continuous.continuousOn.mul (hVc.mono φ.tsupport_subset))
-      refine Integrable.of_bound (φ.continuous.measurable.mul hVm).aestronglyMeasurable
-        (max M 0) (ae_of_all _ fun z ↦ ?_)
-      by_cases hz : z ∈ tsupport φ
-      · exact (hM z hz).trans (le_max_left _ _)
-      · rw [image_eq_zero_of_notMem_tsupport hz, zero_mul, norm_zero]
-        exact le_max_right _ _
-    have h1' := (integrable_rnDeriv_smul_iff (Measure.absolutelyContinuous_of_le hσμ)).2 h1
-    have h2' := (integrable_rnDeriv_smul_iff (Measure.absolutelyContinuous_of_le hνμ)).2 h2
-    have e : ∀ z, t z • f z = (a z).toReal • (φ z * H j k z) -
-        (π / 2 : ℝ) * ((b z).toReal • (φ z * V z)) := by
-      intro z
-      simp only [hf, Complex.real_smul, hφ]
-      ring
-    simp only [e]
-    rw [integral_sub h1' (h2'.const_mul _), integral_const_mul,
-      integral_rnDeriv_smul (Measure.absolutelyContinuous_of_le hσμ),
-      integral_rnDeriv_smul (Measure.absolutelyContinuous_of_le hνμ), ← hH.coeff_eq,
-      lemma3_3 hg hΘ, sub_eq_zero, hν,
+    exact ((continuousOn_graphNormal hg j).comp continuousOn_fst h1).mul
+      (Complex.continuous_conj.comp_continuousOn
+        ((continuousOn_graphNormal hg k).comp continuousOn_fst h1))
+  have heq : ∀ φ : 𝓓(ZB.bidisc, ℂ),
+      ∫ z, φ z * H j k z ∂σ = (π / 2 : ℝ) * ∫ z, φ z * V z ∂ν := by
+    intro φ
+    rw [← hH.coeff_eq, lemma3_3 hg hΘ, hν,
       integral_map (f := fun z ↦ φ z * V z) hγm.aemeasurable
         (φ.continuous.measurable.mul hVm).aestronglyMeasurable]
     congr 1
     refine setIntegral_congr_fun hdisc.measurableSet fun w hw ↦ ?_
     simp only [hγ, hV, hGg w hw]
-  have hμ0 : ∀ᵐ z ∂μ, z ∈ (ZB.bidisc : Set (ℂ × ℂ)) := by
-    refine ae_iff.2 ?_
-    change μ (ZB.bidisc : Set (ℂ × ℂ))ᶜ = 0
-    rw [hμ, add_apply, hH.measure_compl, hν0, add_zero]
-  have key : ∀ᵐ z ∂μ, a z * ‖H j k z‖ₑ = ENNReal.ofReal (π / 2) * (b z * ‖V z‖ₑ) := by
-    filter_upwards [hf0, hμ0, ha1, hb1] with z hz hzb haz hbz
-    have h1 : ∀ c : ℝ≥0∞, c ≤ 1 → ‖(c.toReal : ℂ)‖ₑ = c := by
-      intro c hc
-      rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg ENNReal.toReal_nonneg,
-        ENNReal.ofReal_toReal (ne_top_of_le_ne_top ENNReal.one_ne_top hc)]
-    have h2 := congrArg (‖·‖ₑ) (sub_eq_zero.1 (hz hzb))
-    have h3 : ‖((π / 2 : ℝ) : ℂ)‖ₑ = ENNReal.ofReal (π / 2) := by
-      rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
-    simpa only [eNorm_mul, h1 _ haz, h1 _ hbz, h3] using h2
-  have hHm : Measurable fun z ↦ F z * ‖H j k z‖ₑ := hF.mul (hH.measurable j k).eNorm
   have hVm' : Measurable fun z ↦ F z * ‖V z‖ₑ := hF.mul hVm.eNorm
-  calc ∫⁻ ζ, F ζ * ‖H j k ζ‖ₑ ∂σ
-      = ∫⁻ z, a z * (F z * ‖H j k z‖ₑ) ∂μ :=
-        (lintegral_rnDeriv_mul (Measure.absolutelyContinuous_of_le hσμ) hHm.aemeasurable).symm
-    _ = ∫⁻ z, ENNReal.ofReal (π / 2) * (b z * (F z * ‖V z‖ₑ)) ∂μ := by
-        refine lintegral_congr_ae ?_
-        filter_upwards [key] with z hz
-        rw [mul_left_comm, hz]
-        ring
-    _ = ENNReal.ofReal (π / 2) * ∫⁻ z, F z * ‖V z‖ₑ ∂ν := by
-        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-          lintegral_rnDeriv_mul (Measure.absolutelyContinuous_of_le hνμ) hVm'.aemeasurable]
-    _ = _ := by
-        rw [hν, lintegral_map hVm' hγm]
-        congr 1
-        refine setLIntegral_congr_fun hdisc.measurableSet fun w hw ↦ ?_
-        simp only [hγ, hV, hGg w hw, eNorm_mul, RCLike.eNorm_conj]
+  rw [lintegral_mul_enorm_coeff_eq hH j k hν0 hVm hVc (by positivity) heq hF, hν,
+    lintegral_map hVm' hγm]
+  congr 1
+  refine setLIntegral_congr_fun hdisc.measurableSet fun w hw ↦ ?_
+  simp only [hγ, hV, hGg w hw, eNorm_mul, RCLike.eNorm_conj]
 
 /-- **The mass of `θ₁₂` in the example of §3**: `∫ |θ₁₂| = (π / 2) ∫ |g'|`. It is infinite for the
 function of `exists_not_integrable_deriv`. -/
@@ -205,9 +245,6 @@ private lemma rho_bounds {u z : ℂ} (hu : u ∈ ZB.disc) (hz : z ∈ ZB.disc) :
 private lemma rpow_add_two {d : ℝ} (hd : 0 < d) (α : ℝ) : d ^ (α + 2) = d ^ α * d ^ 2 := by
   rw [Real.rpow_add hd, Real.rpow_two]
 
-private lemma rpow_add_one' {d : ℝ} (hd : 0 < d) (α : ℝ) : d ^ (α + 1) = d ^ α * d := by
-  rw [Real.rpow_add hd, Real.rpow_one]
-
 private lemma rpow_le_two_mul {r d β : ℝ} (hr : 0 ≤ r) (hd : 0 ≤ d) (h : r ≤ 2 * d)
     (hβ : 0 ≤ β) : r ^ β ≤ 2 ^ β * d ^ β := by
   rw [← Real.mul_rpow zero_le_two hd]
@@ -223,7 +260,7 @@ private lemma mixed_ineq {α r₁ r₂ d₁ d₂ p : ℝ} (hα : 0 ≤ α) (h₁
   have hnum : r₁ ^ (α + 1) * r₂ ^ (α + 1) * p ≤
       (2 ^ α * d₁ ^ α) * (2 ^ (α + 2) * d₂ ^ (α + 2)) := by
     refine le_trans ?_ (mul_le_mul a1 a2 (by positivity) (by positivity))
-    rw [rpow_add_one' h₁, rpow_add_two h₂, rpow_add_one' h₂]
+    rw [Real.rpow_add_one h₁.ne', rpow_add_two h₂, Real.rpow_add_one h₂.ne']
     have : 0 ≤ r₁ ^ α * r₂ ^ α * r₂ := by positivity
     nlinarith [mul_le_mul_of_nonneg_left hp this]
   rw [div_mul_div_comm, div_mul_eq_mul_div, div_le_div_iff₀ (by positivity) (by positivity)]
@@ -256,6 +293,35 @@ private lemma right_ineq {α r₁ r₂ d : ℝ} (hα : 0 ≤ α) (h₁ : 0 < r�
   rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
   exact (mul_le_mul a1 a2 (by positivity) (by positivity)).trans_eq (mul_one _)
 
+/-- The Schwarz–Pick lemma in terms of `ρ`. -/
+private lemma norm_deriv_mul_rho_le (hg : DifferentiableOn ℂ g ZB.disc)
+    (hgd : MapsTo g ZB.disc ZB.disc) {w : ℂ} (hw : w ∈ ZB.disc) :
+    ‖deriv g w‖ * ZB.rho w ≤ ZB.rho (g w) := by
+  have h := TauCeti.norm_deriv_div_one_sub_norm_sq_le hg hgd hw
+  have h1 := (rho_bounds hw hw).1
+  have h2 := (rho_bounds (hgd hw) (hgd hw)).1
+  unfold ZB.rho at h1 h2 ⊢
+  rw [div_le_div_iff₀ h2 h1, one_mul] at h
+  exact h
+
+/-- Integrals over the disc of functions bounded by the Forelli–Rudin kernel grow at most
+logarithmically. -/
+private lemma ofReal_mul_lintegral_le_log {I : ℂ → ℝ≥0∞} {M C₀ : ℝ} (hM : 0 ≤ M) {z : ℂ}
+    (h₀ : ∫⁻ w in ZB.disc, ENNReal.ofReal (‖1 - conj w * z‖ ^ 2)⁻¹ ≤
+      ENNReal.ofReal (C₀ * Real.log (Real.exp 1 / ZB.rho z)))
+    (hI : ∀ w ∈ ZB.disc, I w ≤ ENNReal.ofReal (M / ‖1 - conj w * z‖ ^ 2)) :
+    ENNReal.ofReal (π / 2) * ∫⁻ w in ZB.disc, I w ≤
+      ENNReal.ofReal (π / 2 * M * C₀ * Real.log (Real.exp 1 / ZB.rho z)) := by
+  have h1 : ∫⁻ w in ZB.disc, I w ≤
+      ENNReal.ofReal M * ENNReal.ofReal (C₀ * Real.log (Real.exp 1 / ZB.rho z)) := by
+    refine (setLIntegral_mono' measurableSet_ball hI).trans ?_
+    simp only [div_eq_mul_inv, ENNReal.ofReal_mul hM]
+    rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    exact mul_le_mul_right h₀ _
+  refine (mul_le_mul_right h1 _).trans_eq ?_
+  rw [← ENNReal.ofReal_mul hM, ← ENNReal.ofReal_mul (by positivity)]
+  ring_nf
+
 /-- **The example of §3**, for every `g : D → D`: the current of the graph satisfies the conditions
 of Proposition 3.2. -/
 theorem example3_graph {g : ℂ → ℂ} (hg : DifferentiableOn ℂ g ZB.disc)
@@ -263,15 +329,8 @@ theorem example3_graph {g : ℂ → ℂ} (hg : DifferentiableOn ℂ g ZB.disc)
     (hH : ZB.IsDensity Θ σ H) {α : ℝ} (hα : 0 ≤ α) : ∃ C, KernelCondition α σ H C := by
   obtain ⟨C₀, _, h₀⟩ := lintegral_disc_inv_sq_le
   have hdisc : IsOpen ZB.disc := isOpen_ball
-  -- Schwarz–Pick
-  have hSP : ∀ w ∈ ZB.disc, ‖deriv g w‖ * ZB.rho w ≤ ZB.rho (g w) := by
-    intro w hw
-    have h := TauCeti.norm_deriv_div_one_sub_norm_sq_le hg hgd hw
-    have h1 := (rho_bounds hw hw).1
-    have h2 := (rho_bounds (hgd hw) (hgd hw)).1
-    unfold ZB.rho at h1 h2 ⊢
-    rw [div_le_div_iff₀ h2 h1, one_mul] at h
-    exact h
+  have hSP : ∀ w ∈ ZB.disc, ‖deriv g w‖ * ZB.rho w ≤ ZB.rho (g w) :=
+    fun w hw ↦ norm_deriv_mul_rho_le hg hgd hw
   have hden : ∀ u ∈ ZB.disc, ∀ z ∈ ZB.disc, 0 < ‖1 - conj u * z‖ := by
     intro u hu z hz
     have h := rho_bounds hu hz
@@ -281,21 +340,11 @@ theorem example3_graph {g : ℂ → ℂ} (hg : DifferentiableOn ℂ g ZB.disc)
     have h := rho_bounds hz hz
     rw [Real.log_div (Real.exp_ne_zero 1) h.1.ne', Real.log_exp]
     linarith [Real.log_nonpos h.1.le h.2.1]
-  -- the integrals bounded by the Forelli–Rudin integral
   have hFR : ∀ (I : ℂ → ℝ≥0∞) (M : ℝ), 0 ≤ M → ∀ z ∈ ZB.disc,
       (∀ w ∈ ZB.disc, I w ≤ ENNReal.ofReal (M / ‖1 - conj w * z‖ ^ 2)) →
       ENNReal.ofReal (π / 2) * ∫⁻ w in ZB.disc, I w ≤
-        ENNReal.ofReal (π / 2 * M * C₀ * Real.log (Real.exp 1 / ZB.rho z)) := by
-    intro I M hM z hz hI
-    have h1 : ∫⁻ w in ZB.disc, I w ≤
-        ENNReal.ofReal M * ENNReal.ofReal (C₀ * Real.log (Real.exp 1 / ZB.rho z)) := by
-      refine (setLIntegral_mono' hdisc.measurableSet hI).trans ?_
-      simp only [div_eq_mul_inv, ENNReal.ofReal_mul hM]
-      rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-      exact mul_le_mul_right (h₀ z hz) _
-    refine (mul_le_mul_right h1 _).trans_eq ?_
-    rw [← ENNReal.ofReal_mul hM, ← ENNReal.ofReal_mul (by positivity)]
-    ring_nf
+        ENNReal.ofReal (π / 2 * M * C₀ * Real.log (Real.exp 1 / ZB.rho z)) :=
+    fun I M hM z hz hI ↦ ofReal_mul_lintegral_le_log hM (h₀ z hz) hI
   set M₁ : ℝ := π / 2 * (2 ^ α * 2 ^ (α + 2)) * C₀
   set M₂ : ℝ := π / 2 * 2 ^ α * C₀
   set M₃ : ℝ := π / 2 * 2 ^ (α + 2) * (volume ZB.disc).toReal with hM₃

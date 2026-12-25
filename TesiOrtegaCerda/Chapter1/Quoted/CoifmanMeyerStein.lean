@@ -27,7 +27,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E]
 
 /-- Doubling the radius of a ball multiplies its volume by `2 ^ n`. -/
-private lemma volume_ball_two_mul [Nontrivial E] (c x : E) (r : ℝ) :
+private lemma volume_ball_two_mul (c x : E) (r : ℝ) :
     volume (ball x (2 * r)) = 2 ^ finrank ℝ E * volume (ball c r) := by
   rw [Measure.addHaar_ball_mul_of_pos volume x (by norm_num : (0 : ℝ) < 2),
     ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat, Measure.addHaar_ball_center volume c]
@@ -54,7 +54,7 @@ private lemma carlesonFn_le_carlesonBox [Nontrivial E] (ν : Measure (E × ℝ))
   rw [volume_ball_two_mul c x r, ← mul_assoc, mul_comm (carlesonBox ν x)]
 
 /-- `C[ν]` is at most `2 ^ n` times the Carleson function of the tents. -/
-private lemma carlesonBox_le_carlesonFn [Nontrivial E] (ν : Measure (E × ℝ)) (x : E) :
+private lemma carlesonBox_le_carlesonFn (ν : Measure (E × ℝ)) (x : E) :
     carlesonBox ν x ≤ 2 ^ finrank ℝ E * carlesonFn ν x := by
   refine iSup₂_le fun r hr ↦ ?_
   have hsub : ball x r ×ˢ Ioo 0 r ⊆ tent (ball x (2 * r)) := by
@@ -69,7 +69,7 @@ private lemma carlesonBox_le_carlesonFn [Nontrivial E] (ν : Measure (E × ℝ))
   ring
 
 /-- The Carleson function is controlled by the maximal function of the cone integral. -/
-private lemma carlesonFn_le_hlMaximal [Nontrivial E] (ν : Measure (E × ℝ)) [SFinite ν] (x : E) :
+private lemma carlesonFn_le_hlMaximal (ν : Measure (E × ℝ)) [SFinite ν] (x : E) :
     carlesonFn ν x ≤ (volume (ball (0 : E) 1))⁻¹ * hlMaximal (coneIntegral ν) x := by
   refine iSup_le fun c ↦ iSup_le fun r ↦ iSup_le fun hx ↦ ?_
   set ω := volume (ball (0 : E) 1)

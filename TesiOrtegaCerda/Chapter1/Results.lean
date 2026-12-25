@@ -50,8 +50,6 @@ open BrOC BrOC.Disc
 /-- The disc `D_w(ε) = {ζ ∈ 𝔻 : |(ζ - w)/(1 - ζ w̄)| < ε}` of the thesis (p. 17). -/
 def pseudoDisc (w : ℂ) (ε : ℝ) : Set ℂ := {ζ | ζ ∈ disc ∧ OC.pseudoHyp w ζ < ε}
 
-private theorem norm_lt_one {z : ℂ} (hz : z ∈ disc) : ‖z‖ < 1 := by simpa using hz
-
 theorem pseudoDisc_symm {w z : ℂ} {ε : ℝ} (hw : w ∈ disc) (h : z ∈ pseudoDisc w ε) :
     w ∈ pseudoDisc z ε :=
   ⟨hw, OC.pseudoHyp_comm w z ▸ h.2⟩
@@ -60,7 +58,7 @@ theorem pseudoDisc_symm {w z : ℂ} {ε : ℝ} (hw : w ∈ disc) (h : z ∈ pseu
 theorem ball_subset_pseudoDisc {w : ℂ} (hw : w ∈ disc) {r : ℝ} (hr : r ≤ 1) :
     ball w (r * (1 - ‖w‖)) ⊆ pseudoDisc w r := by
   intro ζ hζ
-  have hw1 := norm_lt_one hw
+  have hw1 := mem_ball_zero_iff.1 hw
   rw [mem_ball, dist_eq_norm] at hζ
   have h1 : ‖ζ‖ < 1 := by
     have := norm_le_norm_add_norm_sub' ζ w
@@ -79,7 +77,7 @@ theorem ball_subset_pseudoDisc {w : ℂ} (hw : w ∈ disc) {r : ℝ} (hr : r ≤
 theorem pseudoDisc_subset_ball {w : ℂ} (hw : w ∈ disc) {ε : ℝ} (hε : ε < 1) :
     pseudoDisc w ε ⊆ ball w (2 * ε / (1 - ε) * (1 - ‖w‖)) := by
   intro ζ ⟨hζ, h⟩
-  have hw1 := norm_lt_one hw
+  have hw1 := mem_ball_zero_iff.1 hw
   have hD0 := OC.norm_one_sub_conj_mul_pos hw hζ
   have hε0 : 0 < ε := (OC.pseudoHyp_nonneg _ _).trans_lt h
   rw [OC.pseudoHyp, div_lt_iff₀ hD0, norm_sub_rev] at h
@@ -100,8 +98,8 @@ theorem pseudoDisc_subset_ball {w : ℂ} (hw : w ∈ disc) {ε : ℝ} (hε : ε 
 theorem le_one_sub_norm_of_mem {w ζ : ℂ} (hw : w ∈ disc) {ε : ℝ} (hε : ε < 1)
     (h : ζ ∈ pseudoDisc w ε) : (1 - ε ^ 2) / 4 * (1 - ‖w‖) ≤ 1 - ‖ζ‖ := by
   obtain ⟨hζ, h⟩ := h
-  have hw1 := norm_lt_one hw
-  have hζ1 := norm_lt_one hζ
+  have hw1 := mem_ball_zero_iff.1 hw
+  have hζ1 := mem_ball_zero_iff.1 hζ
   have hD0 := OC.norm_one_sub_conj_mul_pos hw hζ
   have hε0 : 0 < ε := (OC.pseudoHyp_nonneg _ _).trans_lt h
   have hρ := OC.pseudoHyp_nonneg w ζ
@@ -147,11 +145,159 @@ theorem sigmaFinite_restrict_disc {μ : Measure ℂ}
     · simp [Measure.restrict_apply measurableSet_ball.compl]
   · refine eq_univ_of_forall fun z ↦ mem_iUnion.2 ?_
     by_cases hz : z ∈ disc
-    · obtain ⟨n, hn⟩ := exists_nat_one_div_lt (show 0 < 1 - ‖z‖ by linarith [norm_lt_one hz])
+    · obtain ⟨n, hn⟩ := exists_nat_one_div_lt
+        (show 0 < 1 - ‖z‖ by linarith [mem_ball_zero_iff.1 hz])
       refine ⟨n, Or.inl ?_⟩
       rw [mem_closedBall_zero_iff]
       linarith
     · exact ⟨0, Or.inr hz⟩
+
+/-- The mass of `D_w(r)` does not see the part of `μ` outside the disc. -/
+theorem measure_pseudoDisc_restrict (μ : Measure ℂ) (w : ℂ) (r : ℝ) :
+    μ.restrict disc (pseudoDisc w r) = μ (pseudoDisc w r) :=
+  Measure.restrict_eq_self μ fun _ h ↦ h.1
+
+/-- The mass of `D_w(r)` is a measurable function of the centre `w`. -/
+theorem measurable_measure_pseudoDisc (μ : Measure ℂ) [SigmaFinite (μ.restrict disc)] (r : ℝ) :
+    Measurable fun w ↦ μ (pseudoDisc w r) := by
+  simp_rw [← measure_pseudoDisc_restrict μ _ r]
+  exact measurable_measure_prodMk_left (measurableSet_pseudoGraph r)
+
+/-- The area of `D_w(ε)` is at most a multiple of `(1 - |w|)²`. -/
+private lemma volume_pseudoDisc_le {w : ℂ} (hw : w ∈ disc) {ε : ℝ} (hε0 : 0 ≤ ε) (hε1 : ε < 1) :
+    volume (pseudoDisc w ε) ≤
+      ENNReal.ofReal (Real.pi * (2 * ε / (1 - ε)) ^ 2 * (1 - ‖w‖) ^ 2) := by
+  have hw1 := mem_ball_zero_iff.1 hw
+  have hK0 : 0 ≤ 2 * ε / (1 - ε) := div_nonneg (by linarith) (by linarith)
+  refine (measure_mono (pseudoDisc_subset_ball hw hε1)).trans_eq ?_
+  rw [OC.volume_ball_complex _ (mul_nonneg hK0 (by linarith))]
+  ring_nf
+
+/-- The mass of `D_w(ε)` is controlled by the average of `z ↦ μ(D_z(δ))` over a larger disc. -/
+private lemma mul_measure_pseudoDisc_le {δ ε c : ℝ} (hε0 : 0 < ε) (hε1 : ε < 1) (hc0 : 0 < c)
+    (hcδ : c ≤ δ) (hcε : c ≤ (1 - ε) / 2) {μ : Measure ℂ} [SigmaFinite (μ.restrict disc)]
+    {w : ℂ} (hw : w ∈ disc) :
+    ENNReal.ofReal (Real.pi * (c * ((1 - ε ^ 2) / 4)) ^ 2 * (1 - ‖w‖) ^ 2) *
+        μ (pseudoDisc w ε) ≤ ∫⁻ z in pseudoDisc w ((1 + ε) / 2), μ (pseudoDisc z δ) := by
+  have hw1 := mem_ball_zero_iff.1 hw
+  set k := (1 - ε ^ 2) / 4 with hk
+  have hk0 : 0 < k := by rw [hk]; nlinarith
+  set ε' := (1 + ε) / 2 with hε'
+  set A := ENNReal.ofReal (Real.pi * (c * k) ^ 2 * (1 - ‖w‖) ^ 2) with hA
+  have hpt : ∀ ζ ∈ pseudoDisc w ε,
+      A ≤ ∫⁻ z in pseudoDisc w ε', (pseudoDisc z δ).indicator 1 ζ := by
+    intro ζ hζ
+    have hζd := hζ.1
+    have hr : c * (k * (1 - ‖w‖)) ≤ c * (1 - ‖ζ‖) :=
+      mul_le_mul_of_nonneg_left (le_one_sub_norm_of_mem hw hε1 hζ) hc0.le
+    set E := ball ζ (c * (1 - ‖ζ‖)) with hE
+    have hsub : E ⊆ pseudoDisc w ε' := by
+      intro z hz
+      have h1 := ball_subset_pseudoDisc hζd (show c ≤ 1 by linarith) hz
+      refine ⟨h1.1, (OC.pseudoHyp_triangle hw hζd h1.1).trans_lt ?_⟩
+      have h2 := h1.2
+      have h3 := hζ.2
+      linarith
+    have hmem : ∀ z ∈ E, (pseudoDisc z δ).indicator (1 : ℂ → ℝ≥0∞) ζ = 1 := by
+      intro z hz
+      have h1 := ball_subset_pseudoDisc hζd (show c ≤ 1 by linarith) hz
+      have h2 : z ∈ pseudoDisc ζ δ := ⟨h1.1, h1.2.trans_le hcδ⟩
+      exact indicator_of_mem (pseudoDisc_symm hζd h2) _
+    calc A = ENNReal.ofReal (Real.pi * (c * (k * (1 - ‖w‖))) ^ 2) := by rw [hA]; ring_nf
+      _ ≤ volume E := by
+          have h0 : 0 ≤ c * (k * (1 - ‖w‖)) := mul_nonneg hc0.le
+            (mul_nonneg hk0.le (by linarith))
+          rw [hE, OC.volume_ball_complex _ (h0.trans hr)]
+          exact ENNReal.ofReal_le_ofReal (by gcongr)
+      _ = ∫⁻ z in E, (pseudoDisc z δ).indicator 1 ζ := by
+          rw [setLIntegral_congr_fun measurableSet_ball hmem, setLIntegral_const, one_mul]
+      _ ≤ _ := lintegral_mono_set hsub
+  calc A * μ (pseudoDisc w ε)
+      = ∫⁻ _ in pseudoDisc w ε, A ∂(μ.restrict disc) := by
+        rw [setLIntegral_const, measure_pseudoDisc_restrict]
+    _ ≤ ∫⁻ ζ in pseudoDisc w ε, (∫⁻ z in pseudoDisc w ε', (pseudoDisc z δ).indicator 1 ζ)
+          ∂(μ.restrict disc) := setLIntegral_mono' (measurableSet_pseudoDisc _ _) hpt
+    _ ≤ ∫⁻ ζ, (∫⁻ z in pseudoDisc w ε', (pseudoDisc z δ).indicator 1 ζ)
+          ∂(μ.restrict disc) := setLIntegral_le_lintegral _ _
+    _ = ∫⁻ z in pseudoDisc w ε', ∫⁻ ζ, (pseudoDisc z δ).indicator 1 ζ ∂(μ.restrict disc) := by
+        refine lintegral_lintegral_swap (Measurable.aemeasurable ?_)
+        have e : (Function.uncurry fun ζ z : ℂ ↦ (pseudoDisc z δ).indicator (1 : ℂ → ℝ≥0∞) ζ)
+            = (Prod.swap ⁻¹' {q : ℂ × ℂ | q.2 ∈ pseudoDisc q.1 δ}).indicator 1 := rfl
+        rw [e]
+        exact measurable_const.indicator
+          ((measurableSet_pseudoGraph δ).preimage measurable_swap)
+    _ = ∫⁻ z in pseudoDisc w ε', μ (pseudoDisc z δ) := by
+        refine lintegral_congr fun z ↦ ?_
+        rw [lintegral_indicator_one (measurableSet_pseudoDisc _ _), measure_pseudoDisc_restrict]
+
+/-- Jensen's inequality for a quantity controlled by an integral over a set of small volume. -/
+private lemma rpow_le_mul_setLIntegral {p a b d : ℝ} (hp : 1 ≤ p) (ha0 : 0 < a) (hb0 : 0 < b)
+    (hd0 : 0 < d) {S : Set ℂ} {Φ : ℂ → ℝ≥0∞} (hΦ : Measurable Φ) {m : ℝ≥0∞}
+    (hm : ENNReal.ofReal (a * d) * m ≤ ∫⁻ z in S, Φ z)
+    (hS : volume S ≤ ENNReal.ofReal (b * d)) :
+    m ^ p ≤ ENNReal.ofReal (a⁻¹ ^ p * b ^ (p - 1)) * ∫⁻ z in S, ENNReal.ofReal d⁻¹ * Φ z ^ p := by
+  have hp0 : 0 ≤ p := by linarith
+  have hJ := lintegral_rpow_le_measure_mul volume S (f := Φ) hΦ.aemeasurable hp
+  have h1 : (ENNReal.ofReal (a * d) * m) ^ p ≤
+      ENNReal.ofReal ((b * d) ^ (p - 1)) * ∫⁻ z in S, Φ z ^ p := by
+    refine (ENNReal.rpow_le_rpow hm hp0).trans (hJ.trans (mul_le_mul' ?_ le_rfl))
+    rw [← ENNReal.ofReal_rpow_of_nonneg (by positivity) (by linarith)]
+    exact ENNReal.rpow_le_rpow hS (by linarith)
+  have had : 0 < a * d := mul_pos ha0 hd0
+  have e1 : ENNReal.ofReal ((a * d)⁻¹ ^ p) * ENNReal.ofReal (a * d) ^ p = 1 := by
+    rw [ENNReal.ofReal_rpow_of_pos had, ← ENNReal.ofReal_mul (by positivity),
+      ← Real.mul_rpow (by positivity) had.le, inv_mul_cancel₀ had.ne', Real.one_rpow,
+      ENNReal.ofReal_one]
+  have e2 : (a * d)⁻¹ ^ p * (b * d) ^ (p - 1) = a⁻¹ ^ p * b ^ (p - 1) * d⁻¹ := by
+    rw [mul_inv, Real.mul_rpow (by positivity) (by positivity),
+      Real.mul_rpow hb0.le hd0.le, Real.inv_rpow hd0.le, Real.rpow_sub_one hd0.ne']
+    field_simp
+  calc m ^ p = ENNReal.ofReal ((a * d)⁻¹ ^ p) * (ENNReal.ofReal (a * d) * m) ^ p := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ hp0, ← mul_assoc, e1, one_mul]
+    _ ≤ ENNReal.ofReal ((a * d)⁻¹ ^ p) *
+          (ENNReal.ofReal ((b * d) ^ (p - 1)) * ∫⁻ z in S, Φ z ^ p) := mul_le_mul' le_rfl h1
+    _ = _ := by
+        rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), e2,
+          ENNReal.ofReal_mul (by positivity), mul_assoc,
+          lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+
+/-- The integral in `w` of the kernel `(1 - |w|)⁻²` over those `w` with `z ∈ D_w(ε)` is
+bounded. -/
+private lemma lintegral_indicator_pseudoDisc_le {ε : ℝ} (hε0 : 0 ≤ ε) (hε1 : ε < 1) {z : ℂ}
+    (hz : z ∈ disc) (g : ℂ → ℝ≥0∞) :
+    ∫⁻ w in disc,
+        (pseudoDisc w ε).indicator (fun z ↦ ENNReal.ofReal ((1 - ‖w‖) ^ 2)⁻¹ * g z) z ≤
+      ENNReal.ofReal (Real.pi * (2 * ε / (1 - ε)) ^ 2 * ((1 - ε ^ 2) / 4)⁻¹ ^ 2) * g z := by
+  have hz0 : 0 < 1 - ‖z‖ := by linarith [mem_ball_zero_iff.1 hz]
+  set k := (1 - ε ^ 2) / 4 with hk
+  have hk0 : 0 < k := by rw [hk]; nlinarith
+  set b := Real.pi * (2 * ε / (1 - ε)) ^ 2 
+  have : 0 ≤ b := by positivity
+  have hkz : 0 < k * (1 - ‖z‖) := mul_pos hk0 hz0
+  set C := ENNReal.ofReal ((k * (1 - ‖z‖)) ^ 2)⁻¹ * g z with hC
+  have h1 : ∀ w ∈ disc,
+      (pseudoDisc w ε).indicator (fun z ↦ ENNReal.ofReal ((1 - ‖w‖) ^ 2)⁻¹ * g z) z ≤
+        (pseudoDisc z ε).indicator (fun _ ↦ C) w := by
+    intro w hw
+    by_cases h : z ∈ pseudoDisc w ε
+    · have h' := pseudoDisc_symm hw h
+      simp only [indicator_of_mem h, indicator_of_mem h', hC]
+      gcongr ?_ * _
+      exact ENNReal.ofReal_le_ofReal (inv_anti₀ (pow_pos hkz 2)
+        (pow_le_pow_left₀ hkz.le (le_one_sub_norm_of_mem hz hε1 h') 2))
+    · simp [indicator_of_notMem h]
+  calc _ ≤ ∫⁻ w in disc, (pseudoDisc z ε).indicator (fun _ ↦ C) w :=
+        setLIntegral_mono' measurableSet_ball h1
+    _ ≤ ∫⁻ w, (pseudoDisc z ε).indicator (fun _ ↦ C) w := setLIntegral_le_lintegral _ _
+    _ = C * volume (pseudoDisc z ε) :=
+        lintegral_indicator_const (measurableSet_pseudoDisc _ _) _
+    _ ≤ C * ENNReal.ofReal (b * (1 - ‖z‖) ^ 2) :=
+        mul_le_mul' le_rfl (volume_pseudoDisc_le hz hε0 hε1)
+    _ = ENNReal.ofReal (b * k⁻¹ ^ 2) * g z := by
+        have e : ((k * (1 - ‖z‖)) ^ 2)⁻¹ * (b * (1 - ‖z‖) ^ 2) = b * k⁻¹ ^ 2 := by
+          field_simp
+        rw [hC, ← e, ENNReal.ofReal_mul (by positivity : 0 ≤ ((k * (1 - ‖z‖)) ^ 2)⁻¹)]
+        ring
 
 /-- The key estimate of Luecking's proposition: `∫ μ(D_w(ε))^p ≤ C ∫ μ(D_z(δ))^p`. -/
 private theorem lintegral_pseudoDisc_le {p : ℝ} (hp : 1 ≤ p) {δ ε : ℝ} (hδ0 : 0 < δ)
@@ -160,186 +306,53 @@ private theorem lintegral_pseudoDisc_le {p : ℝ} (hp : 1 ≤ p) {δ ε : ℝ} (
     ∃ C : ℝ≥0∞, C ≠ ∞ ∧ ∫⁻ w in disc, μ (pseudoDisc w ε) ^ p ≤
       C * ∫⁻ z in disc, μ (pseudoDisc z δ) ^ p := by
   have := sigmaFinite_restrict_disc hμ
-  have hres : ∀ (w : ℂ) (r : ℝ), μ (pseudoDisc w r) = μ.restrict disc (pseudoDisc w r) :=
-    fun w r ↦
-    (Measure.restrict_eq_self μ (show pseudoDisc w r ⊆ disc from fun _ h ↦ h.1)).symm
-  have hmeas : ∀ r : ℝ, Measurable fun w ↦ μ (pseudoDisc w r) := fun r ↦ by
-    simp_rw [hres _ r]
-    exact measurable_measure_prodMk_left (measurableSet_pseudoGraph r)
+  have hmeas : Measurable fun w ↦ μ (pseudoDisc w δ) := measurable_measure_pseudoDisc μ δ
   set c := min δ ((1 - ε) / 2)
   set ε' := (1 + ε) / 2 with hε'
   have hc0 : 0 < c := lt_min hδ0 (by linarith)
-  have hcδ : c ≤ δ := min_le_left _ _
-  have hcε : c ≤ (1 - ε) / 2 := min_le_right _ _
+  have hε'0 : 0 < ε' := by rw [hε']; linarith
   have hε'1 : ε' < 1 := by rw [hε']; linarith
-  set k := (1 - ε ^ 2) / 4 with hk
-  set k' := (1 - ε' ^ 2) / 4 with hk'
-  have hk0 : 0 < k := by rw [hk]; nlinarith
-  have hk'0 : 0 < k' := by rw [hk']; nlinarith
-  set K := 2 * ε' / (1 - ε')
-  have hK0 : 0 < K := div_pos (by linarith) (by linarith)
-  set a := Real.pi * (c * k) ^ 2 with ha
-  set b := Real.pi * K ^ 2 with hb
-  have ha0 : 0 < a := by positivity
-  have hb0 : 0 < b := by positivity
+  set a := Real.pi * (c * ((1 - ε ^ 2) / 4)) ^ 2
+  set b := Real.pi * (2 * ε' / (1 - ε')) ^ 2
+  have ha0 : 0 < a := by
+    have : 0 < (1 - ε ^ 2) / 4 := by nlinarith
+    positivity
+  have hb0 : 0 < b := by
+    have : 0 < 2 * ε' / (1 - ε') := div_pos (by linarith) (by linarith)
+    positivity
   set Φ : ℂ → ℝ≥0∞ := fun z ↦ μ (pseudoDisc z δ)
-  -- the volume of `D_w(ε')`
-  have hvol : ∀ w ∈ disc, volume (pseudoDisc w ε') ≤
-      ENNReal.ofReal b * ENNReal.ofReal ((1 - ‖w‖) ^ 2) := by
-    intro w hw
-    have hw1 := norm_lt_one hw
-    refine (measure_mono (pseudoDisc_subset_ball hw hε'1)).trans_eq ?_
-    rw [OC.volume_ball_complex _ (mul_nonneg hK0.le (by linarith)),
-      ← ENNReal.ofReal_mul hb0.le, hb]
-    ring_nf
-  -- the average estimate
-  have havg : ∀ w ∈ disc, ENNReal.ofReal a * ENNReal.ofReal ((1 - ‖w‖) ^ 2) *
-      μ (pseudoDisc w ε) ≤ ∫⁻ z in pseudoDisc w ε', Φ z := by
-    intro w hw
-    have hw1 := norm_lt_one hw
-    have hpt : ∀ ζ ∈ pseudoDisc w ε, ENNReal.ofReal a * ENNReal.ofReal ((1 - ‖w‖) ^ 2) ≤
-        ∫⁻ z in pseudoDisc w ε', (pseudoDisc z δ).indicator 1 ζ := by
-      intro ζ hζ
-      have hζd := hζ.1
-      have hr : c * (k * (1 - ‖w‖)) ≤ c * (1 - ‖ζ‖) :=
-        mul_le_mul_of_nonneg_left (le_one_sub_norm_of_mem hw hε1 hζ) hc0.le
-      set E := ball ζ (c * (1 - ‖ζ‖)) with hE
-      have hsub : E ⊆ pseudoDisc w ε' := by
-        intro z hz
-        have h1 := ball_subset_pseudoDisc hζd (show c ≤ 1 by linarith) hz
-        refine ⟨h1.1, (OC.pseudoHyp_triangle hw hζd h1.1).trans_lt ?_⟩
-        have h2 := h1.2
-        have h3 := hζ.2
-        linarith
-      have hmem : ∀ z ∈ E, (pseudoDisc z δ).indicator (1 : ℂ → ℝ≥0∞) ζ = 1 := by
-        intro z hz
-        have h1 := ball_subset_pseudoDisc hζd (show c ≤ 1 by linarith) hz
-        have h2 : z ∈ pseudoDisc ζ δ := ⟨h1.1, h1.2.trans_le hcδ⟩
-        exact indicator_of_mem (pseudoDisc_symm hζd h2) _
-      calc ENNReal.ofReal a * ENNReal.ofReal ((1 - ‖w‖) ^ 2)
-          = ENNReal.ofReal (Real.pi * (c * (k * (1 - ‖w‖))) ^ 2) := by
-            rw [← ENNReal.ofReal_mul ha0.le, ha]; ring_nf
-        _ ≤ volume E := by
-            have h0 : 0 ≤ c * (k * (1 - ‖w‖)) := mul_nonneg hc0.le
-              (mul_nonneg hk0.le (by linarith))
-            rw [hE, OC.volume_ball_complex _ (h0.trans hr)]
-            exact ENNReal.ofReal_le_ofReal (by gcongr)
-        _ = ∫⁻ z in E, (pseudoDisc z δ).indicator 1 ζ := by
-            rw [setLIntegral_congr_fun measurableSet_ball hmem, setLIntegral_const, one_mul]
-        _ ≤ _ := lintegral_mono_set hsub
-    calc ENNReal.ofReal a * ENNReal.ofReal ((1 - ‖w‖) ^ 2) * μ (pseudoDisc w ε)
-        = ∫⁻ _ in pseudoDisc w ε, ENNReal.ofReal a * ENNReal.ofReal ((1 - ‖w‖) ^ 2)
-            ∂(μ.restrict disc) := by rw [setLIntegral_const, ← hres]
-      _ ≤ ∫⁻ ζ in pseudoDisc w ε, (∫⁻ z in pseudoDisc w ε', (pseudoDisc z δ).indicator 1 ζ)
-            ∂(μ.restrict disc) := setLIntegral_mono' (measurableSet_pseudoDisc _ _) hpt
-      _ ≤ ∫⁻ ζ, (∫⁻ z in pseudoDisc w ε', (pseudoDisc z δ).indicator 1 ζ)
-            ∂(μ.restrict disc) := setLIntegral_le_lintegral _ _
-      _ = ∫⁻ z in pseudoDisc w ε', ∫⁻ ζ, (pseudoDisc z δ).indicator 1 ζ ∂(μ.restrict disc) := by
-          refine lintegral_lintegral_swap (Measurable.aemeasurable ?_)
-          have e : (Function.uncurry fun ζ z : ℂ ↦ (pseudoDisc z δ).indicator (1 : ℂ → ℝ≥0∞) ζ)
-              = (Prod.swap ⁻¹' {q : ℂ × ℂ | q.2 ∈ pseudoDisc q.1 δ}).indicator 1 := rfl
-          rw [e]
-          exact measurable_const.indicator
-            ((measurableSet_pseudoGraph δ).preimage measurable_swap)
-      _ = ∫⁻ z in pseudoDisc w ε', Φ z := by
-          refine lintegral_congr fun z ↦ ?_
-          rw [lintegral_indicator_one (measurableSet_pseudoDisc _ _), ← hres]
   -- Jensen
-  set C₀ := ENNReal.ofReal (a⁻¹ ^ p * b ^ (p - 1)) with hC₀
-  have hpt : ∀ w ∈ disc, μ (pseudoDisc w ε) ^ p ≤
-      C₀ * ∫⁻ z in pseudoDisc w ε', ENNReal.ofReal ((1 - ‖w‖) ^ (-2 : ℝ)) * Φ z ^ p := by
-    intro w hw
-    have hd : 0 < 1 - ‖w‖ := by linarith [norm_lt_one hw]
-    set d := (1 - ‖w‖) ^ 2 with hd2
-    have hd20 : 0 < d := by positivity
-    have hp0 : 0 ≤ p := by linarith
-    have hJ := lintegral_rpow_le_measure_mul volume (pseudoDisc w ε') (f := Φ)
-      (hmeas δ).aemeasurable hp
-    have h1 : (ENNReal.ofReal (a * d) * μ (pseudoDisc w ε)) ^ p ≤
-        ENNReal.ofReal ((b * d) ^ (p - 1)) * ∫⁻ z in pseudoDisc w ε', Φ z ^ p := by
-      rw [ENNReal.ofReal_mul ha0.le]
-      refine (ENNReal.rpow_le_rpow (havg w hw) hp0).trans (hJ.trans (mul_le_mul' ?_ le_rfl))
-      rw [← ENNReal.ofReal_rpow_of_nonneg (by positivity) (by linarith),
-        ENNReal.ofReal_mul hb0.le]
-      exact ENNReal.rpow_le_rpow (hvol w hw) (by linarith)
-    have had : 0 < a * d := mul_pos ha0 hd20
-    have e1 : ENNReal.ofReal ((a * d)⁻¹ ^ p) * ENNReal.ofReal (a * d) ^ p = 1 := by
-      rw [ENNReal.ofReal_rpow_of_pos had, ← ENNReal.ofReal_mul (by positivity),
-        ← Real.mul_rpow (by positivity) had.le, inv_mul_cancel₀ had.ne', Real.one_rpow,
-        ENNReal.ofReal_one]
-    have e2 : (a * d)⁻¹ ^ p * (b * d) ^ (p - 1) =
-        a⁻¹ ^ p * b ^ (p - 1) * (1 - ‖w‖) ^ (-2 : ℝ) := by
-      have e3 : (1 - ‖w‖) ^ (-2 : ℝ) = d⁻¹ := by
-        rw [hd2, Real.rpow_neg hd.le, Real.rpow_two]
-      rw [e3, mul_inv, Real.mul_rpow (by positivity) (by positivity),
-        Real.mul_rpow hb0.le hd20.le, Real.inv_rpow hd20.le, Real.rpow_sub_one hd20.ne']
-      field_simp
-    calc μ (pseudoDisc w ε) ^ p
-        = ENNReal.ofReal ((a * d)⁻¹ ^ p) *
-            (ENNReal.ofReal (a * d) * μ (pseudoDisc w ε)) ^ p := by
-          rw [ENNReal.mul_rpow_of_nonneg _ _ hp0, ← mul_assoc, e1, one_mul]
-      _ ≤ ENNReal.ofReal ((a * d)⁻¹ ^ p) *
-            (ENNReal.ofReal ((b * d) ^ (p - 1)) * ∫⁻ z in pseudoDisc w ε', Φ z ^ p) :=
-          mul_le_mul' le_rfl h1
-      _ = _ := by
-          rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), e2,
-            ENNReal.ofReal_mul (by positivity), ← hC₀, mul_assoc,
-            lintegral_const_mul _ ((hmeas δ).pow_const p)]
-  -- Fubini
-  set D := ENNReal.ofReal (b * k'⁻¹ ^ 2) with hD
-  refine ⟨C₀ * D, ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top, ?_⟩
+  set C₀ := ENNReal.ofReal (a⁻¹ ^ p * b ^ (p - 1))
   set F : ℂ → ℂ → ℝ≥0∞ := fun w z ↦
-    (pseudoDisc w ε').indicator (fun z ↦ ENNReal.ofReal ((1 - ‖w‖) ^ (-2 : ℝ)) * Φ z ^ p) z
-    with hF
+    (pseudoDisc w ε').indicator (fun z ↦ ENNReal.ofReal ((1 - ‖w‖) ^ 2)⁻¹ * Φ z ^ p) z with hF
+  have hpt : ∀ w ∈ disc, μ (pseudoDisc w ε) ^ p ≤ C₀ * ∫⁻ z in disc, F w z := by
+    intro w hw
+    have hd : 0 < 1 - ‖w‖ := by linarith [mem_ball_zero_iff.1 hw]
+    have e : ∫⁻ z in disc, F w z =
+        ∫⁻ z in pseudoDisc w ε', ENNReal.ofReal ((1 - ‖w‖) ^ 2)⁻¹ * Φ z ^ p := by
+      rw [hF, setLIntegral_indicator (measurableSet_pseudoDisc _ _),
+        inter_eq_left.2 (fun z (hz : z ∈ pseudoDisc w ε') ↦ hz.1)]
+    rw [e]
+    exact rpow_le_mul_setLIntegral hp ha0 hb0 (pow_pos hd 2) hmeas
+      (mul_measure_pseudoDisc_le hε0 hε1 hc0 (min_le_left _ _) (min_le_right _ _) hw)
+      (volume_pseudoDisc_le hw hε'0.le hε'1)
+  -- Fubini
+  set D := ENNReal.ofReal (b * ((1 - ε' ^ 2) / 4)⁻¹ ^ 2)
+  refine ⟨C₀ * D, ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top, ?_⟩
   have hFm : Measurable (Function.uncurry F) := by
     have e : Function.uncurry F = {q : ℂ × ℂ | q.2 ∈ pseudoDisc q.1 ε'}.indicator
-        (fun q ↦ ENNReal.ofReal ((1 - ‖q.1‖) ^ (-2 : ℝ)) * Φ q.2 ^ p) := rfl
+        (fun q ↦ ENNReal.ofReal ((1 - ‖q.1‖) ^ 2)⁻¹ * Φ q.2 ^ p) := rfl
     rw [e]
     refine Measurable.indicator (Measurable.mul (by fun_prop) ?_) (measurableSet_pseudoGraph ε')
-    exact ((hmeas δ).comp measurable_snd).pow_const p
-  have hinner : ∀ z ∈ disc, ∫⁻ w in disc, F w z ≤ D * Φ z ^ p := by
-    intro z hz
-    have hz1 := norm_lt_one hz
-    have hz0 : 0 < 1 - ‖z‖ := by linarith
-    have hkz : 0 < k' * (1 - ‖z‖) := mul_pos hk'0 hz0
-    have h1 : ∀ w ∈ disc, F w z ≤ (pseudoDisc z ε').indicator
-        (fun _ ↦ ENNReal.ofReal ((k' * (1 - ‖z‖)) ^ (-2 : ℝ)) * Φ z ^ p) w := by
-      intro w hw
-      by_cases h : z ∈ pseudoDisc w ε'
-      · have h' := pseudoDisc_symm hw h
-        simp only [hF, indicator_of_mem h, indicator_of_mem h']
-        gcongr ?_ * _
-        refine ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow_of_nonpos hkz ?_ (by norm_num))
-        exact le_one_sub_norm_of_mem hz hε'1 h'
-      · simp [hF, indicator_of_notMem h]
-    calc ∫⁻ w in disc, F w z ≤ ∫⁻ w in disc, (pseudoDisc z ε').indicator
-          (fun _ ↦ ENNReal.ofReal ((k' * (1 - ‖z‖)) ^ (-2 : ℝ)) * Φ z ^ p) w :=
-          setLIntegral_mono' measurableSet_ball h1
-      _ ≤ ∫⁻ w, (pseudoDisc z ε').indicator
-          (fun _ ↦ ENNReal.ofReal ((k' * (1 - ‖z‖)) ^ (-2 : ℝ)) * Φ z ^ p) w :=
-          setLIntegral_le_lintegral _ _
-      _ = ENNReal.ofReal ((k' * (1 - ‖z‖)) ^ (-2 : ℝ)) * Φ z ^ p * volume (pseudoDisc z ε') :=
-          lintegral_indicator_const (measurableSet_pseudoDisc _ _) _
-      _ ≤ ENNReal.ofReal ((k' * (1 - ‖z‖)) ^ (-2 : ℝ)) * Φ z ^ p *
-            (ENNReal.ofReal b * ENNReal.ofReal ((1 - ‖z‖) ^ 2)) := mul_le_mul' le_rfl (hvol z hz)
-      _ = D * Φ z ^ p := by
-          have e : (k' * (1 - ‖z‖)) ^ (-2 : ℝ) * (b * (1 - ‖z‖) ^ 2) = b * k'⁻¹ ^ 2 := by
-            rw [Real.rpow_neg hkz.le, Real.rpow_two]
-            field_simp
-          rw [hD, ← e, ENNReal.ofReal_mul (Real.rpow_nonneg hkz.le _),
-            ENNReal.ofReal_mul hb0.le]
-          ring
+    exact (hmeas.comp measurable_snd).pow_const p
   calc ∫⁻ w in disc, μ (pseudoDisc w ε) ^ p
-      ≤ ∫⁻ w in disc, C₀ * ∫⁻ z in disc, F w z := by
-        refine setLIntegral_mono' measurableSet_ball fun w hw ↦ (hpt w hw).trans ?_
-        refine mul_le_mul' le_rfl (le_of_eq ?_)
-        rw [hF, setLIntegral_indicator (measurableSet_pseudoDisc _ _),
-          inter_eq_left.2 (fun z (hz : z ∈ pseudoDisc w ε') ↦ hz.1)]
+      ≤ ∫⁻ w in disc, C₀ * ∫⁻ z in disc, F w z := setLIntegral_mono' measurableSet_ball hpt
     _ = C₀ * ∫⁻ z in disc, ∫⁻ w in disc, F w z := by
         rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
           lintegral_lintegral_swap hFm.aemeasurable]
     _ ≤ C₀ * ∫⁻ z in disc, D * Φ z ^ p :=
-        mul_le_mul' le_rfl (setLIntegral_mono' measurableSet_ball hinner)
+        mul_le_mul' le_rfl (setLIntegral_mono' measurableSet_ball fun z hz ↦
+          lintegral_indicator_pseudoDisc_le hε'0.le hε'1 hz fun z ↦ Φ z ^ p)
     _ = C₀ * D * ∫⁻ z in disc, Φ z ^ p := by
         rw [mul_assoc, ← lintegral_const_mul' D _ ENNReal.ofReal_ne_top]
 
@@ -456,7 +469,7 @@ theorem theorem2_1 {μ : Measure ℂ} (hμ : ∀ K : Set ℂ, IsCompact K → K 
 /-- The normal derivative of the biharmonic Green function vanishes on the circle. -/
 private theorem hasDerivAt_biharmonicGreen_radial {ζ η : ℂ} (hζ : ‖ζ‖ = 1) (hη : η ∈ disc) :
     HasDerivAt (fun r : ℝ ↦ biharmonicGreen ((r : ℂ) * ζ) η) 0 1 := by
-  have hη1 := norm_lt_one hη
+  have hη1 := mem_ball_zero_iff.1 hη
   have hsq : ∀ (c d : ℂ) (r : ℝ), HasDerivAt (fun r : ℝ ↦ ‖c + (r : ℂ) * d‖ ^ 2)
       (2 * inner ℝ (c + (r : ℂ) * d) d) r := by
     intro c d r
@@ -539,7 +552,7 @@ theorem proposition2_2 :
   have h0 : ‖ζ - η‖ ≠ 0 := by
     refine norm_ne_zero_iff.2 (sub_ne_zero.2 fun h ↦ ?_)
     rw [← h] at hη
-    exact absurd (norm_lt_one hη) (by rw [hζ]; exact lt_irrefl _)
+    exact absurd (mem_ball_zero_iff.1 hη) (by rw [hζ]; exact lt_irrefl _)
   rw [biharmonicGreen, e, div_self (pow_ne_zero _ h0), Real.log_one, hζ]
   ring
 
@@ -562,6 +575,65 @@ theorem dyadic_form {p : ℝ} (hp : 1 ≤ p) {ε : ℝ} (hε : ε ∈ Ioo (0 : �
 def nearCount {ι : Type*} (a : ι → ℂ) (j : ι) : ℝ≥0∞ :=
   ({k | a k ∈ ball (a j) (1 / 2 * (1 - ‖a j‖))}.encard : ℝ≥0∞)
 
+/-- The weights `(1 - |a_j|)²` and `(1 - |a_j|²)²` give equivalent summability conditions. -/
+private lemma tsum_mul_one_sub_sq_norm_lt_top_iff {ι : Type*} (a : ι → ℂ)
+    (ha : ∀ i, a i ∈ disc) (w : ι → ℝ≥0∞) :
+    ∑' j, w j * ENNReal.ofReal ((1 - ‖a j‖ ^ 2) ^ 2) < ∞ ↔
+      ∑' j, w j * ENNReal.ofReal ((1 - ‖a j‖) ^ 2) < ∞ := by
+  have hb : ∀ j, (1 - ‖a j‖) ^ 2 ≤ (1 - ‖a j‖ ^ 2) ^ 2 ∧
+      (1 - ‖a j‖ ^ 2) ^ 2 ≤ 4 * (1 - ‖a j‖) ^ 2 := by
+    intro j
+    have h1 := mem_ball_zero_iff.1 (ha j)
+    have h0 := norm_nonneg (a j)
+    constructor
+    · exact pow_le_pow_left₀ (by linarith) (by nlinarith) 2
+    · have := pow_le_pow_left₀ (show 0 ≤ 1 - ‖a j‖ ^ 2 by nlinarith)
+        (show 1 - ‖a j‖ ^ 2 ≤ 2 * (1 - ‖a j‖) by nlinarith [sq_nonneg (1 - ‖a j‖)]) 2
+      linarith
+  constructor
+  · intro h
+    refine lt_of_le_of_lt (tsum_le_tsum fun j ↦ ?_) h
+    exact mul_le_mul' le_rfl (ENNReal.ofReal_le_ofReal (hb j).1)
+  · intro h
+    refine lt_of_le_of_lt (tsum_le_tsum (g := fun j ↦
+      4 * (w j * ENNReal.ofReal ((1 - ‖a j‖) ^ 2))) fun j ↦ ?_) ?_
+    · dsimp only
+      rw [mul_left_comm, show (4 : ℝ≥0∞) = ENNReal.ofReal 4 by norm_num,
+        ← ENNReal.ofReal_mul (by norm_num)]
+      exact mul_le_mul' le_rfl (ENNReal.ofReal_le_ofReal (hb j).2)
+    · rw [ENNReal.tsum_mul_left]
+      exact ENNReal.mul_lt_top (by norm_num) h
+
+/-- A sequence with `∑ (1 - |a_j|)² < ∞`, weighted by weights at least `1`, has finitely many
+points in each disc of radius `r < 1`. -/
+private lemma finite_norm_le_of_tsum_ne_top {ι : Type*} (a : ι → ℂ) (w : ι → ℝ≥0∞)
+    (hw : ∀ i, 1 ≤ w i) (h : ∑' j, w j * ENNReal.ofReal ((1 - ‖a j‖) ^ 2) ≠ ∞) :
+    ∀ r < 1, {i | ‖a i‖ ≤ r}.Finite := by
+  intro r hr
+  have hc : ENNReal.ofReal ((1 - r) ^ 2) ≠ 0 := by
+    have : 0 < 1 - r := by linarith
+    exact (ENNReal.ofReal_pos.2 (by positivity)).ne'
+  refine (ENNReal.finite_const_le_of_tsum_ne_top h hc).subset fun i hi ↦ ?_
+  have h0r : (0 : ℝ) ≤ 1 - r := by linarith
+  have h1r : 1 - r ≤ 1 - ‖a i‖ := by
+    have : ‖a i‖ ≤ r := hi
+    linarith
+  calc ENNReal.ofReal ((1 - r) ^ 2) ≤ 1 * ENNReal.ofReal ((1 - ‖a i‖) ^ 2) := by
+        rw [one_mul]
+        exact ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ h0r h1r 2)
+    _ ≤ _ := mul_le_mul' (hw i) le_rfl
+
+/-- `n_j ≥ 1`, since `a_j` is one of the points counted. -/
+private lemma one_le_nearCount {ι : Type*} {a : ι → ℂ} {j : ι} (ha : a j ∈ disc) :
+    1 ≤ nearCount a j := by
+  have hmem : j ∈ {k | a k ∈ ball (a j) (1 / 2 * (1 - ‖a j‖))} :=
+    show a j ∈ ball (a j) (1 / 2 * (1 - ‖a j‖)) from
+      mem_ball_self (by linarith [mem_ball_zero_iff.1 ha])
+  have : (1 : ℕ∞) ≤ {k | a k ∈ ball (a j) (1 / 2 * (1 - ‖a j‖))}.encard :=
+    Set.one_le_encard_iff_nonempty.2 ⟨j, hmem⟩
+  unfold nearCount
+  exact_mod_cast this
+
 /-- **Corollary 5.1.** For `1 ≤ p < ∞`, a sequence `(a_j)` in `𝔻` is the zero sequence of a
 holomorphic `f` with `log |f| ∈ L^p(𝔻)` iff `∑_j n_j^{p-1} (1 - |a_j|²)² < ∞`. -/
 theorem corollary5_1 {ι : Type*} {p : ℝ} (hp : 1 ≤ p) (a : ι → ℂ) (ha : ∀ i, a i ∈ disc) :
@@ -569,53 +641,11 @@ theorem corollary5_1 {ι : Type*} {p : ℝ} (hp : 1 ≤ p) (a : ι → ℂ) (ha 
       ∑' j, nearCount a j ^ (p - 1) * ENNReal.ofReal ((1 - ‖a j‖ ^ 2) ^ 2) < ∞ := by
   set S' := ∑' j, nearCount a j ^ (p - 1) * ENNReal.ofReal ((1 - ‖a j‖) ^ 2) with hS'
   have hcomp : ∑' j, nearCount a j ^ (p - 1) * ENNReal.ofReal ((1 - ‖a j‖ ^ 2) ^ 2) < ∞ ↔
-      S' < ∞ := by
-    have hb : ∀ j, (1 - ‖a j‖) ^ 2 ≤ (1 - ‖a j‖ ^ 2) ^ 2 ∧
-        (1 - ‖a j‖ ^ 2) ^ 2 ≤ 4 * (1 - ‖a j‖) ^ 2 := by
-      intro j
-      have h1 := norm_lt_one (ha j)
-      have h0 := norm_nonneg (a j)
-      constructor
-      · exact pow_le_pow_left₀ (by linarith) (by nlinarith) 2
-      · have := pow_le_pow_left₀ (show 0 ≤ 1 - ‖a j‖ ^ 2 by nlinarith)
-          (show 1 - ‖a j‖ ^ 2 ≤ 2 * (1 - ‖a j‖) by nlinarith [sq_nonneg (1 - ‖a j‖)]) 2
-        linarith
-    constructor
-    · intro h
-      refine lt_of_le_of_lt (tsum_le_tsum fun j ↦ ?_) h
-      exact mul_le_mul' le_rfl (ENNReal.ofReal_le_ofReal (hb j).1)
-    · intro h
-      refine lt_of_le_of_lt (tsum_le_tsum (g := fun j ↦
-        4 * (nearCount a j ^ (p - 1) * ENNReal.ofReal ((1 - ‖a j‖) ^ 2))) fun j ↦ ?_) ?_
-      · dsimp only
-        rw [mul_left_comm, show (4 : ℝ≥0∞) = ENNReal.ofReal 4 by norm_num,
-          ← ENNReal.ofReal_mul (by norm_num)]
-        exact mul_le_mul' le_rfl (ENNReal.ofReal_le_ofReal (hb j).2)
-      · rw [ENNReal.tsum_mul_left]
-        exact ENNReal.mul_lt_top (by norm_num) h
-  have hfin : S' < ∞ → ∀ r < 1, {i | ‖a i‖ ≤ r}.Finite := by
-    intro h r hr
-    have hc : ENNReal.ofReal ((1 - r) ^ 2) ≠ 0 := by
-      have : 0 < 1 - r := by linarith
-      exact (ENNReal.ofReal_pos.2 (by positivity)).ne'
-    refine (ENNReal.finite_const_le_of_tsum_ne_top h.ne hc).subset fun i hi ↦ ?_
-    have h1 : 1 ≤ nearCount a i := by
-      have hmem : i ∈ {k | a k ∈ ball (a i) (1 / 2 * (1 - ‖a i‖))} :=
-        show a i ∈ ball (a i) (1 / 2 * (1 - ‖a i‖)) from
-          mem_ball_self (by linarith [norm_lt_one (ha i)])
-      have : (1 : ℕ∞) ≤ {k | a k ∈ ball (a i) (1 / 2 * (1 - ‖a i‖))}.encard :=
-        Set.one_le_encard_iff_nonempty.2 ⟨i, hmem⟩
-      unfold nearCount
-      exact_mod_cast this
-    have h0r : (0 : ℝ) ≤ 1 - r := by linarith
-    have h1r : 1 - r ≤ 1 - ‖a i‖ := by
-      have : ‖a i‖ ≤ r := hi
-      linarith
-    calc ENNReal.ofReal ((1 - r) ^ 2) ≤ 1 * ENNReal.ofReal ((1 - ‖a i‖) ^ 2) := by
-          rw [one_mul]
-          exact ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ h0r h1r 2)
-      _ ≤ _ := mul_le_mul'
-          (by simpa using ENNReal.rpow_le_rpow h1 (show 0 ≤ p - 1 by linarith)) le_rfl
+      S' < ∞ := tsum_mul_one_sub_sq_norm_lt_top_iff a ha _
+  have hfin : S' < ∞ → ∀ r < 1, {i | ‖a i‖ ≤ r}.Finite := fun h ↦
+    finite_norm_le_of_tsum_ne_top a _ (fun i ↦ by
+      simpa using ENNReal.rpow_le_rpow (one_le_nearCount (ha i)) (show 0 ≤ p - 1 by linarith))
+      h.ne
   have main : (∀ r < 1, {i | ‖a i‖ ≤ r}.Finite) →
       ((∃ f : ℂ → ℂ, MemA p f ∧ IsZeroSeqOf f a) ↔ S' < ∞) := by
     intro hf
@@ -869,6 +899,68 @@ theorem theorem8_2 {α p : ℝ} (hα₀ : 0 < α) (hαn : α < finrank ℝ E) (h
   rw [htop, ENNReal.mul_top hcp0] at h
   exact lt_irrefl _ h
 
+/-- The fractional maximal function of order `2` of Lebesgue measure on the unit ball decays
+like `|x|^{2 - n}`. -/
+private lemma fracMaximal_two_restrict_ball_le (hn : 3 ≤ finrank ℝ E) (x : E) :
+    fracMaximal 2 (volume.restrict (ball (0 : E) 1)) x ≤
+      volume (ball (0 : E) 1) * ENNReal.ofReal (3 ^ ((finrank ℝ E : ℝ) - 2)) *
+        ENNReal.ofReal ((1 + ‖x‖) ^ (-((finrank ℝ E : ℝ) - 2))) := by
+  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
+  have h3 : (3 : ℝ) ≤ finrank ℝ E := by exact_mod_cast hn
+  set n := finrank ℝ E with hnd
+  set V := volume (ball (0 : E) 1)
+  set μ : Measure E := volume.restrict (ball (0 : E) 1) with hμd
+  set m : ℝ := (n : ℝ) - 2 with hm
+  have : 1 ≤ m := by rw [hm]; linarith
+  refine iSup₂_le fun t ht ↦ ?_
+  have hexp : (2 : ℝ) - (n : ℝ) = -m := by rw [hm]; ring
+  have h1x : 0 < 1 + ‖x‖ := by positivity
+  rw [← hnd, hexp, mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
+  have h3m : (3 : ℝ) ^ m * (1 + ‖x‖) ^ (-m) = ((1 + ‖x‖) / 3) ^ (-m) := by
+    rw [Real.div_rpow h1x.le (by norm_num), Real.rpow_neg (by norm_num : (0 : ℝ) ≤ 3),
+      div_inv_eq_mul, mul_comm]
+  rw [h3m]
+  by_cases hx : ‖x‖ < 2
+  · have hone : 1 ≤ ((1 + ‖x‖) / 3) ^ (-m) :=
+      Real.one_le_rpow_of_pos_of_le_one_of_nonpos (by positivity) (by linarith) (by linarith)
+    refine le_trans ?_ (le_mul_of_one_le_right' (ENNReal.one_le_ofReal.2 hone))
+    rcases le_or_gt 1 t with h1t | h1t
+    · have : ENNReal.ofReal t ^ (-m) ≤ 1 :=
+        ENNReal.rpow_le_one_of_one_le_of_neg (ENNReal.one_le_ofReal.2 h1t) (by linarith)
+      have hμV : μ (ball x t) ≤ V := by
+        rw [hμd, Measure.restrict_apply measurableSet_ball]
+        exact measure_mono inter_subset_right
+      exact (mul_le_mul' hμV this).trans_eq (mul_one V)
+    · have hμt : μ (ball x t) ≤ ENNReal.ofReal t ^ (n : ℝ) * V := by
+        refine (Measure.restrict_apply_le _ _).trans_eq ?_
+        rw [Measure.addHaar_ball_of_pos _ _ ht, ENNReal.ofReal_pow ht.le,
+          ENNReal.rpow_natCast]
+      refine (mul_le_mul' hμt le_rfl).trans ?_
+      have ht0 : ENNReal.ofReal t ≠ 0 := (ENNReal.ofReal_pos.2 ht).ne'
+      rw [mul_right_comm, ← ENNReal.rpow_add _ _ ht0 ENNReal.ofReal_ne_top,
+        show (n : ℝ) + -m = 2 by rw [hm]; ring]
+      exact mul_le_of_le_one_left' (ENNReal.rpow_le_one
+        (ENNReal.ofReal_le_one.2 h1t.le) (by norm_num))
+  · rw [not_lt] at hx
+    by_cases hxt : ‖x‖ / 2 < t
+    · have hμV : μ (ball x t) ≤ V := by
+        rw [hμd, Measure.restrict_apply measurableSet_ball]
+        exact measure_mono inter_subset_right
+      refine mul_le_mul' hμV ?_
+      rw [ENNReal.ofReal_rpow_of_pos ht]
+      exact ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow_of_nonpos (by positivity)
+        (by linarith) (by linarith))
+    · have h0 : μ (ball x t) = 0 := by
+        rw [hμd, Measure.restrict_apply measurableSet_ball]
+        refine measure_mono_null (t := ∅) (fun y hy ↦ ?_) measure_empty
+        have h1 : dist y x < t := hy.1
+        have h2 : ‖y‖ < 1 := by simpa using hy.2
+        rw [dist_eq_norm] at h1
+        have := norm_le_norm_add_norm_sub y x
+        exact absurd this (by push Not at hxt ⊢; linarith)
+      rw [h0, zero_mul]
+      exact bot_le
+
 /-- **Corollary 8.3.** For `n ≥ 3` and `1 ≤ p < ∞`, there is a subharmonic `u ∈ L^p(ℝⁿ)`,
 `u ≠ 0`, iff `p > n/(n - 2)`. -/
 theorem corollary8_3 (hn : 3 ≤ finrank ℝ E) {p : ℝ} (hp : 1 ≤ p) :
@@ -898,56 +990,8 @@ theorem corollary8_3 (hn : 3 ≤ finrank ℝ E) {p : ℝ} (hp : 1 ≤ p) :
   set m : ℝ := (n : ℝ) - 2 with hm
   have hm1 : 1 ≤ m := by rw [hm]; linarith
   have hbound : ∀ x : E, fracMaximal 2 μ x ≤
-      V * ENNReal.ofReal (3 ^ m) * ENNReal.ofReal ((1 + ‖x‖) ^ (-m)) := by
-    intro x
-    refine iSup₂_le fun t ht ↦ ?_
-    have hexp : (2 : ℝ) - (n : ℝ) = -m := by rw [hm]; ring
-    have h1x : 0 < 1 + ‖x‖ := by positivity
-    rw [← hnd, hexp, mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
-    have h3m : (3 : ℝ) ^ m * (1 + ‖x‖) ^ (-m) = ((1 + ‖x‖) / 3) ^ (-m) := by
-      rw [Real.div_rpow h1x.le (by norm_num), Real.rpow_neg (by norm_num : (0 : ℝ) ≤ 3),
-        div_inv_eq_mul, mul_comm]
-    rw [h3m]
-    by_cases hx : ‖x‖ < 2
-    · have hone : 1 ≤ ((1 + ‖x‖) / 3) ^ (-m) :=
-        Real.one_le_rpow_of_pos_of_le_one_of_nonpos (by positivity) (by linarith) (by linarith)
-      refine le_trans ?_ (le_mul_of_one_le_right' (ENNReal.one_le_ofReal.2 hone))
-      rcases le_or_gt 1 t with h1t | h1t
-      · have : ENNReal.ofReal t ^ (-m) ≤ 1 :=
-          ENNReal.rpow_le_one_of_one_le_of_neg (ENNReal.one_le_ofReal.2 h1t) (by linarith)
-        have hμV : μ (ball x t) ≤ V := by
-          rw [hμd, Measure.restrict_apply measurableSet_ball]
-          exact measure_mono inter_subset_right
-        exact (mul_le_mul' hμV this).trans_eq (mul_one V)
-      · have hμt : μ (ball x t) ≤ ENNReal.ofReal t ^ (n : ℝ) * V := by
-          refine (Measure.restrict_apply_le _ _).trans_eq ?_
-          rw [Measure.addHaar_ball_of_pos _ _ ht, ENNReal.ofReal_pow ht.le,
-            ENNReal.rpow_natCast]
-        refine (mul_le_mul' hμt le_rfl).trans ?_
-        have ht0 : ENNReal.ofReal t ≠ 0 := (ENNReal.ofReal_pos.2 ht).ne'
-        rw [mul_right_comm, ← ENNReal.rpow_add _ _ ht0 ENNReal.ofReal_ne_top,
-          show (n : ℝ) + -m = 2 by rw [hm]; ring]
-        exact mul_le_of_le_one_left' (ENNReal.rpow_le_one
-          (ENNReal.ofReal_le_one.2 h1t.le) (by norm_num))
-    · rw [not_lt] at hx
-      by_cases hxt : ‖x‖ / 2 < t
-      · have hμV : μ (ball x t) ≤ V := by
-          rw [hμd, Measure.restrict_apply measurableSet_ball]
-          exact measure_mono inter_subset_right
-        refine mul_le_mul' hμV ?_
-        rw [ENNReal.ofReal_rpow_of_pos ht]
-        exact ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow_of_nonpos (by positivity)
-          (by linarith) (by linarith))
-      · have h0 : μ (ball x t) = 0 := by
-          rw [hμd, Measure.restrict_apply measurableSet_ball]
-          refine measure_mono_null (t := ∅) (fun y hy ↦ ?_) measure_empty
-          have h1 : dist y x < t := hy.1
-          have h2 : ‖y‖ < 1 := by simpa using hy.2
-          rw [dist_eq_norm] at h1
-          have := norm_le_norm_add_norm_sub y x
-          exact absurd this (by push Not at hxt ⊢; linarith)
-        rw [h0, zero_mul]
-        exact bot_le
+      V * ENNReal.ofReal (3 ^ m) * ENNReal.ofReal ((1 + ‖x‖) ^ (-m)) :=
+    fracMaximal_two_restrict_ball_le hn
   have hfm : ∫⁻ x, fracMaximal 2 μ x ^ p < ∞ := by
     set C := V * ENNReal.ofReal (3 ^ m) with hC
     have hCt : C ^ p ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg (by linarith)
