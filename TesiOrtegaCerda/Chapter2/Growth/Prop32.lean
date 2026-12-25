@@ -5,7 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import TesiOrtegaCerda.Chapter2.Growth.Statements
+public import TesiOrtegaCerda.Chapter2.Growth.SymmetricSolution
 public import TesiOrtegaCerda.Chapter2.Growth.MaximumPrinciple
 
 /-!
@@ -130,13 +130,12 @@ theorem kernelCondition_of_le {α β : ℝ} (hαβ : α ≤ β) (hH : ZB.IsDensi
     gcongr
 
 /-- **Proposition 3.2**, for every real exponent `α` (the thesis asks for some `α > 0`). -/
-theorem proposition3_2' (hH : ZB.IsDensity Θ σ H) {α C : ℝ}
+theorem proposition3_2 (hH : ZB.IsDensity Θ σ H) {α C : ℝ}
     (h : KernelCondition α σ H C) : ∃ u, ZB.IsSolution Θ u ∧ GrowthBound u := by
-  set n : ℕ := max 1 ⌈α⌉₊
-  have hn1 : 1 ≤ n := le_max_left _ _
-  have hαn : α ≤ n := (Nat.le_ceil α).trans (by exact_mod_cast le_max_right _ _)
+  set n : ℕ := ⌈α⌉₊
+  have hαn : α ≤ n := Nat.le_ceil α
   obtain ⟨C₁, h₁⟩ := kernelCondition_of_le hαn hH h
-  obtain ⟨E, hE⟩ := exists_solution_average_le hn1
+  obtain ⟨E, hE⟩ := exists_solution_average_le n
   have h0 : (0 : ℂ) ∈ ZB.disc := mem_ball_self one_pos
   obtain ⟨u, hu, hav⟩ := hE Θ σ H hH ((h₁.left 0 h0).trans_lt ENNReal.ofReal_lt_top)
     ((h₁.right 0 h0).trans_lt ENNReal.ofReal_lt_top)

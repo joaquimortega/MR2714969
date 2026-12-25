@@ -9,7 +9,8 @@ public import Mathlib
 
 /-!
 Scaffold: the statements of module M22 (chapter 2, Proposition 2.2, in the polydisc of `ℂⁿ`). A
-divisor is given by a holomorphic function `H` on the polydisc.
+divisor is given by a holomorphic function `H` on the polydisc; that each divisor has such a
+function is the second Cousin problem (chapter 0, proved there for the bidisc).
 -/
 
 @[expose] public section
@@ -41,10 +42,18 @@ theorem proposition2_2_nhds {H h q : (Fin n → ℂ) → ℂ} (hH : Differentiab
     ∃ f e : (Fin n → ℂ) → ℂ, DifferentiableOn ℂ e (ball 0 1) ∧
       (∀ z ∈ ball 0 1, e z ≠ 0 ∧ f z = H z * e z) ∧ ∃ C : ℝ, ∀ z ∈ ball 0 1, ‖f z‖ ≤ C := by sorry
 
-/-- **Rudin's theorem in the polydisc**: if `H` has no zeros near `Tⁿ`, its divisor is the divisor of
-a bounded function, which is also bounded below near `Tⁿ`. -/
+/-- **Rudin's theorem in the polydisc**: if `H` has no zeros near `Tⁿ`, its divisor is the divisor
+of a bounded function, which is also bounded below near `Tⁿ`. -/
 theorem rudin_polydisc {H : (Fin n → ℂ) → ℂ} (hH : DifferentiableOn ℂ H (ball 0 1)) {r : ℝ}
     (hr : r < 1) (h0 : ∀ z ∈ corner n r, H z ≠ 0) :
+    ∃ f e : (Fin n → ℂ) → ℂ, DifferentiableOn ℂ e (ball 0 1) ∧
+      (∀ z ∈ ball 0 1, e z ≠ 0 ∧ f z = H z * e z) ∧ (∃ C : ℝ, ∀ z ∈ ball 0 1, ‖f z‖ ≤ C) ∧
+        ∃ r' : ℝ, r' < 1 ∧ ∃ c : ℝ, 0 < c ∧ ∀ z ∈ corner n r', c ≤ ‖f z‖ := by sorry
+
+/-- **Rudin's theorem in the polydisc**, for an arbitrary neighbourhood `U` of `Tⁿ`. -/
+theorem rudin_polydisc_nhds {H : (Fin n → ℂ) → ℂ} (hH : DifferentiableOn ℂ H (ball 0 1))
+    {U : Set (Fin n → ℂ)} (hU : IsOpen U) (hTU : {z | ∀ j, ‖z j‖ = 1} ⊆ U)
+    (h0 : ∀ z ∈ U ∩ ball 0 1, H z ≠ 0) :
     ∃ f e : (Fin n → ℂ) → ℂ, DifferentiableOn ℂ e (ball 0 1) ∧
       (∀ z ∈ ball 0 1, e z ≠ 0 ∧ f z = H z * e z) ∧ (∃ C : ℝ, ∀ z ∈ ball 0 1, ‖f z‖ ≤ C) ∧
         ∃ r' : ℝ, r' < 1 ∧ ∃ c : ℝ, 0 < c ∧ ∀ z ∈ corner n r', c ≤ ‖f z‖ := by sorry

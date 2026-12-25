@@ -503,9 +503,9 @@ theorem kernelCondition_of_cylinderCondition (hH : ZB.IsDensity Θ σ H) {C : �
     ring
 
 /-- **Theorem 3.4.** -/
-theorem theorem3_4' (hH : ZB.IsDensity Θ σ H) {C : ℝ} (h : CylinderCondition σ H C) :
+theorem theorem3_4 (hH : ZB.IsDensity Θ σ H) {C : ℝ} (h : CylinderCondition σ H C) :
     ∃ u, ZB.IsSolution Θ u ∧ GrowthBound u := by
   obtain ⟨C', hC'⟩ := kernelCondition_of_cylinderCondition hH h
-  exact proposition3_2' hH hC'
+  exact proposition3_2 hH hC'
 
 end Tesi.Growth

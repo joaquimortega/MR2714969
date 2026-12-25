@@ -72,11 +72,11 @@ theorem memAInfty_of_growthBound {f : ℂ × ℂ → ℂ} (hf : DifferentiableOn
 /-- **Corollary 3.5**, for the zero variety `V`, with multiplicities, of a holomorphic function
 `h ≢ 0` in the bidisc. The current of `V` is `i∂∂̄ log |h|`, and `θ₁₁ + θ₂₂` is the area measure of
 `V` up to a constant factor. -/
-theorem corollary3_5' {h : ℂ × ℂ → ℂ} (hh : DifferentiableOn ℂ h ZB.bidisc)
+theorem corollary3_5 {h : ℂ × ℂ → ℂ} (hh : DifferentiableOn ℂ h ZB.bidisc)
     (h0 : ∃ z ∈ ZB.bidisc, h z ≠ 0) (hΘ : ZB.IsSolution Θ fun z ↦ Real.log ‖h z‖)
     (hH : ZB.IsDensity Θ σ H) {C : ℝ} (hC : CylinderCondition σ H C) :
     ∃ f, ZB.SameZeros f h ∧ MemAInfty f := by
-  obtain ⟨u, hu, C', hC'⟩ := theorem3_4' hH hC
+  obtain ⟨u, hu, C', hC'⟩ := theorem3_4 hH hC
   have hu' : ZB.IsSolution (ZB.logCurrent h hh h0) u :=
     ⟨hu.locallyIntegrableOn, fun j k φ ↦ by
       rw [(ZB.isSolution_logCurrent hh h0).coeff_eq, ← hΘ.coeff_eq, hu.coeff_eq]⟩

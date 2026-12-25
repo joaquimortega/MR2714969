@@ -47,7 +47,8 @@ def crossIntegral (u : ℂ × ℂ → ℝ) (t : ℝ) : ℝ :=
   (∫ s in (0)..(2 * Real.pi), ∫ ζ in ball (0 : ℂ) t, u (ζ, circleMap 0 t s)) +
     ∫ s in (0)..(2 * Real.pi), ∫ ζ in ball (0 : ℂ) t, u (circleMap 0 t s, ζ)
 
-/-- The logarithmic potentials of the slices of `θ₁₁` and `θ₂₂` in Lemma 2.5, for `θ_jk = ∂_j∂̄_k u`:
+/-- The logarithmic potentials of the slices of `θ₁₁` and `θ₂₂` in Lemma 2.5, for
+`θ_jk = ∂_j∂̄_k u`:
 `(2 / π) (∫ log |1 - ζ̄ z₁| θ₁₁(ζ, z₂) dm(ζ) + ∫ log |1 - ζ̄ z₂| θ₂₂(z₁, ζ) dm(ζ))`. -/
 def slicePotential (u : ℂ × ℂ → ℝ) (z : ℂ × ℂ) : ℝ :=
   2 / Real.pi * ((∫ ζ in ZB.disc, Real.log ‖1 - conj ζ * z.1‖ * (leviCoeff u 0 0 (ζ, z.2)).re) +
@@ -58,7 +59,8 @@ integral over the torus `∂Δ = T²`
 `(1 / 2π²) Re ∫ log (1 - ζ̄₁ z₁) log (1 - ζ₂ z̄₂) (a - ā)(ζ) dθ₁ dθ₂`, `a = ζ₁ ζ̄₂ θ₁₂`. -/
 def torusTerm (u : ℂ × ℂ → ℝ) (z : ℂ × ℂ) : ℝ :=
   1 / (2 * Real.pi ^ 2) * (∫ s₁ in (0)..(2 * Real.pi), ∫ s₂ in (0)..(2 * Real.pi),
-    Complex.log (1 - conj (circleMap 0 1 s₁) * z.1) * Complex.log (1 - circleMap 0 1 s₂ * conj z.2) *
+    Complex.log (1 - conj (circleMap 0 1 s₁) * z.1) *
+      Complex.log (1 - circleMap 0 1 s₂ * conj z.2) *
       (circleMap 0 1 s₁ * conj (circleMap 0 1 s₂) *
           leviCoeff u 0 1 (circleMap 0 1 s₁, circleMap 0 1 s₂) -
         conj (circleMap 0 1 s₁ * conj (circleMap 0 1 s₂) *

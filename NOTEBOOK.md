@@ -6,6 +6,7 @@ The details and the corrected arguments are in the documents of `blueprint/`. Th
 ## Chapter 1
 - **Theorem 4.1, item 4. Error.** With the area measure it is false: for `μ = dm` the operator is `T_μ = π Id`, not compact, and item 1 holds for every `p`. It is true with the invariant measure `(1-|z|²)⁻² dm` in items 1 and 5. As printed, (4) still implies the other items.
 - **Theorem 4.1, item 5. Error** for `p = 1`: (1) does not imply (5) (counterexample formalized in MR1612330). It is true for `p > 1`.
+- **§4, misprint:** the symbol of Berezin is `⟨T k_z, k_z⟩` only up to the factor `π`, with the inner product of `L²(dm)`.
 - **Lemma 8.2. Gap:** it needs `1 < p` and `0 < α < n`.
 - **Lemma 9.3. Gap:** the constant depends on `p`.
 - **Proposition 9.6. Error:** false for `f = 1`; a condition at infinity is needed.

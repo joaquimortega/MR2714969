@@ -4,6 +4,8 @@ Lean: `TesiOrtegaCerda/Chapter1/{CarlesonLp,ToeplitzSchatten,Theorem41}.lean`. D
 general part of `FockHankel/Schatten.lean` (MR2754834): `memSchatten_iff_forall_hilbertBasis`, `memSchatten_iff_eigenvalues`,
 `memSchatten_adjoint_comp_self_iff`. `ν` = the measure `μ` of the thesis, `A(z) = ν(Δ(z,ε))/|Δ(z,ε)|`, `dλ = dm/(1-|z|²)²`.
 
+> The last section has the final statements and the binding argument for the Schatten part; from the earlier sections only "Proof of (3) ⇒ (1)" is used.
+
 ## What is proved
 1. (1) ⟺ (2), (5) ⇒ (1), and (1) ⇒ (5) for `p > 1`: `BrOC.theorem4_4`; (5) fails for `p = 1` (counterexample there).
 2. (1) ⟺ (3), `1 ≤ p < ∞`: (1) ⇒ (3) is in `theorem4_4`; (3) ⇒ (1) is new.
@@ -55,3 +57,4 @@ Needed: the space `A²(disc)` with kernel `1/(π(1-z w̄)²)`; look at `MR253894
 5. *(5) ⇒ (1).* `Disc.bergmanRatio_le_berezin`, pointwise.
 6. *(4) ⇒ (1) as printed:* `dm ≤ dλ`. *(1) ⇒ (4) false:* `ν = dm|_𝔻`, `T = π Id`, and `A²` has infinite dimension.
 7. *(3) ⇒ (1), new.* The argument with random signs above; `p = 1` (`q = ∞`): `f = 1` gives `ν(𝔻) < ∞`, and `∫ ν(D_z)(1-|z|)⁻² dm ≤ C ν(𝔻)` by Fubini.
+In 4 the sum over the singular basis and the integral are exchanged; the basis is countable because `A²` is separable (rv7 R5). `BrOC.theorem4_4_e_one_counterexample` gives the failure of (1) ⇒ (5) at `p = 1`.

@@ -6,7 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import TesiOrtegaCerda.Chapter2.Growth.Graph
-public import ZeroSetsBidisk.Operators.ForelliRudin
+public import TesiOrtegaCerda.Chapter2.Growth.Theorem34
 public import ZeroSetsBidisk.Currents
 public import TauCeti.Analysis.Complex.Conformal.SchwarzPick.Derivative
 
@@ -25,9 +25,6 @@ Proposition 3.2, and the mass of `θ₁₂` is `(π / 2) ∫ |g'|`.
 * CORRECTION: the thesis writes the conditions with `α = 0`, while Proposition 3.2 asks `α > 0`;
   they hold for every `α ≥ 0`. The thesis omits the condition on `θ₂₂`, which is the trivial one,
   and the factor `(1 - |λ|²) / |1 - λ̄ z₁|²` in the first integral of p. 93.
-* NOTEBOOK: the critical Forelli–Rudin estimate `∫_D |1 - w̄ z|⁻² ≤ C log (e / ρ(z))` is a private
-  copy of the lemma of `Theorem34.lean` (Part D), which cannot be imported while it depends on the
-  statement scaffold.
 -/
 
 public section
@@ -201,133 +198,9 @@ theorem example3_mixed_eq {g : ℂ → ℂ} (hg : DifferentiableOn ℂ g ZB.disc
   have h := lintegral_enorm_coeff hg hgd hΘ hH 0 1 (F := fun _ ↦ 1) measurable_const
   simpa [graphNormal] using h
 
-private lemma rho_le_two_mul {u z : ℂ} (hu : u ∈ ZB.disc) (hz : z ∈ ZB.disc) :
-    0 < ZB.rho u ∧ ZB.rho u ≤ 1 ∧ ZB.rho u ≤ 2 * ‖1 - conj u * z‖ := by
-  have hu1 : ‖u‖ < 1 := mem_ball_zero_iff.1 hu
-  have hz1 : ‖z‖ < 1 := mem_ball_zero_iff.1 hz
-  have hu0 := norm_nonneg u
-  have h : 1 - ‖u‖ ≤ ‖1 - conj u * z‖ := by
-    have h1 := norm_sub_norm_le 1 (conj u * z)
-    rw [norm_one, norm_mul, RCLike.norm_conj] at h1
-    nlinarith [norm_nonneg z]
-  unfold ZB.rho
-  refine ⟨by nlinarith, by nlinarith, ?_⟩
-  nlinarith [sq_nonneg (1 - ‖u‖)]
-
-/- The critical case of the Forelli–Rudin estimate. The proof is that of
-`Tesi.Growth.lintegral_disc_inv_sq_le` of `Theorem34.lean`, copied while that file imports the
-statement scaffold. -/
-private lemma disc_inv_sq_le : ∃ C : ℝ, 0 ≤ C ∧ ∀ z ∈ ZB.disc,
-    ∫⁻ w in ZB.disc, ENNReal.ofReal ((‖1 - conj w * z‖ ^ 2)⁻¹) ≤
-      ENNReal.ofReal (C * Real.log (Real.exp 1 / ZB.rho z)) := by
-  refine ⟨8 * (8 * π) ^ 2, by positivity, fun z hz ↦ ?_⟩
-  have hρ := (rho_le_two_mul hz hz).1
-  rw [ZB.lintegral_disc_rotate (fun _ n ↦ ENNReal.ofReal ((n ^ 2)⁻¹))]
-  set r : ℝ := ‖z‖ with hr
-  have hr0 : 0 ≤ r := norm_nonneg _
-  have hr1 : r < 1 := mem_ball_zero_iff.1 hz
-  set d : ℝ := 1 - r with hd
-  have hd0 : 0 < d := by linarith
-  set A : ℝ := (8 * π) ^ 2 with hA
-  have hA0 : 0 ≤ A := by positivity
-  set G : ℝ × ℝ → ℝ≥0∞ := fun p ↦
-    ENNReal.ofReal A * ENNReal.ofReal ((d + (1 - p.1) + |p.2|) ^ (-2 : ℝ))
-  have hG : Measurable G := by fun_prop
-  -- polar coordinates
-  have h1 : ∫⁻ w in ZB.disc, ENNReal.ofReal ((‖1 - conj w * (r : ℂ)‖ ^ 2)⁻¹) ≤
-      ∫⁻ p in Ioo (0 : ℝ) 1 ×ˢ (univ : Set ℝ), G p := by
-    have hD : MeasurableSet ZB.disc := measurableSet_ball
-    calc _ = ∫⁻ p in polarCoord.target, ENNReal.ofReal p.1 •
-          ZB.disc.indicator (fun w ↦ ENNReal.ofReal ((‖1 - conj w * (r : ℂ)‖ ^ 2)⁻¹))
-            (Complex.polarCoord.symm p) := by
-          rw [Complex.lintegral_comp_polarCoord_symm, lintegral_indicator hD]
-      _ ≤ ∫⁻ p in polarCoord.target, (Ioo (0 : ℝ) 1 ×ˢ (univ : Set ℝ)).indicator G p := by
-          refine setLIntegral_mono' polarCoord.open_target.measurableSet fun p hp ↦ ?_
-          rw [polarCoord_target] at hp
-          have hp0 : 0 < p.1 := hp.1
-          have hnorm : ‖Complex.polarCoord.symm p‖ = p.1 := by
-            rw [Complex.norm_polarCoord_symm, abs_of_pos hp0]
-          by_cases hp1 : p.1 < 1
-          · have hm : Complex.polarCoord.symm p ∈ ZB.disc := by
-              rw [ZB.disc, mem_ball_zero_iff, hnorm]; exact hp1
-            have hθ : |p.2| ≤ π := abs_le.2 ⟨hp.2.1.le, hp.2.2.le⟩
-            have hi : p ∈ Ioo (0 : ℝ) 1 ×ˢ (univ : Set ℝ) := ⟨⟨hp0, hp1⟩, mem_univ _⟩
-            have key := ZB.add_abs_le_norm_one_sub hp0.le hp1.le hr0 hr1.le hθ
-            rw [indicator_of_mem hm, indicator_of_mem hi, smul_eq_mul,
-              ← ENNReal.ofReal_mul hp0.le]
-            simp only [G]
-            rw [← ENNReal.ofReal_mul hA0, Complex.polarCoord_symm_apply]
-            refine ENNReal.ofReal_le_ofReal ?_
-            set N := ‖1 - conj ((p.1 : ℂ) * (Real.cos p.2 + Real.sin p.2 * Complex.I)) * (r : ℂ)‖
-            set S := d + (1 - p.1) + |p.2|
-            have hS0 : 0 < S := by
-              have := abs_nonneg p.2
-              linarith
-            have key' : S ≤ 8 * π * N := key
-            have hN : 0 < N := pos_of_mul_pos_right (hS0.trans_le key') (by positivity)
-            rw [Real.rpow_neg hS0.le, Real.rpow_two]
-            refine (mul_le_of_le_one_left (by positivity) hp1.le).trans ?_
-            rw [← div_eq_mul_inv, inv_eq_one_div, div_le_div_iff₀ (by positivity) (by positivity),
-              one_mul, hA, ← mul_pow]
-            exact pow_le_pow_left₀ hS0.le key' 2
-          · have hm : Complex.polarCoord.symm p ∉ ZB.disc := by
-              rw [ZB.disc, mem_ball_zero_iff, hnorm]; exact hp1
-            rw [indicator_of_notMem hm, smul_zero]
-            exact zero_le
-      _ ≤ ∫⁻ p, (Ioo (0 : ℝ) 1 ×ˢ (univ : Set ℝ)).indicator G p := setLIntegral_le_lintegral _ _
-      _ = _ := lintegral_indicator (measurableSet_Ioo.prod MeasurableSet.univ) _
-  -- the integral in the angle
-  have h2 : ∫⁻ p in Ioo (0 : ℝ) 1 ×ˢ (univ : Set ℝ), G p ≤
-      ∫⁻ s in Ioo (0 : ℝ) 1, ENNReal.ofReal (4 * A * (d + (1 - s))⁻¹) := by
-    rw [Measure.volume_eq_prod, ← Measure.prod_restrict, Measure.restrict_univ,
-      lintegral_prod _ hG.aemeasurable]
-    refine setLIntegral_mono' measurableSet_Ioo fun s hs ↦ ?_
-    have hds : 0 < d + (1 - s) := by linarith [hs.2]
-    simp only [G]
-    rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-    refine (mul_le_mul_right (ZB.lintegral_abs_rpow_le one_lt_two hds) _).trans_eq ?_
-    rw [← ENNReal.ofReal_mul hA0, show (1 : ℝ) - 2 = -1 by norm_num, Real.rpow_neg_one]
-    congr 1
-    ring
-  -- the integral in the radius
-  have h3 : ∫⁻ s in Ioo (0 : ℝ) 1, ENNReal.ofReal (4 * A * (d + (1 - s))⁻¹) =
-      ENNReal.ofReal (4 * A * Real.log ((d + 1) / d)) := by
-    have hc : ContinuousOn (fun s : ℝ ↦ 4 * A * (d + (1 - s))⁻¹) (Icc 0 1) := by
-      refine continuousOn_const.mul (ContinuousOn.inv₀ (by fun_prop) fun s hs ↦ ?_)
-      have := hs.2
-      exact ne_of_gt (by linarith)
-    rw [← ofReal_integral_eq_lintegral_ofReal
-      (hc.integrableOn_Icc.mono_set Ioo_subset_Icc_self)]
-    · rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le zero_le_one,
-        intervalIntegral.integral_const_mul]
-      have e : (fun s : ℝ ↦ (d + (1 - s))⁻¹) = fun s ↦ (fun t ↦ t⁻¹) ((d + 1) - s) := by
-        funext s
-        dsimp only
-        ring_nf
-      rw [e, intervalIntegral.integral_comp_sub_left (fun t : ℝ ↦ t⁻¹), sub_zero,
-        add_sub_cancel_right, integral_inv_of_pos hd0 (by linarith)]
-    · filter_upwards [ae_restrict_mem measurableSet_Ioo] with s hs
-      have : 0 < d + (1 - s) := by linarith [hs.2]
-      positivity
-  refine h1.trans (h2.trans (h3.le.trans (ENNReal.ofReal_le_ofReal ?_)))
-  have hlog : Real.log ((d + 1) / d) ≤ 2 * Real.log (Real.exp 1 / ZB.rho z) := by
-    have hρd : ZB.rho z ≤ 2 * d := by
-      rw [ZB.rho, ← hr, hd]; nlinarith
-    have h4 : (d + 1) / d ≤ 4 / ZB.rho z := by
-      rw [div_le_div_iff₀ hd0 hρ]
-      nlinarith [mul_le_mul_of_nonneg_left (show d + 1 ≤ 2 by linarith) hρ.le]
-    have h5 : Real.log 4 ≤ 2 := by
-      rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
-      have := Real.log_two_lt_d9
-      push_cast
-      linarith
-    have h6 := Real.log_nonpos hρ.le (rho_le_two_mul hz hz).2.1
-    refine (Real.log_le_log (by positivity) h4).trans ?_
-    rw [Real.log_div four_ne_zero hρ.ne', Real.log_div (Real.exp_pos _).ne' hρ.ne', Real.log_exp]
-    linarith
-  calc 4 * A * Real.log ((d + 1) / d) ≤ 4 * A * (2 * Real.log (Real.exp 1 / ZB.rho z)) :=
-        mul_le_mul_of_nonneg_left hlog (by positivity)
-    _ = 8 * (8 * π) ^ 2 * Real.log (Real.exp 1 / ZB.rho z) := by rw [hA]; ring
+private lemma rho_bounds {u z : ℂ} (hu : u ∈ ZB.disc) (hz : z ∈ ZB.disc) :
+    0 < ZB.rho u ∧ ZB.rho u ≤ 1 ∧ ZB.rho u ≤ 2 * ‖1 - conj u * z‖ :=
+  ⟨rho_pos_of_mem hu, rho_le_one u, rho_le_two_mul hu (mem_ball_zero_iff.1 hz).le⟩
 
 private lemma rpow_add_two {d : ℝ} (hd : 0 < d) (α : ℝ) : d ^ (α + 2) = d ^ α * d ^ 2 := by
   rw [Real.rpow_add hd, Real.rpow_two]
@@ -388,29 +261,26 @@ of Proposition 3.2. -/
 theorem example3_graph {g : ℂ → ℂ} (hg : DifferentiableOn ℂ g ZB.disc)
     (hgd : MapsTo g ZB.disc ZB.disc) (hΘ : ZB.IsSolution Θ fun z ↦ Real.log ‖z.2 - g z.1‖)
     (hH : ZB.IsDensity Θ σ H) {α : ℝ} (hα : 0 ≤ α) : ∃ C, KernelCondition α σ H C := by
-  obtain ⟨C₀, _, h₀⟩ := disc_inv_sq_le
+  obtain ⟨C₀, _, h₀⟩ := lintegral_disc_inv_sq_le
   have hdisc : IsOpen ZB.disc := isOpen_ball
   -- Schwarz–Pick
   have hSP : ∀ w ∈ ZB.disc, ‖deriv g w‖ * ZB.rho w ≤ ZB.rho (g w) := by
     intro w hw
     have h := TauCeti.norm_deriv_div_one_sub_norm_sq_le hg hgd hw
-    have h1 := (rho_le_two_mul hw hw).1
-    have h2 := (rho_le_two_mul (hgd hw) (hgd hw)).1
+    have h1 := (rho_bounds hw hw).1
+    have h2 := (rho_bounds (hgd hw) (hgd hw)).1
     unfold ZB.rho at h1 h2 ⊢
     rw [div_le_div_iff₀ h2 h1, one_mul] at h
     exact h
   have hden : ∀ u ∈ ZB.disc, ∀ z ∈ ZB.disc, 0 < ‖1 - conj u * z‖ := by
     intro u hu z hz
-    have h := rho_le_two_mul hu hz
+    have h := rho_bounds hu hz
     linarith [h.1, h.2.2]
   have hlog : ∀ z ∈ ZB.disc, 1 ≤ Real.log (Real.exp 1 / ZB.rho z) := by
     intro z hz
-    have h := rho_le_two_mul hz hz
+    have h := rho_bounds hz hz
     rw [Real.log_div (Real.exp_ne_zero 1) h.1.ne', Real.log_exp]
     linarith [Real.log_nonpos h.1.le h.2.1]
-  have hrm : Measurable ZB.rho := by
-    unfold ZB.rho
-    fun_prop
   -- the integrals bounded by the Forelli–Rudin integral
   have hFR : ∀ (I : ℂ → ℝ≥0∞) (M : ℝ), 0 ≤ M → ∀ z ∈ ZB.disc,
       (∀ w ∈ ZB.disc, I w ≤ ENNReal.ofReal (M / ‖1 - conj w * z‖ ^ 2)) →
@@ -440,8 +310,8 @@ theorem example3_graph {g : ℂ → ℂ} (hg : DifferentiableOn ℂ g ZB.disc)
       fun_prop
     rw [mixedIntegral, lintegral_enorm_coeff hg hgd hΘ hH 0 1 hF]
     refine (hFR _ (2 ^ α * 2 ^ (α + 2)) (by positivity) z.1 hz1 fun w hw ↦ ?_).trans ?_
-    · have a := rho_le_two_mul hw hz1
-      have b := rho_le_two_mul (hgd hw) hz2
+    · have a := rho_bounds hw hz1
+      have b := rho_bounds (hgd hw) hz2
       simp only [graphNormal, ↓reduceIte, one_ne_zero, eNorm_neg, eNorm_one, mul_one]
       rw [← ofReal_norm, ← ENNReal.ofReal_mul' (norm_nonneg _)]
       exact ENNReal.ofReal_le_ofReal (mixed_ineq hα a.1 b.1 (hden w hw _ hz1)
@@ -456,8 +326,8 @@ theorem example3_graph {g : ℂ → ℂ} (hg : DifferentiableOn ℂ g ZB.disc)
       fun_prop
     rw [leftIntegral, lintegral_enorm_coeff hg hgd hΘ hH 0 0 hF]
     refine (hFR _ (2 ^ α) (by positivity) z hz fun w hw ↦ ?_).trans ?_
-    · have a := rho_le_two_mul hw hz
-      have b := rho_le_two_mul (hgd hw) (hgd hw)
+    · have a := rho_bounds hw hz
+      have b := rho_bounds (hgd hw) (hgd hw)
       simp only [graphNormal, ↓reduceIte]
       rw [← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _),
         ← ENNReal.ofReal_mul' (mul_nonneg (norm_nonneg _) (norm_nonneg _))]
@@ -478,8 +348,8 @@ theorem example3_graph {g : ℂ → ℂ} (hg : DifferentiableOn ℂ g ZB.disc)
           ZB.rho w ^ α) * (‖graphNormal g 1 w‖ₑ * ‖graphNormal g 1 w‖ₑ) ≤
           ENNReal.ofReal (2 ^ (α + 2)) := by
       intro w hw
-      have a := rho_le_two_mul hw hw
-      have b := rho_le_two_mul (hgd hw) hz
+      have a := rho_bounds hw hw
+      have b := rho_bounds (hgd hw) hz
       simp only [graphNormal, one_ne_zero, ↓reduceIte, eNorm_neg, eNorm_one, mul_one]
       exact ENNReal.ofReal_le_ofReal
         (right_ineq hα a.1 a.2.1 b.1 (hden _ (hgd hw) _ hz) b.2.2)
