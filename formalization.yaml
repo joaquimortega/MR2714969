@@ -40,8 +40,8 @@ sources:
     location: "the whole thesis"
     relationship: "formalizes"
     note: >-
-      The numbers of the results are those of the PDF of the thesis. The statements that are false as
-      printed are listed in README.md and NOTEBOOK.md, with their corrections.
+      The numbers of the results are those of the PDF of the thesis. The statements that are false or
+      empty as printed are listed in README.md and NOTEBOOK.md, with their corrections.
     author_endorsement: "participated"
 
 related_formalizations:
@@ -61,7 +61,8 @@ classification:
 
 status:
   scope: >-
-    The numbered results of the thesis and the precise claims of its text. Restricted: chapter 0,
+    The numbered results of the thesis and most of the precise claims of its text. The restrictions are
+    listed in README.md. The main ones: chapter 0,
     Theorem 1.2 for a general domain of holomorphy has the solvability of ∂̄ as a hypothesis (it is
     unconditional in open sets of ℂ and in the bidisc), and Theorem 1.3 is for the bidisc; chapter 3,
     Theorem 4.2 is in one variable with finitely many logarithmic poles. Not formalized: chapter 3,
@@ -890,7 +891,7 @@ automation:
 
 fidelity:
   divergences: >-
-    Divisors of the bidisc are given by a holomorphic function; closed positive (1,1)-currents by their
+    Divisors of the bidisc and of the polydisc are given by a holomorphic function; closed positive (1,1)-currents by their
     coefficients; Δu = μ and i∂∂̄u = Θ are in the sense of distributions. Statements that are false as
     printed are formalized in the corrected form, some with a proof that the printed form is false.
     Several quoted theorems have proofs that differ from those of the references. NOTEBOOK.md and the

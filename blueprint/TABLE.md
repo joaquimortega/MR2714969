@@ -11,7 +11,7 @@ with the numbers of the thesis. "New" = proved here. The documents `M*.md` conta
 | Thm 1.1: Cousin II solvable ⇒ every divisor is principal | `Cousin.theorem1_1` | new, M00 |
 | Thm 1.2: Cousin I | `Cousin.theorem1_2` (solvability of `∂̄` as hypothesis), `theorem1_2_plane`, `theorem1_2_bidisc` | new, M00 |
 | Thm 1.3: every divisor is principal | `Cousin.theorem1_3_bidisc` (bidisc) | new, M00 |
-| Thm 3.1: coefficients of positive `(1,1)`-currents | `Cousin.theorem3_1`, `theorem3_1_positive`, `theorem3_1_inequality` | new, M00 |
+| Thm 3.1: coefficients of positive `(1,1)`-currents (closed currents of the bidisc) | `Cousin.theorem3_1`, `theorem3_1_positive`, `theorem3_1_inequality` | new, M00 |
 | Thm 3.2: Lelong–Poincaré, in the bidisc | `Cousin.theorem3_2`, `existsUnique_isDivisorCurrent` | new, M00 |
 
 ## Chapter 1: zeros in the disc
@@ -38,13 +38,13 @@ with the numbers of the thesis. "New" = proved here. The documents `M*.md` conta
 | Result | Lean | Origin |
 |---|---|---|
 | Thm 1.1, Cor 1.2, Thm 1.3 (Charpentier) | `Chapter2.theorem1_1`, `theorem1_1_slices`, `corollary1_2`, `theorem1_3`, `theorem1_3_remark` | library |
-| Thm 1.4 (Andersson's formula, quoted) | `Andersson.theorem1_4`, `pluriharmonicPart_isProjection`, `pluriharmonicPart_orthogonal` | new, M21 |
+| Thm 1.4 (Andersson's formula, quoted; `u` of class `C²` near the closed bidisc) | `Andersson.theorem1_4`, `pluriharmonicPart_isProjection`, `pluriharmonicPart_orthogonal` | new, M21 |
 | Prop 1.5, Prop 1.6, Lemma 1.7 | `Chapter2.proposition1_5`, `proposition1_6`, `lemma1_7` | library |
 | Thm 2.1 | `Chapter2.theorem2_1`, `theorem2_1_rudin`, `theorem2_1_chee` | library |
-| Prop 2.2, in `Dⁿ`, and Rudin's theorem | `Torus.proposition2_2`, `proposition2_2_nhds`, `rudin_polydisc`, `rudin_polydisc_nhds` | new, M22 |
+| Prop 2.2, in `Dⁿ`, and Rudin's theorem (divisors given by a function) | `Torus.proposition2_2`, `proposition2_2_nhds`, `rudin_polydisc`, `rudin_polydisc_nhds` | new, M22 |
 | Thm 2.3 | `Alexander.theorem2_3`, `exists_coprime_factorization` | new, M00 |
 | Lemma 2.4 | `Bounded.lemma2_4_slices`, `lemma2_4_blaschke` | new, M24 |
-| Lemmas 2.5, 2.6, 2.7, Thm 2.1' (general currents) | `Bounded.lemma2_5`, `lemma2_6`, `lemma2_7`, `theorem2_1_prime` | new, M24 |
+| Lemmas 2.5 (for `Θ = i∂∂̄u`), 2.6, 2.7, Thm 2.1' (general currents) | `Bounded.lemma2_5`, `lemma2_6`, `lemma2_7`, `theorem2_1_prime` | new, M24 |
 | Thm 2.8 (Gauss) | `Chapter2.theorem2_8`, `theorem2_8_measure`, `theorem2_8_log` | new, M40 |
 | Example: a variety of infinite area | `Chapter2.example_infiniteArea`, `exists_innerFunction_not_finiteBlaschke` | new, M40 |
 | Example: finite area (corrected) | `Chapter2.example_finiteArea*` | library and new |
@@ -63,7 +63,7 @@ with the numbers of the thesis. "New" = proved here. The documents `M*.md` conta
 | §3, growth of the constant `c_r` | `Chapter3.xiConst_div_log_tendsto` | new |
 | Thm 4.1, 4.3 | `Interpolation.theorem4_1`, `theorem4_3`, `theorem4_3_avg` | new, M31 |
 | Thm 4.2 (Berndtsson, quoted) | `Chapter3.theorem4_2`: one variable, finitely many logarithmic poles | library |
-| Prop 4.4 | `Interpolation.proposition4_4` | new, M31 |
-| Thm 4.5 (false as printed) | `Chapter3.theorem4_5` (corrected), `theorem4_5_printed_false` | library |
+| Prop 4.4 (weights of class `C²`) | `Interpolation.proposition4_4` | new, M31 |
+| Thm 4.5 (false as printed, with the hypothesis of 3.4 a) corrected) | `Chapter3.theorem4_5` (corrected), `theorem4_5_printed_false` | library |
 | Thm 4.6 (Berndtsson, quoted) | not formalized (see `README.md`); not needed for 4.5 | |
 | Thm 6.1, Lemma 6.2, Prop 6.3, Lemmas 6.4–6.6 | `Bergman.theorem6_1`, `lemma6_2`, `proposition6_3`, `lemma6_4`, `lemma6_5_sum`, `lemma6_5_count`, `lemma6_6`, `exists_interpolatesWith` | new, M36 |

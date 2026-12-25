@@ -8,7 +8,7 @@ The details and the corrected arguments are in the documents of `blueprint/`.
 - **Theorem 1.2, proof. Sign:** `g_i = ∑ρ_k f_{ki}` gives `g_i - g_j = -f_{ij}`; it must be `∑ρ_k f_{ik}`.
 - **§3. Misprints:** `∂∂̄|f_i/f_j| = 0` must be `∂∂̄ log|f_i/f_j| = 0`; the current of the bidisc is written without the factor `i`.
 - **Theorem 3.2, proof. Misprint:** `μ` is pluriharmonic, not only plurisubharmonic; `u` must be real.
-- **Theorem 1.3. Restriction and new proof:** formalized in the bidisc, the only case used, for divisors given by a Cousin datum, with Cousin's original method.
+- **Theorem 1.3. Restriction and new proof:** formalized in the bidisc, for divisors given by a Cousin datum, with Cousin's original method. The thesis also uses it in `Dⁿ`, in Proposition 2.2 of chapter 2; there the formal statement starts from a function `H` with the given divisor.
 - **§1. Misprints:** "X ∈ Ω" must be `X ⊂ Ω`; "U_i ∩ U_j ≠ 0" must be `≠ ∅`. **Theorem 1.2, proof:** `w|_{U_i}` must be `ω|_{U_i}`.
 - **Definition 2.2. Gap:** a plurisubharmonic function must be upper semicontinuous, with values in `[-∞, ∞)`.
 - **§3. Misprints:** the differentials `dz^I ∧ dz̄^J` are missing in the expression of a current; positivity is that of `i∂∂̄u`; in the bidisc the trace is `2(θ₁₁+θ₂₂)` and `θ₁₁ = ¼Δ_z log|f|`, with the usual Laplacian.
@@ -41,17 +41,18 @@ The details and the corrected arguments are in the documents of `blueprint/`.
 - **§1, kernels (32)-(33). Error of sign** in the kernel `k`; and `L[∂∂̄u]` must be `L[i∂∂̄u]`. The constant of the projection `Π` is `1/π²`.
 - **Lemma 1.7. Gap:** it needs `p > 1`. **Misprint:** the exponent in `|D_z²|`, it is `|D_z|`.
 - **Lemma 2.4. Clarification:** `M, N ≥ 0`; the mass of a slice is `π/2` times the number of zeros.
-- **Lemma 2.5, (71), (72). Error of sign** in the term with `Δ`. The formal proof is new, with Fourier series on the torus; the corrected thesis keeps the original proof, which is right after the change of sign.
+- **Lemma 2.5, (71), (72). Error of sign** in the term with `Δ`, for the orientation used in the proof (the statement gives none). The formal proof is new, with Fourier series on the torus; the corrected thesis keeps the original proof, which is right after the change of sign.
 - **Lemma 2.6. Errors and gaps:** the cut-off needs the factor `ε⁻⁴`; `θ₁₁(z₁,ζ₁)` must be `θ₂₂(z₁,ζ₂)`; a conjugate is missing; the reduction to `Θ = 0` near `0` is not justified.
 - **Lemma 2.7. Misprints** in the proof: a factor 4, `D_t × D_t`, the inner integral.
 - **Theorem 2.1'. Clarification:** `Θⁿ` must be the pull-back.
 - **Proposition 2.2. New formal proof** in `Dⁿ` (the proof of the thesis is correct if one accepts its quotations), with Hankel determinants and the Laurent projection; it also gives the theorem of Rudin that the thesis quotes.
 - **Theorem 2.3. Clarification:** `h ≢ 0` and `r ≥ 0` are tacit. The proof is correct; the formal proof uses a factorization without common factors instead of irreducible components.
-- **Example of a divisor of finite area. Error:** false as worded.
+- **Example of a divisor of finite area. Error:** no bounded function has zero *set* `E`, but a bounded function `≢ 0` can vanish on `E`: `f((z₁+z₂)/2)(z₁-z₂)²`, if the `a_i` are zeros of some `f ≢ 0` in `L²(𝔻) ∩ H(𝔻)` (`example_finiteArea_vanishing`; the zeros of the function of `exists_amar_function` are such a sequence: `∑(1-|a_i|)^{3/2} < ∞` by a direct computation, not formalized).
 - **Proposition 3.1. Error in the proof:** `ρ₁ρ₂ ≃ min` is false; the argument works with the exponent `4/α`.
-- **Proposition 3.2. Error:** the right sides must be `log(e/(1-|z|))`.
+- **Proposition 3.2. Misprint in the hypotheses:** the right sides must be `log(e/(1-|z|))`; as printed they are `≤ 0` and force `Θ = 0`.
 - **Lemma 3.3. Errors:** the sign of `θ₁₂`, the constant `π/2`, some squares.
-- **Theorem 3.4, proof. Errors:** the exponent on p. 89 is `α+1`; the comparison of p. 90 is false near `∂D_z`. In the formal proof the pointwise bound `ρ(ζ_j) ≤ 2|1-ζ̄_j z_j|` holds everywhere, and the auxiliary point `λ` is not needed.
+- **Proposition 3.2, proof. Errors:** in the integrability condition on `θ₁₂` (p. 89) the exponents are `α+1`; the comparison of p. 90 is false for `ζ₁` near `∂D_{z₁}`.
+- **Theorem 3.4, proof. Simplification:** the pointwise bound `ρ(ζ_j) ≤ 2|1-ζ̄_j z_j|` holds everywhere, and the auxiliary point `λ` is not needed.
 - The function `g` with `∫|g'| = ∞` is constructed with Rudin-Shapiro polynomials.
 - **§1, (34)-(35). Misprints:** (34) lacks the constant `1/π²` and has `u_z∘τ_z` for `u∘τ_z`; `R[u]` lacks `1/π²`; the `δ₀` term of (35) has `i/2`, not `i/2π`; `θ₂₂(D_{z₁},z₂)` for `θ₁₁`; the approximating `u_n` must be plurisubharmonic.
 - **§1. Misprints:** `∂∂̄` for `i∂∂̄` in several formulas; `T̄₁T̄₂` for `T̄₁T₂` and reference (14) for the large part; the references to the small and the large part are exchanged after Lemma 1.7; the exponent `p-1` of `μ(D_ζ)` is missing twice; an integral in `z₂` is missing in the last estimate; `D_z` for `D` in Proposition 1.6; in the sufficiency, `P̄₁M₂` for `M₁P̄₂`.
@@ -67,11 +68,11 @@ The details and the corrected arguments are in the documents of `blueprint/`.
 - **Theorem 3.4. Misprint and gap:** the integrand of the hypothesis is in `ζ`; the conditions on `θ₁₁`, `θ₂₂` of Proposition 3.2 were not checked.
 
 ## Chapter 3
-- **3.4 (a). Error:** "per a tota r" must be "per a alguna r".
+- **Theorem 3.4 a). Misprint:** "per a tota `r < 1` i `δ > 0`" must be "per a alguna". As printed the statement is not false but empty: `Δ̃φ` is bounded, so no sequence satisfies the condition for every `δ`.
 - **Theorem 4.2. Restriction:** formalized in one variable, for `ψ = ψ₀ + ∑_{s∈S} log|z-s|²` with `ψ₀ ∈ C²(ℂ)` and `S` finite, smooth data with compact support, and radius 1 in `ψ̃`. The supremum `ψ̃` is taken off the poles; the statement of MR1340337 uses there the value `log 0 = 0` of Lean, which weakens it (found in the review rv10, and repaired).
 - **Theorem 4.3. Misprint:** `F²_φ` for `F^p_φ`.
 - **Proposition 4.4. Error:** signs of the exponents.
-- **Theorem 4.5. Error:** the factor `(1-|z_j|²)` in the condition on the data must be removed. With it the statement is false for every weight and every infinite uniformly separated sequence (`theorem4_5_printed_false`).
+- **Theorem 4.5. Error:** the factor `(1-|z_j|²)` in the condition on the data must be removed. With it the statement is false for every weight and every infinite uniformly separated sequence (`theorem4_5_printed_false`), with the hypothesis of 3.4 a) corrected.
 - **§6, norm of `B^p_α`. Misprint:** the exponent `1/p` is missing.
 - **Lemma 6.4. Gap:** the proof uses the bound of Lemma 6.2 for each term, not for the sum in `ℓ^p`; the constant depends on the separation. In the formal proof the hypotheses `δ ≤ 1` and `h ≤ δ/4` are not needed.
 - **Lemma 6.5. Gap:** the integral that replaces the sum loses a factor `2^{1+ε}`; the constant is still uniform.

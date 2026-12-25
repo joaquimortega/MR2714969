@@ -34,7 +34,7 @@ The winding number `m_j` of `q` in `z_j` is constant on the corner; `q = z^m e^g
 `|f| = |h||z^m||e^{g-g₊}| ≤ C|h|`; it is bounded there, and in `Dⁿ` by the maximum principle in each variable. If `h = 1`, also `|f| ≥ c > 0` on `corner r'`. ∎
 `n = 0, 1` are allowed: for `n = 1` the space of `z'` is a point.
 
-## Theorem 2.3 (bidisc, equality only near `Δ_r = {r < |z₁| = |z₂| < 1}`): pending
+## Theorem 2.3 (bidisc, equality only near `Δ_r = {r < |z₁| = |z₂| < 1}`): proved in `M00_Cousin.md`, section F
 MR1405591 has `theorem3_core` (vendored), where the splitting of the divisors is a hypothesis. A complete proof needs: `H/h = A/B` with `A`, `B` holomorphic in `D²` without common factors (then `A ≠ 0` on `Δ_r`, and
 `f = h·a`, `a` bounded with `div a = div A` by Theorem 2.1). Plan: local quotients by Weierstrass; the second Cousin problem in `D²` from a potential of the current of `A` (`ZB.theorem24` on smaller bidiscs).
 Reviewed (rv5 D): the plan is sound. `h ≢ 0` is a necessary hypothesis and `f ≢ 0` belongs to the conclusion. Route: local factorization in `𝒪[z₁]` (unique factorization domain), definition of

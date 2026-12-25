@@ -19,7 +19,7 @@ Choose `g i j`. On `U i ∩ U j ∩ U k` the relation `g i j · g j k · g k i =
 3. The bidisc, unconditionally: section C.
 
 ## C. Cousin I and II in the bidisc, without `∂̄` and without cohomology
-The thesis quotes Theorem 1.3 (`H²(Ω,ℤ) = 0`); it uses it only in the bidisc. Proof with Cousin's original method. We write the multiplicative case;
+The thesis quotes Theorem 1.3 (`H²(Ω,ℤ) = 0`); it uses it in the bidisc and, in Proposition 2.2 of chapter 2, in `Dⁿ`. Proof with Cousin's original method. We write the multiplicative case;
 the additive one is the same, with differences and without logarithms.
 For `K ⊆ D²` compact, **`Solved K`**: there are `N` open, `K ⊆ N ⊆ D²`, and `g i` holomorphic without zeros on `U i ∩ N` with `f i j = g i / g j` on `U i ∩ U j ∩ N`.
 1. *Local.* If `K ⊆ U k`, then `Solved K`: `N = U k`, `g i = f i k`.

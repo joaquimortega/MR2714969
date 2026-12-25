@@ -13,7 +13,7 @@ new here is the rest of the thesis, and most of the theorems that it quotes from
 | Thesis | Content | Lean (namespace `Tesi`) |
 |---|---|---|
 | **Ch. 0** 1.1-1.3 | Cousin problems, principal divisors | `Cousin.theorem1_1`, `theorem1_2`, `theorem1_2_plane`, `theorem1_2_bidisc`, `theorem1_3_bidisc` |
-| 3.1, 3.2 | coefficients of positive currents; Lelong–Poincaré in the bidisc | `Cousin.theorem3_1*`, `theorem3_2`, `existsUnique_isDivisorCurrent` |
+| 3.1, 3.2 | coefficients of closed positive currents and Lelong–Poincaré, in the bidisc | `Cousin.theorem3_1*`, `theorem3_2`, `existsUnique_isDivisorCurrent` |
 | **Ch. 1** 1.1-1.3, 2.1, 2.2, §3 | `Δu = μ` in `L^p(𝔻)`; Luecking; Schur; energy; dyadic form | `Chapter1.theorem1_1`, … |
 | 4.1 | Toeplitz operators, Carleson measures, Berezin transform, Schatten classes | `Toeplitz.theorem4_1*` |
 | 5.1-7.3 | zero sequences of functions with `log\|f\| ∈ L^p` or `log⁺\|f\| ∈ L^p`; stability; random zeros; the classes of Beller | `Chapter1.corollary5_1`, … `theorem7_3` |
@@ -33,20 +33,31 @@ new here is the rest of the thesis, and most of the theorems that it quotes from
 
 **Not formalized, or restricted:**
 - Ch. 0, Theorem 1.2 for a general domain of holomorphy: proved for open sets of `ℂ` and for the bidisc, and in general under the solvability of `∂̄`
-  (Hörmander's theorem in several variables is not available). Theorem 1.3: only for the bidisc, the case that the thesis uses.
-- Ch. 3, Theorem 4.2 (Berndtsson, quoted): one variable, finitely many logarithmic poles, smooth data with compact support.
+  (Hörmander's theorem in several variables is not available). Theorem 1.3: only for the bidisc. Theorem 3.1: for closed positive currents of the bidisc.
+  Theorem 3.2: in the bidisc, for locally integrable `u`.
+- Ch. 2, Proposition 2.2 and Rudin's theorem in `𝔻ⁿ`: the divisor is given by a holomorphic function (for `n = 2` this is no restriction, by Theorem 1.3 of chapter 0).
+- Ch. 2, Theorem 1.4: for `u` of class `C²` near the closed bidisc. Lemma 2.5: for `Θ = i∂∂̄u` with `u` smooth in `ℂ²`. The area of a variety is given by its
+  formula or by the trace of its current.
+- Ch. 3, Theorem 4.2 (Berndtsson, quoted): one variable, finitely many logarithmic poles, smooth data with compact support. Proposition 4.4: weights of class `C²`.
 - Ch. 3, Theorem 4.6 (Berndtsson, quoted): not formalized. Its proof needs estimates of the `∂̄`-Neumann kernel, which depend on the boundary
   regularity of the Dirichlet problem, not available in Mathlib. Theorem 4.5, for which the thesis uses it, is proved without it.
+- Among the facts that the thesis states or quotes in passing, without number: the reformulations of the densities `D^±`, the equivalence of the two radial
+  conditions of ch. 1, §7, the topological condition for the second Cousin problem, general facts on plurisubharmonic
+  functions and currents, the theorems of Zarantonello and Chee for `n > 2`, the relation between finite area and the Nevanlinna class, the results on the ball,
+  Barrett's theorem on Bell domains, the theorem of Lyubarskii and Seip.
 - The historical comments and the parts of the introduction without precise statements.
 
 ## What the formalization found
 
-[`NOTEBOOK.md`](NOTEBOOK.md) lists the errors, gaps, clarifications and simplifications. The false statements are:
-- **Ch. 1, Theorem 4.1 (4)** is false with the area measure and true with the invariant measure; item (5) does not follow from (1) if `p = 1`.
-- **Ch. 1, Proposition 9.6** is false for `f = 1`; true for test functions, the case used.
-- **Ch. 2, the example of a divisor of finite area** is false as worded, and true for the zero set.
-- **Ch. 2, Proposition 3.2 and Lemma 2.5**: a logarithm and a sign.
-- **Ch. 3, Theorem 3.4 a)**: "for every `r`" must be "for some `r`"; **Theorem 4.5**: a factor makes it false for every infinite sequence.
+[`NOTEBOOK.md`](NOTEBOOK.md) lists the errors, gaps, clarifications and simplifications. The statements that are false as printed are:
+- **Ch. 1, Theorem 4.1**: (4) is not equivalent to the other items with the area measure; it is with the invariant measure. Item (5) does not follow from (1) if `p = 1`.
+- **Ch. 1, Proposition 8.1**: `u = -c_n T₂μ`, not `T₂μ`. **Proposition 9.6** is false for `f = 1`; true for test functions, the case used.
+- **Ch. 2, Theorem 1.4 and Lemma 3.3**: a sign in the kernel `k`; a sign and a constant in the current of a graph.
+- **Ch. 2, the example of a divisor of finite area**: as worded, for functions that vanish on `E`, it is false for some sequences `a_i`; it is true for functions whose zero set is `E`.
+- **Ch. 3, Proposition 4.4**: the signs of the exponents. **Theorem 4.5**: once the hypothesis of 3.4 a) is corrected (see below), a factor in the condition on the data makes it false for every infinite sequence.
+
+Two statements are empty as printed, because of a misprint in the hypotheses: **ch. 2, Proposition 3.2** (`log(1-|z|)` for `log(e/(1-|z|))`) and
+**ch. 3, Theorem 3.4 a)** ("for every `r`" for "for some `r`"). In **ch. 2, Lemma 2.5** the orientation of `Δ` is missing, and the sign is wrong for the one used in the proof.
 
 A corrected version of the thesis is [`fixed/tesi_corregida.pdf`](fixed/tesi_corregida.pdf) (in Catalan).
 

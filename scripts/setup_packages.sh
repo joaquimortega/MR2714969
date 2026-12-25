@@ -4,8 +4,10 @@
 # Usage, from the root of the paper: setup_packages.sh <tag>      (run it again to change the tag)
 set -euo pipefail
 tag="${1:?usage: setup_packages.sh <tag>}"
-store="${TOOLKIT_STORE:-/data/lean/lean-packages/v4.37.0-rc2-mathlib-a7bad5ae-tauceti-b1f62893}"
-rel="${TOOLKIT_RELEASES:-/data/lean/papers-lean/toolkit-releases}/$tag"
+# By default the releases are next to the paper, and the store is the one that the release uses.
+main="$(git rev-parse --path-format=absolute --git-common-dir | xargs dirname)"
+rel="${TOOLKIT_RELEASES:-$(dirname "$main")/toolkit-releases}/$tag"
+store="${TOOLKIT_STORE:-$(readlink -f "$rel/.lake/packages")}"
 [ -f lakefile.toml ] || [ -f lakefile.lean ] || { echo "run it from the root of the paper"; exit 1; }
 [ -d "$rel/.lake/build/lib/lean/AnalysisToolkit" ] || { echo "release $tag is not built in $rel"; exit 1; }
 mkdir -p .lake

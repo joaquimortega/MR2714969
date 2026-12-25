@@ -1,7 +1,7 @@
 # Vendored libraries
 
-The libraries below come from the formalizations of the papers that came out of the thesis, all by the same author and
-under the Apache 2.0 license. They are copies: the sibling repositories were not modified. The toolchain here is Lean /
+The libraries below come from the formalizations of the five papers that came out of the thesis, and from those of two later
+papers (MR2439653, MR2754834), all by the same author and under the Apache 2.0 license. They are copies: the sibling repositories were not modified. The toolchain here is Lean /
 Mathlib `v4.37.0-rc2`.
 
 | Library here | Sibling repository | Commit | Files taken | Modified in the port |
