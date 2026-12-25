@@ -7,6 +7,7 @@ import TesiOrtegaCerda.Chapter3.Interpolation.Defs
 import BeurlingDensity.Regularization.RadialAux
 import BerndtssonOrtegaCerda.Plane.Averaged
 import AnalysisToolkit.Weights.Mollifier
+import TesiOrtegaCerda.Foundations.Mollifier
 
 /-!
 # Smoothing of bounded weights (chapter 3, section 2)
@@ -33,13 +34,9 @@ def moll (s : ℝ) (f : ℂ → ℝ) (z : ℂ) : ℝ := ∫ w, f w * mollifierKe
 lemma mollifierKernel_neg (s : ℝ) (u : ℂ) : mollifierKernel s (-u) = mollifierKernel s u := by
   simp only [mollifierKernel, averagingKernel, radialKernel, norm_neg]
 
-lemma mollifierKernel_comm (s : ℝ) (z w : ℂ) :
-    mollifierKernel s (z - w) = mollifierKernel s (w - z) := by
-  rw [← neg_sub, mollifierKernel_neg]
-
 lemma integral_mollifierKernel_const_sub {s : ℝ} (hs : 0 < s) (z : ℂ) :
     ∫ w, mollifierKernel s (z - w) = 1 := by
-  simp_rw [mollifierKernel_comm s z]
+  simp_rw [mollifierKernel_sub_comm s z]
   exact integral_mollifierKernel_sub hs z
 
 lemma integrable_mollifierKernel_const_sub {s : ℝ} (hs : 0 < s) (z : ℂ) :
@@ -137,8 +134,8 @@ lemma moll_moll_sub_eq (hφ : IsBoundedWeight φ g) {s t : ℝ} (hs : 0 < s) (ht
   have h1 : (∫ w, mollifierKernel s (w - z) * χ w) = moll s ψ z := by
     refine integral_congr_ae (ae_of_all _ fun w ↦ ?_)
     by_cases hw : w ∈ ball z s
-    · simp only [(heq w (hsub hw)).eq_of_nhds, mollifierKernel_comm s z w, mul_comm]
-    · simp only [← mollifierKernel_comm s z w, mollifierKernel_const_sub_eq_zero hs hw,
+    · simp only [(heq w (hsub hw)).eq_of_nhds, mollifierKernel_sub_comm s z w, mul_comm]
+    · simp only [← mollifierKernel_sub_comm s z w, mollifierKernel_const_sub_eq_zero hs hw,
         zero_mul, mul_zero]
   have h2 : (∫ w, mollifierPotential s (w - z) * Laplacian.laplacian χ w)
       = ∫ w, mollifierPotential s (w - z) * (4 * moll t g w) := by
@@ -192,7 +189,7 @@ lemma tendsto_moll {f : ℂ → ℝ} (hf : Continuous f) (x : ℂ) :
   have h := tendsto_integral_mollifierKernel_mul (ζ := x) (r := 1) one_pos
     (hf.continuousOn.integrableOn_compact (isCompact_closedBall x 1)) hf.continuousAt
   refine h.congr fun t ↦ integral_congr_ae (ae_of_all _ fun w ↦ ?_)
-  simp only [mollifierKernel_comm t x w, mul_comm]
+  simp only [mollifierKernel_sub_comm t x w, mul_comm]
 
 lemma tendsto_moll_moll {f : ℂ → ℝ} (hf : Continuous f) {s : ℝ} (hs : 0 < s) (z : ℂ) :
     Tendsto (fun t ↦ moll s (moll t f) z) (𝓝[>] 0) (𝓝 (moll s f z)) := by

@@ -7,6 +7,7 @@ import BerndtssonOrtegaCerda.Disc.Ohsawa
 import AnalysisToolkit.Weights.Averages
 import AnalysisToolkit.Weights.Mollifier
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Convolution
+import TesiOrtegaCerda.Foundations.Mollifier
 
 /-!
 # Regularization of a weight with `Δ̃ψ ≥ δ` in the sense of distributions
@@ -46,14 +47,6 @@ def moll (ψ : ℂ → ℝ) (s : ℝ) (z : ℂ) : ℝ := ∫ w, ψ w * mollifier
 /-- `moll` as a convolution. -/
 theorem moll_eq_convolution (ψ : ℂ → ℝ) (s : ℝ) :
     moll ψ s = ψ ⋆[ContinuousLinearMap.mul ℝ ℝ, volume] mollifierKernel s := rfl
-
-/-- The kernel is radial, hence even. -/
-theorem mollifierKernel_sub_comm (s : ℝ) (z w : ℂ) :
-    mollifierKernel s (z - w) = mollifierKernel s (w - z) := by
-  have h : ‖z - w‖ = ‖w - z‖ := norm_sub_rev z w
-  change radialKernel (averagingProfile (s ^ 2 / 4) (s ^ 2)) (z - w) =
-    radialKernel (averagingProfile (s ^ 2 / 4) (s ^ 2)) (w - z)
-  simp only [radialKernel, h]
 
 /-- `moll` with the kernel written first. -/
 theorem moll_eq_integral_kernel_mul (ψ : ℂ → ℝ) (s : ℝ) (z : ℂ) :

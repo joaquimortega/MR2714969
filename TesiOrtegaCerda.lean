@@ -26,5 +26,6 @@ import TesiOrtegaCerda.Chapter3.Ohsawa
 import TesiOrtegaCerda.Chapter3.Remarks
 import TesiOrtegaCerda.Chapter3.Results
 import TesiOrtegaCerda.Chapter3.Theorem42
+import TesiOrtegaCerda.Foundations.Mollifier
 
 /-! # Varietats de zeros i successions d'interpolació -/

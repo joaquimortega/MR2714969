@@ -10,6 +10,7 @@ public import BrunaOrtegaCerda.Defs
 public import AnalysisToolkit.Weights.Mollifier
 public import ZeroSetsBidisk.Currents.PositiveFunctional
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+import TesiOrtegaCerda.Foundations.Mollifier
 
 /-!
 # The Riesz measure of a subharmonic function (Theorem 2.8, first part)
@@ -60,11 +61,6 @@ lemma measurable_realExt (hu : IsSubharmonicOn (ball 0 1) u) : Measurable (realE
 lemma mollifierKernel_eq_norm (s : ℝ) (x : ℂ) :
     mollifierKernel s x = mollifierKernel s (‖x‖ : ℂ) := by
   simp [mollifierKernel, averagingKernel, radialKernel]
-
-/-- The mollifying kernel is even. -/
-lemma mollifierKernel_sub_comm (s : ℝ) (x y : ℂ) :
-    mollifierKernel s (x - y) = mollifierKernel s (y - x) := by
-  rw [mollifierKernel_eq_norm, norm_sub_rev, ← mollifierKernel_eq_norm]
 
 /-- The sub-mean value inequality for the mollifying kernel. -/
 lemma le_integral_kernel_mul (hu : IsSubharmonicOn (ball 0 1) u) {s R : ℝ} (hs : 0 < s)
