@@ -10,7 +10,11 @@ import TesiOrtegaCerda.Chapter1.Results
 import TesiOrtegaCerda.Chapter1.Toeplitz
 import TesiOrtegaCerda.Chapter2.Alexander
 import TesiOrtegaCerda.Chapter2.Andersson
+import TesiOrtegaCerda.Chapter2.Complements.AmarFunction
 import TesiOrtegaCerda.Chapter2.Complements.FiniteArea
+import TesiOrtegaCerda.Chapter2.Complements.Gauss
+import TesiOrtegaCerda.Chapter2.Complements.GaussMeasure
+import TesiOrtegaCerda.Chapter2.Complements.InfiniteArea
 import TesiOrtegaCerda.Chapter2.Growth
 import TesiOrtegaCerda.Chapter2.Results
 import TesiOrtegaCerda.Chapter2.Torus

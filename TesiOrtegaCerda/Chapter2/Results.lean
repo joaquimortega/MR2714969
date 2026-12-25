@@ -31,8 +31,10 @@ the bidisc is given by a holomorphic function `h`.
 * CORRECTION (finite-area example, §2): the function `f(z, z)` of the thesis may vanish
   identically, and there are bounded `f ≢ 0` vanishing on such a set `E`.  True statement: no
   bounded holomorphic function has zero set exactly `E`.
-* Theorem 2.8 is stated only for `u = log |g|` with `g` zero-free in the annulus.
-* The example of a variety of infinite area (§2) is not formalized.
+* Theorem 2.8 is here only for `u = log |g|` with `g` zero-free in the annulus (`theorem2_8_log`);
+  the statement of the thesis, for every subharmonic `u`, is `theorem2_8` in
+  `Complements/Gauss.lean`.
+* The example of a variety of infinite area (§2) is in `Complements/InfiniteArea.lean`.
 -/
 
 open MeasureTheory Metric Set Filter Complex ProbabilityTheory
@@ -212,12 +214,12 @@ theorem example_amar_bounded {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f (bal
     fun _ hz ↦ COC.amar_norm_le hf hL0 hL hz, COC.amar_divisorLE f, COC.amar_sameDivisorOn f,
     COC.amar_Delta_subset hr⟩
 
-/-- **Theorem 2.8.** (Gauss), for `u = log |g|` with `g` holomorphic near `|w| ≤ r` without zeros
-in `r₀ ≤ |w| ≤ r`, `0 < r₀ ≤ r`:
+/-- **Theorem 2.8** (Gauss), the case `u = log |g|` with `g` holomorphic near `|w| ≤ r`
+without zeros in `r₀ ≤ |w| ≤ r`, `0 < r₀ ≤ r`:
 `∫₀^{2π} u(re^{it}) dt - ∫₀^{2π} u(r₀e^{it}) dt = log (r/r₀) ∫_{D_{r₀}} Δu`, where
-`∫_{D_{r₀}} Δu = 2π · #(zeros of g in D_{r₀})`.  The thesis states it for every subharmonic `u`;
-that case is not proved here. -/
-theorem theorem2_8 {g : ℂ → ℂ} {r₀ r : ℝ} (hr₀ : 0 < r₀) (hr : r₀ ≤ r) {U : Set ℂ}
+`∫_{D_{r₀}} Δu = 2π · #(zeros of g in D_{r₀})`.  The thesis states it for every subharmonic `u`:
+see `Tesi.Chapter2.theorem2_8`. -/
+theorem theorem2_8_log {g : ℂ → ℂ} {r₀ r : ℝ} (hr₀ : 0 < r₀) (hr : r₀ ≤ r) {U : Set ℂ}
     (hU : IsOpen U) (hrU : closedBall (0 : ℂ) r ⊆ U) (hg : DifferentiableOn ℂ g U)
     (hne : ∀ w : ℂ, r₀ ≤ ‖w‖ → ‖w‖ ≤ r → g w ≠ 0) :
     (∫ t in (0 : ℝ)..2 * Real.pi, Real.log ‖g (circleMap 0 r t)‖) -
