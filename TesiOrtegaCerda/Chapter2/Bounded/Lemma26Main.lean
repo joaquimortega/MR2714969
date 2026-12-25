@@ -174,6 +174,148 @@ private theorem mul_crossIntegral_le {w U : ℂ × ℂ → ℝ} {G : ℂ × ℂ 
     exact hm0 s ⟨hs.1.le, hs.2⟩
   linarith
 
+/-- The slice potential on the torus, as a sum of two logarithmic potentials. -/
+private theorem slicePotential_cis {w : ℂ × ℂ → ℝ} (hw : ContDiff ℝ ∞ w) (x y : ℝ) :
+    slicePotential w (cis x, cis y)
+      = π⁻¹ * (logPot (fun q ↦ lap₁ w (q.1, cis q.2) / 4) x y
+        + logPot (fun q ↦ lap₂ w (cis q.2, q.1) / 4) y x) := by
+  have hw2 : ContDiff ℝ 2 w := hw.of_le (WithTop.coe_le_coe.2 le_top)
+  have e11 : ∀ z, (leviCoeff w 0 0 z).re = lap₁ w z / 4 := fun z ↦
+    leviCoeff_re_fst hw2.contDiffAt
+  have e22 : ∀ z, (leviCoeff w 1 1 z).re = lap₂ w z / 4 := fun z ↦
+    leviCoeff_re_snd hw2.contDiffAt
+  set g₁ : ℂ × ℝ → ℝ := fun q ↦ lap₁ w (q.1, cis q.2) / 4 with hg₁
+  set g₂ : ℂ × ℝ → ℝ := fun q ↦ lap₂ w (cis q.2, q.1) / 4 with hg₂
+  have e1 : ∫ ζ in ZB.disc, Real.log ‖1 - conj ζ * cis x‖ * (leviCoeff w 0 0 (ζ, cis y)).re
+      = logPot g₁ x y / 2 := by
+    rw [logPot, ← integral_div]
+    refine setIntegral_congr_fun measurableSet_ball fun ζ _ ↦ ?_
+    simp only [e11, hg₁]
+    ring
+  have e2 : ∫ ζ in ZB.disc, Real.log ‖1 - conj ζ * cis y‖ * (leviCoeff w 1 1 (cis x, ζ)).re
+      = logPot g₂ y x / 2 := by
+    rw [logPot, ← integral_div]
+    refine setIntegral_congr_fun measurableSet_ball fun ζ _ ↦ ?_
+    simp only [e22, hg₂]
+    ring
+  rw [slicePotential, e1, e2]
+  field_simp
+
+/-- The maximum principle: a solution of the equation of `w` which is at most `c` on the torus is at
+most `c` in the bidisc. -/
+private theorem le_of_le_torus_of_eq_add_re {w v : ℂ × ℂ → ℝ} (hw : ContDiff ℝ ∞ w)
+    (hvc : ContinuousOn v (closedBall 0 1)) (hv2 : ContDiffOn ℝ 2 v (ball 0 1))
+    {G : ℂ × ℂ → ℂ} (hG : DifferentiableOn ℂ G (ball 0 1))
+    (hvG : ∀ z ∈ ball (0 : ℂ × ℂ) 1, v z = w z + (G z).re)
+    (h11 : ∀ z ∈ closedBall (0 : ℂ × ℂ) 1, 0 ≤ lap₁ w z / 4)
+    (h22 : ∀ z ∈ closedBall (0 : ℂ × ℂ) 1, 0 ≤ lap₂ w z / 4) {c : ℝ}
+    (htorus : ∀ q ∈ COC.torus 1 1, v q ≤ c) : ∀ z ∈ ball (0 : ℂ × ℂ) 1, v z ≤ c := by
+  intro z hz
+  have hlap : ∀ z ∈ ball (0 : ℂ × ℂ) 1, lap₁ v z = lap₁ w z ∧ lap₂ v z = lap₂ w z := fun z hz ↦
+    lap_eq_of_eq_add_re hw hv2 hG hvG hz
+  have hmemc : ∀ a b : ℂ, ‖a‖ ≤ 1 → ‖b‖ ≤ 1 → (a, b) ∈ closedBall (0 : ℂ × ℂ) 1 :=
+    fun a b ha hb ↦ by rw [mem_closedBall_zero_iff, Prod.norm_def]; exact max_le ha hb
+  rw [mem_ball_zero_iff] at hz
+  refine le_of_forall_pos_le_add fun η hη ↦ ?_
+  obtain ⟨δ, hδ, hu⟩ := Metric.uniformContinuousOn_iff.1
+    ((isCompact_closedBall (0 : ℂ × ℂ) 1).uniformContinuousOn_of_continuous hvc) η hη
+  set ρ : ℝ := max ((‖z‖ + 1) / 2) (1 - δ / 2)
+  have hρ1 : ρ < 1 := max_lt (by linarith) (by linarith)
+  have hρz : ‖z‖ ≤ ρ := le_trans (by linarith) (le_max_left _ _)
+  have hρ0 : 0 < ρ := lt_of_lt_of_le (by positivity) (le_max_left _ _)
+  have hρd : 1 - ρ < δ := by
+    have := le_max_right ((‖z‖ + 1) / 2) (1 - δ / 2)
+    linarith
+  refine le_of_le_on_torus hρ1 hv2 (fun p hp ↦ ?_) (fun p hp ↦ ?_) (fun p hp1 hp2 ↦ ?_) hρz
+  · rw [(hlap p hp).1]
+    linarith [h11 p (ball_subset_closedBall hp)]
+  · rw [(hlap p hp).2]
+    linarith [h22 p (ball_subset_closedBall hp)]
+  · set q : ℂ × ℂ := (p.1 / ρ, p.2 / ρ) with hq
+    have hq1 : ‖q.1‖ = 1 := by
+      simp [hq, hp1, abs_of_pos hρ0, hρ0.ne']
+    have hq2 : ‖q.2‖ = 1 := by
+      simp [hq, hp2, abs_of_pos hρ0, hρ0.ne']
+    have hd : ∀ a : ℂ, ‖a‖ = ρ → ‖a - a / ρ‖ = 1 - ρ := by
+      intro a ha
+      have hρc : (ρ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hρ0.ne'
+      have : a - a / ρ = ((ρ - 1 : ℝ) : ℂ) * (a / ρ) := by
+        push_cast; field_simp
+      rw [this, norm_mul, norm_div, Complex.norm_real, Complex.norm_real, ha,
+        Real.norm_of_nonneg hρ0.le, div_self hρ0.ne', mul_one, Real.norm_of_nonpos (by linarith)]
+      ring
+    have hdist : dist p q < δ := by
+      rw [dist_eq_norm, Prod.norm_def]
+      refine max_lt ?_ ?_
+      · change ‖p.1 - p.1 / ρ‖ < δ
+        rw [hd _ hp1]; exact hρd
+      · change ‖p.2 - p.2 / ρ‖ < δ
+        rw [hd _ hp2]; exact hρd
+    have h := hu p (hmemc _ _ (hp1.le.trans hρ1.le) (hp2.le.trans hρ1.le)) q
+      (hmemc _ _ hq1.le hq2.le) hdist
+    rw [Real.dist_eq, abs_lt] at h
+    have := htorus q ⟨hq1, hq2⟩
+    linarith [h.2]
+
+/-- The integral of `c - v` over the torus, when that of `v` vanishes. -/
+private theorem torusIntegral_const_sub {v : ℂ × ℂ → ℝ} (hvc : ContinuousOn v (closedBall 0 1))
+    (h0 : torusIntegral v 1 = 0) (c : ℝ) :
+    torusIntegral (fun z ↦ c - v z) 1 = 4 * π ^ 2 * c := by
+  have hmemc : ∀ a b : ℂ, ‖a‖ ≤ 1 → ‖b‖ ≤ 1 → (a, b) ∈ closedBall (0 : ℂ × ℂ) 1 :=
+    fun a b ha hb ↦ by rw [mem_closedBall_zero_iff, Prod.norm_def]; exact max_le ha hb
+  have hcont : ∀ x, Continuous fun y ↦ v (circleMap 0 1 x, circleMap 0 1 y) := fun x ↦
+    hvc.comp_continuous (continuous_const.prodMk (continuous_circleMap 0 1)) fun y ↦
+      hmemc _ _ (by simp) (by simp)
+  have hcont2 : Continuous fun x ↦ ∫ y in (0)..(2 * π), v (circleMap 0 1 x, circleMap 0 1 y) := by
+    refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
+      (f := fun x y ↦ v (circleMap 0 1 x, circleMap 0 1 y)) ?_ 0 (2 * π)
+    exact hvc.comp_continuous (((continuous_circleMap 0 1).comp continuous_fst).prodMk
+      ((continuous_circleMap 0 1).comp continuous_snd)) fun p ↦ hmemc _ _ (by simp) (by simp)
+  have e3 : ∀ x, ∫ y in (0)..(2 * π), (c - v (circleMap 0 1 x, circleMap 0 1 y))
+      = 2 * π * c - ∫ y in (0)..(2 * π), v (circleMap 0 1 x, circleMap 0 1 y) := by
+    intro x
+    rw [intervalIntegral.integral_sub intervalIntegrable_const
+      ((hcont x).intervalIntegrable _ _)]
+    simp
+  unfold torusIntegral at h0 ⊢
+  simp only [e3]
+  rw [intervalIntegral.integral_sub intervalIntegrable_const (hcont2.intervalIntegrable _ _), h0]
+  simp
+  ring
+
+/-- The partial Laplacians of `c - v` are those of `v` with the opposite sign. -/
+private theorem lap_const_sub (c : ℝ) (v : ℂ × ℂ → ℝ) (z : ℂ × ℂ) :
+    lap₁ (fun z ↦ c - v z) z = -lap₁ v z ∧ lap₂ (fun z ↦ c - v z) z = -lap₂ v z := by
+  have h6 : ∀ y, fderiv ℝ (fun z ↦ c - v z) y = -fderiv ℝ v y := fun y ↦ by
+    rw [fderiv_const_sub]
+  have h5 : fderiv ℝ (fderiv ℝ (fun z ↦ c - v z)) z = -fderiv ℝ (fderiv ℝ v) z := by
+    have : fderiv ℝ (fun z ↦ c - v z) =ᶠ[𝓝 z] -fderiv ℝ v := Eventually.of_forall h6
+    rw [this.fderiv_eq, fderiv_neg]
+  constructor <;> simp only [lap₁, lap₂, h5, neg_apply] <;> ring
+
+/-- Integration in the radius of an estimate of the cross integrals. -/
+private theorem integral_le_of_mul_crossIntegral_le {U : ℂ × ℂ → ℝ}
+    (hUc : ContinuousOn U (closedBall 0 1)) {I : ℝ}
+    (hkey : ∀ t ∈ Ioc (0 : ℝ) 1, t * crossIntegral U t ≤ t * crossIntegral U 1 + 4 * I) :
+    ∫ z in ball (0 : ℂ × ℂ) 1, U z ≤ crossIntegral U 1 / 2 + 4 * I := by
+  have hsum := integral_eq_integral_mul_crossIntegral hUc
+  have hbound : ∫ t in (0 : ℝ)..1, t * crossIntegral U t
+      ≤ ∫ t in (0 : ℝ)..1, (t * crossIntegral U 1 + 4 * I) := by
+    refine intervalIntegral.integral_mono_ae_restrict zero_le_one hsum.2
+      ((by fun_prop : Continuous fun t : ℝ ↦
+        t * crossIntegral U 1 + 4 * I).intervalIntegrable _ _) ?_
+    rw [← restrict_Ioc_eq_restrict_Icc]
+    exact (ae_restrict_iff' measurableSet_Ioc).2 (ae_of_all _ hkey)
+  have hbound2 : ∫ t in (0 : ℝ)..1, (t * crossIntegral U 1 + 4 * I)
+      = crossIntegral U 1 / 2 + 4 * I := by
+    rw [intervalIntegral.integral_add ((by fun_prop : Continuous fun t : ℝ ↦
+      t * crossIntegral U 1).intervalIntegrable _ _) intervalIntegrable_const,
+      intervalIntegral.integral_mul_const]
+    simp
+    ring
+  rw [hsum.1]
+  exact hbound.trans_eq hbound2
+
 /-- **Lemma 2.6 for a smooth potential.** The current `i∂∂̄w` is assumed positive on the diagonal,
 with `θ₁₂ = 0` on the torus, slice masses on the torus bounded by `M` and Blaschke mass bounded by
 `A`. Then the solution of Lemma 2.5 is bounded above by `C₀ M`, `C₀ = 2 log 2 / π`. -/
@@ -205,35 +347,12 @@ theorem exists_solution_le {w : ℂ × ℂ → ℝ} (hw : ContDiff ℝ ∞ w) {M
     (hv.mono ball_subset_closedBall).of_le (WithTop.coe_le_coe.2 le_top)
   have hlap : ∀ z ∈ ball (0 : ℂ × ℂ) 1, lap₁ v z = lap₁ w z ∧ lap₂ v z = lap₂ w z := fun z hz ↦
     lap_eq_of_eq_add_re hw hv2 hG hvG hz
-  -- the value on the torus
   set g₁ : ℂ × ℝ → ℝ := fun q ↦ lap₁ w (q.1, cis q.2) / 4 with hg₁
   set g₂ : ℂ × ℝ → ℝ := fun q ↦ lap₂ w (cis q.2, q.1) / 4 with hg₂
   have hg₁c : Continuous g₁ :=
     (hc1.comp (continuous_fst.prodMk (continuous_cis.comp continuous_snd))).div_const 4
   have hg₂c : Continuous g₂ :=
     (hc2.comp ((continuous_cis.comp continuous_snd).prodMk continuous_fst)).div_const 4
-  have hval : ∀ x y : ℝ, v (cis x, cis y) = π⁻¹ * (logPot g₁ x y + logPot g₂ y x) := by
-    intro x y
-    have hz : (cis x, cis y) ∈ COC.torus 1 1 := ⟨norm_cis x, norm_cis y⟩
-    have h0 : torusTerm w (cis x, cis y) = 0 := by
-      have : ∀ s₁ s₂ : ℝ, leviCoeff w 0 1 (circleMap 0 1 s₁, circleMap 0 1 s₂) = 0 :=
-        fun s₁ s₂ ↦ h12 _ ⟨by simp, by simp⟩
-      simp [torusTerm, this]
-    rw [htor _ hz, h0, add_zero]
-    have e1 : ∫ ζ in ZB.disc, Real.log ‖1 - conj ζ * cis x‖ * (leviCoeff w 0 0 (ζ, cis y)).re
-        = logPot g₁ x y / 2 := by
-      rw [logPot, ← integral_div]
-      refine setIntegral_congr_fun measurableSet_ball fun ζ _ ↦ ?_
-      simp only [e11, hg₁]
-      ring
-    have e2 : ∫ ζ in ZB.disc, Real.log ‖1 - conj ζ * cis y‖ * (leviCoeff w 1 1 (cis x, ζ)).re
-        = logPot g₂ y x / 2 := by
-      rw [logPot, ← integral_div]
-      refine setIntegral_congr_fun measurableSet_ball fun ζ _ ↦ ?_
-      simp only [e22, hg₂]
-      ring
-    rw [slicePotential, e1, e2]
-    field_simp
   -- the upper bound on the torus
   have hvs : ∀ z ∈ COC.torus 1 1, v z = slicePotential w z := by
     intro z hz
@@ -243,53 +362,13 @@ theorem exists_solution_le {w : ℂ × ℂ → ℝ} (hw : ContDiff ℝ ∞ w) {M
       simp [torusTerm, this]
     rw [htor _ hz, h0, add_zero]
   have htorus := le_on_torus_of_eq_slicePotential hw h11 h22 hM e11 e22 hvs
+  have hval : ∀ x y : ℝ, v (cis x, cis y) = π⁻¹ * (logPot g₁ x y + logPot g₂ y x) := fun x y ↦
+    (hvs _ ⟨norm_cis x, norm_cis y⟩).trans (slicePotential_cis hw x y)
   have hmemc : ∀ a b : ℂ, ‖a‖ ≤ 1 → ‖b‖ ≤ 1 → (a, b) ∈ closedBall (0 : ℂ × ℂ) 1 :=
     fun a b ha hb ↦ by rw [mem_closedBall_zero_iff, Prod.norm_def]; exact max_le ha hb
   set c : ℝ := 2 * Real.log 2 / π * M with hc
-  -- the maximum principle
-  have hmax : ∀ z ∈ ball (0 : ℂ × ℂ) 1, v z ≤ c := by
-    intro z hz
-    rw [mem_ball_zero_iff] at hz
-    refine le_of_forall_pos_le_add fun η hη ↦ ?_
-    obtain ⟨δ, hδ, hu⟩ := Metric.uniformContinuousOn_iff.1
-      ((isCompact_closedBall (0 : ℂ × ℂ) 1).uniformContinuousOn_of_continuous hvc) η hη
-    set ρ : ℝ := max ((‖z‖ + 1) / 2) (1 - δ / 2)
-    have hρ1 : ρ < 1 := max_lt (by linarith) (by linarith)
-    have hρz : ‖z‖ ≤ ρ := le_trans (by linarith) (le_max_left _ _)
-    have hρ0 : 0 < ρ := lt_of_lt_of_le (by positivity) (le_max_left _ _)
-    have hρd : 1 - ρ < δ := by
-      have := le_max_right ((‖z‖ + 1) / 2) (1 - δ / 2)
-      linarith
-    refine le_of_le_on_torus hρ1 hv2 (fun p hp ↦ ?_) (fun p hp ↦ ?_) (fun p hp1 hp2 ↦ ?_) hρz
-    · rw [(hlap p hp).1]
-      linarith [h11 p (ball_subset_closedBall hp)]
-    · rw [(hlap p hp).2]
-      linarith [h22 p (ball_subset_closedBall hp)]
-    · set q : ℂ × ℂ := (p.1 / ρ, p.2 / ρ) with hq
-      have hq1 : ‖q.1‖ = 1 := by
-        simp [hq, hp1, abs_of_pos hρ0, hρ0.ne']
-      have hq2 : ‖q.2‖ = 1 := by
-        simp [hq, hp2, abs_of_pos hρ0, hρ0.ne']
-      have hd : ∀ a : ℂ, ‖a‖ = ρ → ‖a - a / ρ‖ = 1 - ρ := by
-        intro a ha
-        have hρc : (ρ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hρ0.ne'
-        have : a - a / ρ = ((ρ - 1 : ℝ) : ℂ) * (a / ρ) := by
-          push_cast; field_simp
-        rw [this, norm_mul, norm_div, Complex.norm_real, Complex.norm_real, ha,
-          Real.norm_of_nonneg hρ0.le, div_self hρ0.ne', mul_one, Real.norm_of_nonpos (by linarith)]
-        ring
-      have hdist : dist p q < δ := by
-        rw [dist_eq_norm, Prod.norm_def]
-        refine max_lt ?_ ?_
-        · change ‖p.1 - p.1 / ρ‖ < δ
-          rw [hd _ hp1]; exact hρd
-        · change ‖p.2 - p.2 / ρ‖ < δ
-          rw [hd _ hp2]; exact hρd
-      have h := hu p (hmemc _ _ (hp1.le.trans hρ1.le) (hp2.le.trans hρ1.le)) q
-        (hmemc _ _ hq1.le hq2.le) hdist
-      rw [Real.dist_eq, abs_lt] at h
-      have := htorus q ⟨hq1, hq2⟩
-      linarith [h.2]
+  have hmax : ∀ z ∈ ball (0 : ℂ × ℂ) 1, v z ≤ c :=
+    le_of_le_torus_of_eq_add_re hw hvc hv2 hG hvG h11 h22 htorus
   have hmaxc : ∀ z ∈ closedBall (0 : ℂ × ℂ) 1, v z ≤ c := by
     intro z hz
     rw [← closure_ball (0 : ℂ × ℂ) one_ne_zero] at hz hvc
@@ -322,63 +401,19 @@ theorem exists_solution_le {w : ℂ × ℂ → ℝ} (hw : ContDiff ℝ ∞ w) {M
   -- the cross integral on the boundary
   have hUat : ∀ z ∈ ball (0 : ℂ × ℂ) 1, lap₁ U z = -lap₁ w z ∧ lap₂ U z = -lap₂ w z := by
     intro z hz
-    have h6 : ∀ y, fderiv ℝ U y = -fderiv ℝ v y := by
-      intro y
-      rw [hU, fderiv_const_sub]
-    have h5 : fderiv ℝ (fderiv ℝ U) z = -fderiv ℝ (fderiv ℝ v) z := by
-      have : fderiv ℝ U =ᶠ[𝓝 z] -fderiv ℝ v := by
-        exact Eventually.of_forall h6
-      rw [this.fderiv_eq, fderiv_neg]
     rw [← (hlap z hz).1, ← (hlap z hz).2]
-    constructor <;> simp only [lap₁, lap₂, h5, neg_apply] <;> ring
+    exact lap_const_sub c v z
   have hCI1 : crossIntegral U 1 ≤ torusIntegral U 1 + 2 * π * M :=
     crossIntegral_one_le hw hU2 hU0 hUat h11 h22 hM
   -- the integral on the torus
-  have hTI1 : torusIntegral U 1 = 4 * π ^ 2 * c := by
-    have h0 : torusIntegral v 1 = 0 := torusIntegral_eq_zero_of_logPot hg₁c hg₂c hval
-    have hcont : ∀ x, Continuous fun y ↦ v (circleMap 0 1 x, circleMap 0 1 y) := fun x ↦
-      hvc.comp_continuous (continuous_const.prodMk (continuous_circleMap 0 1)) fun y ↦
-        hmemc _ _ (by simp) (by simp)
-    have hcont2 : Continuous fun x ↦ ∫ y in (0)..(2 * π), v (circleMap 0 1 x, circleMap 0 1 y) := by
-      refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-        (f := fun x y ↦ v (circleMap 0 1 x, circleMap 0 1 y)) ?_ 0 (2 * π)
-      exact hvc.comp_continuous (((continuous_circleMap 0 1).comp continuous_fst).prodMk
-        ((continuous_circleMap 0 1).comp continuous_snd)) fun p ↦ hmemc _ _ (by simp) (by simp)
-    have e3 : ∀ x, ∫ y in (0)..(2 * π), U (circleMap 0 1 x, circleMap 0 1 y)
-        = 2 * π * c - ∫ y in (0)..(2 * π), v (circleMap 0 1 x, circleMap 0 1 y) := by
-      intro x
-      simp only [hU]
-      rw [intervalIntegral.integral_sub intervalIntegrable_const
-        ((hcont x).intervalIntegrable _ _)]
-      simp
-    unfold torusIntegral at h0 ⊢
-    simp only [e3]
-    rw [intervalIntegral.integral_sub intervalIntegrable_const (hcont2.intervalIntegrable _ _), h0]
-    simp
-    ring
+  have hTI1 : torusIntegral U 1 = 4 * π ^ 2 * c :=
+    torusIntegral_const_sub hvc (torusIntegral_eq_zero_of_logPot hg₁c hg₂c hval) c
   -- conclusion
   refine ⟨v, G, hvc, hG, hvG, hmax, ?_⟩
   change ∫ z in ball (0 : ℂ × ℂ) 1, U z ≤ _
-  have hsum := integral_eq_integral_mul_crossIntegral hUc
-  have hbound : ∫ t in (0 : ℝ)..1, t * crossIntegral U t
-      ≤ ∫ t in (0 : ℝ)..1, (t * crossIntegral U 1 + 4 * ∫ s in (0 : ℝ)..1, m s) := by
-    refine intervalIntegral.integral_mono_ae_restrict zero_le_one hsum.2
-      ((by fun_prop : Continuous fun t : ℝ ↦
-        t * crossIntegral U 1 + 4 * ∫ s in (0 : ℝ)..1, m s).intervalIntegrable _ _) ?_
-    rw [← restrict_Ioc_eq_restrict_Icc]
-    exact (ae_restrict_iff' measurableSet_Ioc).2 (ae_of_all _ hkey)
-  have hbound2 : ∫ t in (0 : ℝ)..1, (t * crossIntegral U 1 + 4 * ∫ s in (0 : ℝ)..1, m s)
-      = crossIntegral U 1 / 2 + 4 * ∫ s in (0 : ℝ)..1, m s := by
-    rw [intervalIntegral.integral_add ((by fun_prop : Continuous fun t : ℝ ↦
-      t * crossIntegral U 1).intervalIntegrable _ _) intervalIntegrable_const,
-      intervalIntegral.integral_mul_const]
-    simp
-    ring
+  have hbound := integral_le_of_mul_crossIntegral_le hUc hkey
   have hfin : 4 * π ^ 2 * c / 2 + π * M = (4 * π * Real.log 2 + π) * M := by
     rw [hc]; field_simp
-  rw [hsum.1]
-  refine hbound.trans ?_
-  rw [hbound2]
   linarith
 
 end Tesi.Bounded

@@ -25,7 +25,7 @@ namespace Tesi.Bounded
 
 /-- Differentiation under the integral sign over a compact set. -/
 theorem hasDerivAt_integral_compact {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
-    [OpensMeasurableSpace X] [T2Space X] [SecondCountableTopology X] {μ : Measure X}
+    [OpensMeasurableSpace X] [T2Space X] {μ : Measure X}
     [IsFiniteMeasureOnCompacts μ] {K : Set X} (hK : IsCompact K) {F F' : ℝ → X → ℝ} {a b t₀ : ℝ}
     (ht : t₀ ∈ Ioo a b) (hF : ContinuousOn (Function.uncurry F) (Icc a b ×ˢ K))
     (hF' : ContinuousOn (Function.uncurry F') (Icc a b ×ˢ K))
@@ -50,7 +50,7 @@ theorem hasDerivAt_integral_compact {X : Type*} [TopologicalSpace X] [Measurable
 
 /-- Continuity of an integral over a compact set with respect to a parameter. -/
 theorem continuousOn_integral_compact {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
-    [OpensMeasurableSpace X] [T2Space X] [SecondCountableTopology X] {μ : Measure X}
+    [OpensMeasurableSpace X] [T2Space X] {μ : Measure X}
     [IsFiniteMeasureOnCompacts μ] {K : Set X} (hK : IsCompact K) {F : ℝ → X → ℝ} {T : Set ℝ}
     (hT : IsCompact T) (hF : ContinuousOn (Function.uncurry F) (T ×ˢ K)) :
     ContinuousOn (fun t ↦ ∫ x in K, F t x ∂μ) T := by

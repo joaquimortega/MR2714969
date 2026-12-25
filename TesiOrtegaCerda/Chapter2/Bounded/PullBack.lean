@@ -313,9 +313,6 @@ section
 
 variable {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (ha1 : a < 1) (hb1 : b < 1)
 
-theorem pullTest_apply (φ : 𝓓(ZB.bidisc, ℂ)) (z : ℂ × ℂ) :
-    pullTest a b ha hb ha1 hb1 φ z = φ (scale a⁻¹ b⁻¹ z) := rfl
-
 /-- `φ ↦ φ ∘ R⁻¹`. -/
 def pullL : 𝓓(ZB.bidisc, ℂ) →ₗ[ℂ] 𝓓(ZB.bidisc, ℂ) where
   toFun := pullTest a b ha hb ha1 hb1

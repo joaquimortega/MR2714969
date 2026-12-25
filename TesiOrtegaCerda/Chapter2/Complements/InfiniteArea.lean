@@ -368,6 +368,124 @@ private theorem little_bloch (hg : DifferentiableOn ℂ g (ball 0 1))
     _ = 4 * (ρ * ‖deriv g v‖) := by ring
     _ ≤ β := by linarith
 
+/-- The bound on `‖h‖` on the circle of radius `1/2`, for `h(η) = g(r φ_z η) - g(r z)`. -/
+private theorem norm_le_of_deriv_comp_phi {β s0 r R : ℝ} (hβ : 0 ≤ β)
+    (hbl : ∀ v : ℂ, s0 < ‖v‖ → ‖v‖ < 1 → ‖deriv g v‖ * (1 - ‖v‖ ^ 2) ≤ β) {z : ℂ}
+    (hz : ‖z‖ < 1) (hr0 : 0 < r) (hr1 : r < 1)
+    (hrs : ∀ η : ℂ, ‖η‖ ≤ 1 / 2 → s0 < r * ‖phi z η‖) (hR1 : 1 < R) {h : ℂ → ℂ} (h0 : h 0 = 0)
+    (hcomp : ∀ η ∈ ball (0 : ℂ) R, HasDerivAt h
+      (deriv g (r * phi z η) * (r * ((conj z * z - 1) / (1 - conj z * η) ^ 2))) η)
+    {w : ℂ} (hw : ‖w‖ = 1 / 2) : ‖h w‖ ≤ β := by
+  set f : ℂ → ℂ := fun η ↦ r * phi z η with hf
+  have hfmem : ∀ η : ℂ, ‖η‖ ≤ 1 → ‖f η‖ < 1 := fun η hη ↦ by
+    simp only [hf, norm_mul, Complex.norm_real, Real.norm_of_nonneg hr0.le]
+    exact (mul_le_of_le_one_right hr0.le (norm_phi_le hz hη)).trans_lt hr1
+  have h1R : ball (0 : ℂ) 1 ⊆ ball 0 R := ball_subset_ball hR1.le
+  have hsub : closedBall (0 : ℂ) (1 / 2) ⊆ ball 0 R :=
+    (closedBall_subset_ball (by norm_num)).trans h1R
+  have hder : ∀ η ∈ closedBall (0 : ℂ) (1 / 2), ‖deriv h η‖ ≤ 4 / 3 * β := fun η hη ↦ by
+    have hηR := hsub hη
+    rw [mem_closedBall_zero_iff] at hη
+    have hη1 : ‖η‖ < 1 := hη.trans_lt (by norm_num)
+    have hη2 : (3 / 4 : ℝ) ≤ 1 - ‖η‖ ^ 2 := by
+      have := pow_le_pow_left₀ (norm_nonneg _) hη 2
+      norm_num at this
+      linarith
+    have hv1 : ‖f η‖ < 1 := hfmem η hη1.le
+    have hnf : ‖f η‖ = r * ‖phi z η‖ := by
+      simp only [hf, norm_mul, Complex.norm_real, Real.norm_of_nonneg hr0.le]
+    have hB := hbl (f η) (hnf ▸ hrs η hη) hv1
+    have hφ : 0 ≤ 1 - ‖phi z η‖ ^ 2 :=
+      sub_nonneg.2 (pow_le_one₀ (norm_nonneg _) (norm_phi_le hz hη1.le))
+    have hle : r * (1 - ‖phi z η‖ ^ 2) ≤ 1 - ‖f η‖ ^ 2 := by
+      rw [hnf]
+      have h1 : r * (1 - ‖phi z η‖ ^ 2) ≤ 1 - ‖phi z η‖ ^ 2 := mul_le_of_le_one_left hφ hr1.le
+      have h2 : (r * ‖phi z η‖) ^ 2 ≤ ‖phi z η‖ ^ 2 :=
+        pow_le_pow_left₀ (by positivity) (mul_le_of_le_one_left (norm_nonneg _) hr1.le) 2
+      linarith
+    rw [(hcomp η hηR).deriv, norm_mul, norm_mul, Complex.norm_real,
+      Real.norm_of_nonneg hr0.le, norm_deriv_phi hz hη1, ← mul_div_assoc, ← mul_div_assoc,
+      div_le_iff₀ (lt_of_lt_of_le (by norm_num) hη2)]
+    calc ‖deriv g (f η)‖ * (r * (1 - ‖phi z η‖ ^ 2))
+        ≤ ‖deriv g (f η)‖ * (1 - ‖f η‖ ^ 2) := mul_le_mul_of_nonneg_left hle (norm_nonneg _)
+      _ ≤ β := hB
+      _ ≤ 4 / 3 * β * (1 - ‖η‖ ^ 2) := by
+        have := mul_le_mul_of_nonneg_left hη2 hβ
+        linarith
+  have := (convex_closedBall (0 : ℂ) (1 / 2)).norm_image_sub_le_of_norm_deriv_le
+    (fun η hη ↦ (hcomp η (hsub hη)).differentiableAt) hder
+    (mem_closedBall_self (by norm_num)) (mem_closedBall_zero_iff.2 hw.le)
+  rw [h0, sub_zero, sub_zero, hw] at this
+  linarith
+
+/-- The Dirichlet integral of `g ∘ f` over the disc is at most that of `g`, for injective `f`. -/
+private theorem integral_norm_deriv_comp_sq_le
+    (hi : IntegrableOn (fun w ↦ ‖deriv g w‖ ^ 2) (ball 0 1)) {f h f' : ℂ → ℂ}
+    (hf : ∀ η ∈ ball (0 : ℂ) 1, HasDerivAt f (f' η) η)
+    (hh : ∀ η ∈ ball (0 : ℂ) 1, HasDerivAt h (deriv g (f η) * f' η) η)
+    (hinj : InjOn f (ball 0 1)) (hmaps : MapsTo f (ball 0 1) (ball 0 1)) :
+    ∫ η in ball (0 : ℂ) 1, ‖deriv h η‖ ^ 2 ≤ ∫ w in ball (0 : ℂ) 1, ‖deriv g w‖ ^ 2 := by
+  have hfdiff : ∀ η ∈ ball (0 : ℂ) 1, DifferentiableAt ℂ f η := fun η hη ↦
+    (hf η hη).differentiableAt
+  have key := TauCeti.lintegral_image_eq_lintegral_enorm_deriv_sq_mul hfdiff measurableSet_ball
+    hinj (fun w ↦ ‖deriv g w‖ₑ ^ 2)
+  have hconv : ∀ (u : ℂ → ℂ) (S : Set ℂ),
+      ∫ w in S, ‖deriv u w‖ ^ 2 = (∫⁻ w in S, ‖deriv u w‖ₑ ^ 2).toReal := fun u S ↦ by
+    rw [← integral_toReal ((measurable_deriv u).eNorm.pow_const 2).aemeasurable
+      (.of_forall fun _ ↦ by finiteness)]
+    simp
+  have hfin : ∫⁻ w in ball (0 : ℂ) 1, ‖deriv g w‖ₑ ^ 2 ≠ ∞ := by
+    have := hi.hasFiniteIntegral
+    refine ne_of_lt (lt_of_eq_of_lt (lintegral_congr fun w ↦ ?_) this)
+    simp
+  rw [hconv h, hconv g]
+  refine ENNReal.toReal_mono hfin ?_
+  have e : ∫⁻ η in ball (0 : ℂ) 1, ‖deriv h η‖ₑ ^ 2 =
+      ∫⁻ w in f '' ball 0 1, ‖deriv g w‖ₑ ^ 2 := by
+    rw [key]
+    refine setLIntegral_congr_fun measurableSet_ball fun η hη ↦ ?_
+    rw [(hh η hη).deriv, (hf η hη).deriv, eNorm_mul, mul_pow, mul_comm]
+  rw [e]
+  exact lintegral_mono_set hmaps.image_subset
+
+/-- The mean of `‖c + h‖²` for a holomorphic `h` which vanishes at the centre. -/
+private theorem circleAverage_norm_const_add_sq {h : ℂ → ℂ} {R : ℝ} (hR1 : 1 < R)
+    (hhd : DifferentiableOn ℂ h (ball 0 R)) (h0 : h 0 = 0) (c : ℂ) :
+    Real.circleAverage (fun η ↦ ‖c + h η‖ ^ 2) 0 1 =
+      ‖c‖ ^ 2 + Real.circleAverage (fun η ↦ ‖h η‖ ^ 2) 0 1 := by
+  have hcl : closedBall (0 : ℂ) |1| ⊆ ball 0 R := by
+    rw [abs_one]
+    exact closedBall_subset_ball hR1
+  have hmean : Real.circleAverage h 0 1 = 0 :=
+    (DiffContOnCl.circleAverage ((hhd.mono hcl).diffContOnCl_ball (Subset.refl _))).trans h0
+  have hci : CircleIntegrable h 0 1 :=
+    (hhd.continuousOn.mono (sphere_subset_closedBall.trans
+      (closedBall_subset_ball hR1))).circleIntegrable zero_le_one
+  have hsq : CircleIntegrable (fun η ↦ ‖h η‖ ^ 2) 0 1 :=
+    ((hhd.continuousOn.mono (sphere_subset_closedBall.trans
+      (closedBall_subset_ball hR1))).norm.pow 2).circleIntegrable zero_le_one
+  set L : ℂ →L[ℝ] ℝ := innerSL ℝ c with hL
+  have hLi : CircleIntegrable (fun η ↦ 2 * L (h η)) 0 1 := by
+    refine ContinuousOn.circleIntegrable zero_le_one ?_
+    exact continuousOn_const.mul (L.continuous.comp_continuousOn
+      (hhd.continuousOn.mono (sphere_subset_closedBall.trans (closedBall_subset_ball hR1))))
+  have hLavg : Real.circleAverage (fun η ↦ 2 * L (h η)) 0 1 = 0 := by
+    have h1 : Real.circleAverage (L ∘ h) 0 1 = L (Real.circleAverage h 0 1) :=
+      L.circleAverage_comp_comm hci
+    rw [hmean, map_zero] at h1
+    have h2 := Real.circleAverage_fun_smul (c := (0 : ℂ)) (R := 1) (a := (2 : ℝ)) (f := L ∘ h)
+    simp only [smul_eq_mul, Function.comp_apply] at h2
+    rw [h2]
+    exact mul_eq_zero_of_right 2 h1
+  have e : (fun η ↦ ‖c + h η‖ ^ 2) =
+      fun η ↦ (‖h η‖ ^ 2 + 2 * L (h η)) + ‖c‖ ^ 2 := by
+    funext η
+    rw [norm_add_sq_real, hL, innerSL_apply_apply]
+    ring
+  have h1 : CircleIntegrable (fun η ↦ ‖h η‖ ^ 2 + 2 * L (h η)) 0 1 := hsq.add hLi
+  rw [e, Real.circleAverage_fun_add h1 (circleIntegrable_const _ _ _),
+    Real.circleAverage_fun_add hsq hLi, hLavg, Real.circleAverage_const, add_zero, add_comm]
+
 /-- The estimate for `h(η) = g(r φ_z η) - g(r z)`. -/
 private theorem circleAverage_comp_le (hg : DifferentiableOn ℂ g (ball 0 1))
     (hi : IntegrableOn (fun w ↦ ‖deriv g w‖ ^ 2) (ball 0 1)) {β s0 : ℝ} (hβ : 0 ≤ β)
@@ -407,108 +525,21 @@ private theorem circleAverage_comp_le (hg : DifferentiableOn ℂ g (ball 0 1))
     (hcomp η hη).differentiableAt.differentiableWithinAt
   have h1R : ball (0 : ℂ) 1 ⊆ ball 0 R := ball_subset_ball hR1.le
   have h0 : h 0 = 0 := by simp [hh, hf, phi]
-  have hsmall : ∀ w ∈ sphere (0 : ℂ) (1 / 2), ‖h w‖ ≤ β := fun w hw ↦ by
-    rw [mem_sphere_zero_iff_norm] at hw
-    have hsub : closedBall (0 : ℂ) (1 / 2) ⊆ ball 0 R :=
-      (closedBall_subset_ball (by norm_num)).trans h1R
-    have hder : ∀ η ∈ closedBall (0 : ℂ) (1 / 2), ‖deriv h η‖ ≤ 4 / 3 * β := fun η hη ↦ by
-      have hηR := hsub hη
-      rw [mem_closedBall_zero_iff] at hη
-      have hη1 : ‖η‖ < 1 := hη.trans_lt (by norm_num)
-      have hη2 : (3 / 4 : ℝ) ≤ 1 - ‖η‖ ^ 2 := by
-        have := pow_le_pow_left₀ (norm_nonneg _) hη 2
-        norm_num at this
-        linarith
-      have hv1 : ‖f η‖ < 1 := mem_ball_zero_iff.1 (hfmem η hη1.le)
-      have hnf : ‖f η‖ = r * ‖phi z η‖ := by
-        simp only [hf, norm_mul, Complex.norm_real, Real.norm_of_nonneg hr0.le]
-      have hB := hbl (f η) (hnf ▸ hrs η hη) hv1
-      have hφ : 0 ≤ 1 - ‖phi z η‖ ^ 2 :=
-        sub_nonneg.2 (pow_le_one₀ (norm_nonneg _) (norm_phi_le hz hη1.le))
-      have hle : r * (1 - ‖phi z η‖ ^ 2) ≤ 1 - ‖f η‖ ^ 2 := by
-        rw [hnf]
-        have h1 : r * (1 - ‖phi z η‖ ^ 2) ≤ 1 - ‖phi z η‖ ^ 2 := mul_le_of_le_one_left hφ hr1.le
-        have h2 : (r * ‖phi z η‖) ^ 2 ≤ ‖phi z η‖ ^ 2 :=
-          pow_le_pow_left₀ (by positivity) (mul_le_of_le_one_left (norm_nonneg _) hr1.le) 2
-        linarith
-      rw [(hcomp η hηR).deriv, norm_mul, norm_mul, Complex.norm_real,
-        Real.norm_of_nonneg hr0.le, norm_deriv_phi hz hη1, ← mul_div_assoc, ← mul_div_assoc,
-        div_le_iff₀ (lt_of_lt_of_le (by norm_num) hη2)]
-      calc ‖deriv g (f η)‖ * (r * (1 - ‖phi z η‖ ^ 2))
-          ≤ ‖deriv g (f η)‖ * (1 - ‖f η‖ ^ 2) := mul_le_mul_of_nonneg_left hle (norm_nonneg _)
-        _ ≤ β := hB
-        _ ≤ 4 / 3 * β * (1 - ‖η‖ ^ 2) := by
-          have := mul_le_mul_of_nonneg_left hη2 hβ
-          linarith
-    have := (convex_closedBall (0 : ℂ) (1 / 2)).norm_image_sub_le_of_norm_deriv_le
-      (fun η hη ↦ (hcomp η (hsub hη)).differentiableAt) hder
-      (mem_closedBall_self (by norm_num)) (mem_closedBall_zero_iff.2 hw.le)
-    rw [h0, sub_zero, sub_zero, hw] at this
-    linarith
-  have hfdiff : ∀ η ∈ ball (0 : ℂ) 1, DifferentiableAt ℂ f η := fun η hη ↦
-    (hfd η (hR η (h1R hη)).1).differentiableAt
+  have hsmall : ∀ w ∈ sphere (0 : ℂ) (1 / 2), ‖h w‖ ≤ β := fun w hw ↦
+    norm_le_of_deriv_comp_phi hβ hbl hz hr0 hr1 hrs hR1 h0 hcomp (mem_sphere_zero_iff_norm.1 hw)
   have hinj : InjOn f (ball 0 1) := fun a ha b hb hab ↦ by
     rw [mem_ball_zero_iff] at ha hb
     have h1 : phi z a = phi z b := mul_left_cancel₀ (Complex.ofReal_ne_zero.2 hr0.ne') hab
     rw [← phi_phi hz ha.le, h1, phi_phi hz hb.le]
-  have hD : ∫ η in ball (0 : ℂ) 1, ‖deriv h η‖ ^ 2 ≤ ∫ w in ball (0 : ℂ) 1, ‖deriv g w‖ ^ 2 := by
-    have key := TauCeti.lintegral_image_eq_lintegral_enorm_deriv_sq_mul hfdiff measurableSet_ball
-      hinj (fun w ↦ ‖deriv g w‖ₑ ^ 2)
-    have hconv : ∀ (u : ℂ → ℂ) (S : Set ℂ),
-        ∫ w in S, ‖deriv u w‖ ^ 2 = (∫⁻ w in S, ‖deriv u w‖ₑ ^ 2).toReal := fun u S ↦ by
-      rw [← integral_toReal ((measurable_deriv u).eNorm.pow_const 2).aemeasurable
-        (.of_forall fun _ ↦ by finiteness)]
-      simp
-    have hfin : ∫⁻ w in ball (0 : ℂ) 1, ‖deriv g w‖ₑ ^ 2 ≠ ∞ := by
-      have := hi.hasFiniteIntegral
-      refine ne_of_lt (lt_of_eq_of_lt (lintegral_congr fun w ↦ ?_) this)
-      simp
-    rw [hconv h, hconv g]
-    refine ENNReal.toReal_mono hfin ?_
-    have e : ∫⁻ η in ball (0 : ℂ) 1, ‖deriv h η‖ₑ ^ 2 =
-        ∫⁻ w in f '' ball 0 1, ‖deriv g w‖ₑ ^ 2 := by
-      rw [key]
-      refine setLIntegral_congr_fun measurableSet_ball fun η hη ↦ ?_
-      have hηR := h1R hη
-      rw [(hcomp η hηR).deriv, (hfd η (hR η hηR).1).deriv, eNorm_mul, mul_pow, mul_comm]
-    rw [e]
-    refine lintegral_mono_set (image_subset_iff.2 fun η hη ↦ ?_)
-    exact (hR η (h1R hη)).2
+  have hD : ∫ η in ball (0 : ℂ) 1, ‖deriv h η‖ ^ 2 ≤ ∫ w in ball (0 : ℂ) 1, ‖deriv g w‖ ^ 2 :=
+    integral_norm_deriv_comp_sq_le hi (fun η hη ↦ hfd η (hR η (h1R hη)).1)
+      (fun η hη ↦ hcomp η (h1R hη)) hinj fun η hη ↦ (hR η (h1R hη)).2
   have hmain := circleAverage_norm_sq_le hhd hR1 hsmall hD N
-  have hcl : closedBall (0 : ℂ) |1| ⊆ ball 0 R := by
-    rw [abs_one]
-    exact closedBall_subset_ball hR1
-  have hmean : Real.circleAverage h 0 1 = 0 :=
-    (DiffContOnCl.circleAverage ((hhd.mono hcl).diffContOnCl_ball (Subset.refl _))).trans h0
-  set c := g (r * z)
-  have hci : CircleIntegrable h 0 1 :=
-    (hhd.continuousOn.mono (sphere_subset_closedBall.trans
-      (closedBall_subset_ball hR1))).circleIntegrable zero_le_one
-  have hsq : CircleIntegrable (fun η ↦ ‖h η‖ ^ 2) 0 1 :=
-    ((hhd.continuousOn.mono (sphere_subset_closedBall.trans
-      (closedBall_subset_ball hR1))).norm.pow 2).circleIntegrable zero_le_one
-  set L : ℂ →L[ℝ] ℝ := innerSL ℝ c with hL
-  have hLi : CircleIntegrable (fun η ↦ 2 * L (h η)) 0 1 := by
-    refine ContinuousOn.circleIntegrable zero_le_one ?_
-    exact continuousOn_const.mul (L.continuous.comp_continuousOn
-      (hhd.continuousOn.mono (sphere_subset_closedBall.trans (closedBall_subset_ball hR1))))
-  have hLavg : Real.circleAverage (fun η ↦ 2 * L (h η)) 0 1 = 0 := by
-    have h1 : Real.circleAverage (L ∘ h) 0 1 = L (Real.circleAverage h 0 1) :=
-      L.circleAverage_comp_comm hci
-    rw [hmean, map_zero] at h1
-    have h2 := Real.circleAverage_fun_smul (c := (0 : ℂ)) (R := 1) (a := (2 : ℝ)) (f := L ∘ h)
-    simp only [smul_eq_mul, Function.comp_apply] at h2
-    rw [h2]
-    exact mul_eq_zero_of_right 2 h1
-  have e : (fun η ↦ ‖g (r * phi z η)‖ ^ 2) =
-      fun η ↦ (‖h η‖ ^ 2 + 2 * L (h η)) + ‖c‖ ^ 2 := by
+  have e : (fun η ↦ ‖g (r * phi z η)‖ ^ 2) = fun η ↦ ‖g (r * z) + h η‖ ^ 2 := by
     funext η
-    have h1 : g (r * phi z η) = c + h η := by simp [hh, hf]
-    rw [h1, norm_add_sq_real, hL, innerSL_apply_apply]
-    ring
-  have h1 : CircleIntegrable (fun η ↦ ‖h η‖ ^ 2 + 2 * L (h η)) 0 1 := hsq.add hLi
-  rw [e, Real.circleAverage_fun_add h1 (circleIntegrable_const _ _ _),
-    Real.circleAverage_fun_add hsq hLi, hLavg, Real.circleAverage_const, add_zero, add_comm]
+    have h1 : g (r * phi z η) = g (r * z) + h η := by simp [hh, hf]
+    rw [h1]
+  rw [e, circleAverage_norm_const_add_sq hR1 hhd h0]
   exact add_le_add le_rfl hmain
 
 /-- The means of `‖g (r φ_z η)‖²` tend to `1`. -/
@@ -665,18 +696,15 @@ private theorem norm_le_one_of_uniform {H : ℂ → ℂ} (hH : DifferentiableOn 
     exact hsH w (hw ▸ (le_max_right _ _).trans_lt h1) (hw ▸ h2)
   · exact mem_ball_zero_iff.2 ((le_max_left _ _).trans_lt h1)
 
-/-- An inner function with finite Dirichlet integral is a finite Blaschke product. -/
-private theorem isFiniteBlaschke_of_integrable (hg : IsInnerFunction g)
-    (hi : IntegrableOn (fun w ↦ ‖deriv g w‖ ^ 2) (ball 0 1)) : IsFiniteBlaschke g := by
-  obtain ⟨s, hs, hsg⟩ := uniform_norm hg hi (ε := 1 / 2) (by norm_num)
-  obtain ⟨r, hsr, hr1⟩ := exists_between (max_lt hs zero_lt_one)
-  have hr0 : 0 < r := (le_max_right _ _).trans_lt hsr
-  have hgne : ∀ z : ℂ, r ≤ ‖z‖ → ‖z‖ < 1 → g z ≠ 0 := fun z h1 h2 h ↦ by
-    have := hsg z (((le_max_left _ _).trans_lt hsr).trans_le h1) h2
-    rw [h, norm_zero] at this
-    linarith
+/-- A holomorphic function of the disc without zeros for `r ≤ |z| < 1` is, on the closed disc of
+radius `r`, a finite Blaschke product times a holomorphic function without zeros. -/
+private theorem exists_blaschke_mul_closedBall (hg : DifferentiableOn ℂ g (ball 0 1)) {r : ℝ}
+    (hr0 : 0 < r) (hr1 : r < 1) (hgne : ∀ z : ℂ, r ≤ ‖z‖ → ‖z‖ < 1 → g z ≠ 0) :
+    ∃ (ι : Type) (_ : Fintype ι) (b : ι → ℂ) (n : ι → ℕ) (K : ℂ → ℂ), (∀ i, ‖b i‖ < r) ∧
+      (∀ z : ℂ, ‖z‖ ≤ r → DifferentiableAt ℂ K z ∧ K z ≠ 0) ∧
+        ∀ z : ℂ, ‖z‖ ≤ r → g z = (∏ i, ((z - b i) / (1 - conj (b i) * z)) ^ n i) * K z := by
   have hga : AnalyticOnNhd ℂ g (closedBall 0 r) :=
-    (hg.differentiableOn.analyticOnNhd isOpen_ball).mono (closedBall_subset_ball hr1)
+    (hg.analyticOnNhd isOpen_ball).mono (closedBall_subset_ball hr1)
   obtain ⟨ι, _, a, n, G, ha, hG, hG0, hfac⟩ := hga.exists_blaschkeProduct_div_mul_eq
     fun w hw ↦ by
       rw [mem_sphere_zero_iff_norm] at hw
@@ -711,60 +739,73 @@ private theorem isFiniteBlaschke_of_integrable (hg : IsInnerFunction g)
   have hK0 : ∀ z : ℂ, ‖z‖ ≤ r → K z ≠ 0 := fun z hz ↦
     Finset.prod_ne_zero_iff.2 fun i _ ↦ pow_ne_zero _
       (div_ne_zero (hd1 i z (hz.trans hr1.le)) (mul_ne_zero hrC (hd2 i z hz)))
-  have hBd : ∀ z : ℂ, ‖z‖ ≤ 1 → DifferentiableAt ℂ B z := fun z hz ↦ by
-    refine DifferentiableAt.fun_finsetProd fun i _ ↦ DifferentiableAt.pow ?_ _
-    exact DifferentiableAt.div (by fun_prop) (by fun_prop) (hd1 i z hz)
   have hKd : ∀ z : ℂ, ‖z‖ ≤ r → DifferentiableAt ℂ K z := fun z hz ↦ by
     refine DifferentiableAt.fun_finsetProd fun i _ ↦ DifferentiableAt.pow ?_ _
     exact DifferentiableAt.div (by fun_prop) (by fun_prop) (mul_ne_zero hrC (hd2 i z hz))
-  obtain ⟨m, hmr, hbm⟩ : ∃ m : ℝ, m < r ∧ ∀ i, ‖b i‖ ≤ m := by
-    rcases isEmpty_or_nonempty ι with h | h
-    · exact ⟨0, hr0, fun i ↦ (h.false i).elim⟩
-    obtain ⟨j, hj⟩ := Finite.exists_max fun i ↦ ‖b i‖
-    exact ⟨‖b j‖, hbr j, hj⟩
-  have hBne : ∀ z : ℂ, m < ‖z‖ → ‖z‖ ≤ 1 → B z ≠ 0 := fun z hz hz1 ↦
-    Finset.prod_ne_zero_iff.2 fun i _ ↦ pow_ne_zero _ (div_ne_zero
-      (sub_ne_zero.2 fun h ↦ (h ▸ hbm i).not_gt hz) (hd1 i z hz1))
-  set H : ℂ → ℂ := fun z ↦ if ‖z‖ < r then K z * G z else g z / B z with hH
+  exact ⟨ι, inferInstance, b, n, fun z ↦ K z * G z, hbr, fun z hz ↦
+    ⟨(hKd z hz).mul (hG z (mem_closedBall_zero_iff.2 hz)).differentiableAt,
+      mul_ne_zero (hK0 z hz) (hG0 z (mem_closedBall_zero_iff.2 hz))⟩, hgBK⟩
+
+/-- A factorisation `g = B K` near the origin, with `B` and `g` without zeros near the circle,
+extends to a factorisation of `g` in the disc with a factor without zeros. -/
+private theorem exists_eq_mul_of_closedBall (hg : DifferentiableOn ℂ g (ball 0 1))
+    {B K : ℂ → ℂ} {m r : ℝ} (hmr : m < r)
+    (hgne : ∀ z : ℂ, r ≤ ‖z‖ → ‖z‖ < 1 → g z ≠ 0)
+    (hBd : ∀ z : ℂ, ‖z‖ < 1 → DifferentiableAt ℂ B z)
+    (hBne : ∀ z : ℂ, m < ‖z‖ → ‖z‖ < 1 → B z ≠ 0)
+    (hK : ∀ z : ℂ, ‖z‖ ≤ r → DifferentiableAt ℂ K z ∧ K z ≠ 0)
+    (hgBK : ∀ z : ℂ, ‖z‖ ≤ r → g z = B z * K z) :
+    ∃ H : ℂ → ℂ, DifferentiableOn ℂ H (ball 0 1) ∧ (∀ z : ℂ, ‖z‖ < 1 → H z ≠ 0) ∧
+      (∀ z : ℂ, ‖z‖ < 1 → g z = B z * H z) ∧ ∀ z : ℂ, m < ‖z‖ → ‖z‖ < 1 → H z = g z / B z := by
+  set H : ℂ → ℂ := fun z ↦ if ‖z‖ < r then K z else g z / B z with hH
   have hout : ∀ z : ℂ, m < ‖z‖ → ‖z‖ < 1 → H z = g z / B z := fun z hz hz1 ↦ by
     by_cases h : ‖z‖ < r
     · rw [hH]
       simp only [h, ite_true]
-      rw [eq_div_iff (hBne z hz hz1.le), hgBK z h.le, mul_comm]
+      rw [eq_div_iff (hBne z hz hz1), hgBK z h.le, mul_comm]
     · rw [hH]
       simp only [h, ite_false]
-  have hgBH : ∀ z : ℂ, ‖z‖ < 1 → g z = B z * H z := fun z hz ↦ by
-    by_cases h : ‖z‖ < r
-    · rw [hH]
-      simp only [h, ite_true]
-      exact hgBK z h.le
-    · have hzm : m < ‖z‖ := hmr.trans_le (not_lt.1 h)
-      rw [hout z hzm hz, mul_div_cancel₀ _ (hBne z hzm hz.le)]
-  have hHd : DifferentiableOn ℂ H (ball 0 1) := fun z hz ↦ by
-    rw [mem_ball_zero_iff] at hz
+  refine ⟨H, fun z hz ↦ ?_, fun z hz ↦ ?_, fun z hz ↦ ?_, hout⟩
+  · rw [mem_ball_zero_iff] at hz
     refine DifferentiableAt.differentiableWithinAt ?_
     by_cases h : ‖z‖ < r
-    · have hev : H =ᶠ[𝓝 z] fun w ↦ K w * G w := by
+    · have hev : H =ᶠ[𝓝 z] K := by
         filter_upwards [(isOpen_lt continuous_norm continuous_const).mem_nhds h] with w hw
         exact ite_eq_left hw
-      exact ((hKd z h.le).mul (hG z (mem_closedBall_zero_iff.2 h.le)).differentiableAt
-        ).congr_of_eventuallyEq hev
+      exact (hK z h.le).1.congr_of_eventuallyEq hev
     · have hzm : m < ‖z‖ := hmr.trans_le (not_lt.1 h)
       have hev : H =ᶠ[𝓝 z] fun w ↦ g w / B w := by
         filter_upwards [(isOpen_lt continuous_const continuous_norm).mem_nhds hzm,
           (isOpen_lt continuous_norm continuous_const).mem_nhds hz] with w h1 h2
         exact hout w h1 h2
-      exact ((hg.differentiableOn.differentiableAt
-        (isOpen_ball.mem_nhds (mem_ball_zero_iff.2 hz))).div (hBd z hz.le)
-          (hBne z hzm hz.le)).congr_of_eventuallyEq hev
-  have hH0 : ∀ z : ℂ, ‖z‖ < 1 → H z ≠ 0 := fun z hz ↦ by
-    by_cases h : ‖z‖ < r
+      exact ((hg.differentiableAt (isOpen_ball.mem_nhds (mem_ball_zero_iff.2 hz))).div
+        (hBd z hz) (hBne z hzm hz)).congr_of_eventuallyEq hev
+  · by_cases h : ‖z‖ < r
     · rw [hH]
       simp only [h, ite_true]
-      exact mul_ne_zero (hK0 z h.le) (hG0 z (mem_closedBall_zero_iff.2 h.le))
+      exact (hK z h.le).2
     · have hzm : m < ‖z‖ := hmr.trans_le (not_lt.1 h)
       rw [hout z hzm hz]
-      exact div_ne_zero (hgne z (not_lt.1 h) hz) (hBne z hzm hz.le)
+      exact div_ne_zero (hgne z (not_lt.1 h) hz) (hBne z hzm hz)
+  · by_cases h : ‖z‖ < r
+    · rw [hH]
+      simp only [h, ite_true]
+      exact hgBK z h.le
+    · have hzm : m < ‖z‖ := hmr.trans_le (not_lt.1 h)
+      rw [hout z hzm hz, mul_div_cancel₀ _ (hBne z hzm hz)]
+
+/-- A finite Blaschke product is holomorphic near the closed disc, has modulus at most `1` in the
+disc and its modulus tends to `1` at the circle. -/
+private theorem blaschke_prod_properties {ι : Type*} [Fintype ι] {b : ι → ℂ} (n : ι → ℕ)
+    (hb1 : ∀ i, ‖b i‖ < 1) {B : ℂ → ℂ}
+    (hB : B = fun z ↦ ∏ i, ((z - b i) / (1 - conj (b i) * z)) ^ n i) :
+    (∀ z : ℂ, ‖z‖ ≤ 1 → DifferentiableAt ℂ B z) ∧ (∀ z : ℂ, ‖z‖ < 1 → ‖B z‖ ≤ 1) ∧
+      ∀ ε : ℝ, 0 < ε → ∃ s : ℝ, s < 1 ∧ ∀ z : ℂ, s < ‖z‖ → ‖z‖ < 1 → 1 - ε ≤ ‖B z‖ := by
+  have hd1 : ∀ i (z : ℂ), ‖z‖ ≤ 1 → 1 - conj (b i) * z ≠ 0 := fun i z hz ↦ den_ne (hb1 i) hz
+  have hBd : ∀ z : ℂ, ‖z‖ ≤ 1 → DifferentiableAt ℂ B z := fun z hz ↦ by
+    rw [hB]
+    refine DifferentiableAt.fun_finsetProd fun i _ ↦ DifferentiableAt.pow ?_ _
+    exact DifferentiableAt.div (by fun_prop) (by fun_prop) (hd1 i z hz)
   have hBsph : ∀ z : ℂ, ‖z‖ = 1 → ‖B z‖ = 1 := fun z hz ↦ by
     rw [hB]
     simp only [norm_prod, norm_pow]
@@ -772,15 +813,53 @@ private theorem isFiniteBlaschke_of_integrable (hg : IsInnerFunction g)
     have h := TauCeti.norm_blaschkeFactor_eq_one (hb1 i).le hz
     rw [TauCeti.blaschkeFactor_of_norm_lt_one (hb1 i)] at h
     rw [h, one_pow]
-  have hBu : ∀ ε : ℝ, 0 < ε → ∃ s : ℝ, s < 1 ∧ ∀ z : ℂ, s < ‖z‖ → ‖z‖ < 1 → 1 - ε ≤ ‖B z‖ :=
-    fun ε hε ↦ uniform_norm_of_sphere
-      (fun z hz ↦ (hBd z (mem_closedBall_zero_iff.1 hz)).continuousAt.continuousWithinAt) hBsph hε
   have hBle : ∀ z : ℂ, ‖z‖ < 1 → ‖B z‖ ≤ 1 := fun z hz ↦ by
     rw [hB]
     simp only [norm_prod, norm_pow]
     refine Finset.prod_le_one₀ (fun _ _ ↦ by positivity) fun i _ ↦ pow_le_one₀ (norm_nonneg _) ?_
     have h := TauCeti.norm_blaschkeFactor_le_one (hb1 i).le hz.le
     rwa [TauCeti.blaschkeFactor_of_norm_lt_one (hb1 i)] at h
+  exact ⟨hBd, hBle, fun ε hε ↦ uniform_norm_of_sphere
+    (fun z hz ↦ (hBd z (mem_closedBall_zero_iff.1 hz)).continuousAt.continuousWithinAt) hBsph hε⟩
+
+/-- A holomorphic function of the disc without zeros, whose modulus and the modulus of whose
+inverse are asymptotically at most `1`, has modulus `1`. -/
+private theorem norm_eq_one_of_uniform {H : ℂ → ℂ} (hH : DifferentiableOn ℂ H (ball 0 1))
+    (hH0 : ∀ z : ℂ, ‖z‖ < 1 → H z ≠ 0)
+    (hle : ∀ ε : ℝ, 0 < ε → ∃ s : ℝ, s < 1 ∧ ∀ z : ℂ, s < ‖z‖ → ‖z‖ < 1 → ‖H z‖ ≤ 1 + ε)
+    (hge : ∀ ε : ℝ, 0 < ε → ∃ s : ℝ, s < 1 ∧ ∀ z : ℂ, s < ‖z‖ → ‖z‖ < 1 → ‖(H z)⁻¹‖ ≤ 1 + ε)
+    {z : ℂ} (hz : ‖z‖ < 1) : ‖H z‖ = 1 := by
+  refine le_antisymm (norm_le_one_of_uniform hH hle hz) ?_
+  have h := norm_le_one_of_uniform (H := fun w ↦ (H w)⁻¹)
+    (hH.inv fun w hw ↦ hH0 w (mem_ball_zero_iff.1 hw)) hge hz
+  rw [norm_inv] at h
+  exact (inv_le_one₀ (norm_pos_iff.2 (hH0 z hz))).1 h
+
+/-- An inner function with finite Dirichlet integral is a finite Blaschke product. -/
+private theorem isFiniteBlaschke_of_integrable (hg : IsInnerFunction g)
+    (hi : IntegrableOn (fun w ↦ ‖deriv g w‖ ^ 2) (ball 0 1)) : IsFiniteBlaschke g := by
+  obtain ⟨s, hs, hsg⟩ := uniform_norm hg hi (ε := 1 / 2) (by norm_num)
+  obtain ⟨r, hsr, hr1⟩ := exists_between (max_lt hs zero_lt_one)
+  have hr0 : 0 < r := (le_max_right _ _).trans_lt hsr
+  have hgne : ∀ z : ℂ, r ≤ ‖z‖ → ‖z‖ < 1 → g z ≠ 0 := fun z h1 h2 h ↦ by
+    have := hsg z (((le_max_left _ _).trans_lt hsr).trans_le h1) h2
+    rw [h, norm_zero] at this
+    linarith
+  obtain ⟨ι, _, b, n, K, hbr, hK, hgBK⟩ :=
+    exists_blaschke_mul_closedBall hg.differentiableOn hr0 hr1 hgne
+  have hb1 : ∀ i, ‖b i‖ < 1 := fun i ↦ (hbr i).trans hr1
+  set B : ℂ → ℂ := fun z ↦ ∏ i, ((z - b i) / (1 - conj (b i) * z)) ^ n i with hB
+  obtain ⟨hBd, hBle, hBu⟩ := blaschke_prod_properties n hb1 (B := B) hB
+  obtain ⟨m, hmr, hbm⟩ : ∃ m : ℝ, m < r ∧ ∀ i, ‖b i‖ ≤ m := by
+    rcases isEmpty_or_nonempty ι with h | h
+    · exact ⟨0, hr0, fun i ↦ (h.false i).elim⟩
+    obtain ⟨j, hj⟩ := Finite.exists_max fun i ↦ ‖b i‖
+    exact ⟨‖b j‖, hbr j, hj⟩
+  have hBne : ∀ z : ℂ, m < ‖z‖ → ‖z‖ < 1 → B z ≠ 0 := fun z hz hz1 ↦
+    Finset.prod_ne_zero_iff.2 fun i _ ↦ pow_ne_zero _ (div_ne_zero
+      (sub_ne_zero.2 fun h ↦ (h ▸ hbm i).not_gt hz) (den_ne (hb1 i) hz1.le))
+  obtain ⟨H, hHd, hH0, hgBH, hout⟩ := exists_eq_mul_of_closedBall hg.differentiableOn hmr hgne
+    (fun z hz ↦ hBd z hz.le) hBne hK hgBK
   -- `1 / (1 - δ) ≤ 1 + ε` for `δ = ε / (1 + ε)`
   have hinv : ∀ ε x : ℝ, 0 < ε → 1 - ε / (1 + ε) ≤ x → x⁻¹ ≤ 1 + ε := fun ε x hε hx ↦ by
     have e : 1 - ε / (1 + ε) = (1 + ε)⁻¹ := by
@@ -788,29 +867,21 @@ private theorem isFiniteBlaschke_of_integrable (hg : IsInnerFunction g)
       ring
     rw [e] at hx
     exact inv_le_of_inv_le₀ (by positivity) hx
-  have hHle : ∀ z : ℂ, ‖z‖ < 1 → ‖H z‖ ≤ 1 := by
-    refine fun z hz ↦ norm_le_one_of_uniform hHd (fun ε hε ↦ ?_) hz
-    obtain ⟨t, ht, hBt⟩ := hBu (ε / (1 + ε)) (by positivity)
-    refine ⟨max t m, max_lt ht (hmr.trans hr1), fun w hw hw1 ↦ ?_⟩
-    have hwm : m < ‖w‖ := (le_max_right _ _).trans_lt hw
-    rw [hout w hwm hw1, norm_div, div_eq_mul_inv]
-    refine (mul_le_of_le_one_left (by positivity)
-      (hg.norm_le_one w (mem_ball_zero_iff.2 hw1))).trans ?_
-    exact hinv ε _ hε (hBt w ((le_max_left _ _).trans_lt hw) hw1)
-  have hHge : ∀ z : ℂ, ‖z‖ < 1 → ‖(H z)⁻¹‖ ≤ 1 := by
-    refine fun z hz ↦ norm_le_one_of_uniform (H := fun w ↦ (H w)⁻¹)
-      (hHd.inv fun w hw ↦ hH0 w (mem_ball_zero_iff.1 hw)) (fun ε hε ↦ ?_) hz
-    obtain ⟨t, ht, hgt⟩ := uniform_norm hg hi (ε := ε / (1 + ε)) (by positivity)
-    refine ⟨max t m, max_lt ht (hmr.trans hr1), fun w hw hw1 ↦ ?_⟩
-    have hwm : m < ‖w‖ := (le_max_right _ _).trans_lt hw
-    rw [hout w hwm hw1, inv_div, norm_div, div_eq_mul_inv]
-    refine (mul_le_of_le_one_left (by positivity) (hBle w hw1)).trans ?_
-    exact hinv ε _ hε (hgt w ((le_max_left _ _).trans_lt hw) hw1)
-  have hHnorm : ∀ z : ℂ, ‖z‖ < 1 → ‖H z‖ = 1 := fun z hz ↦ by
-    refine le_antisymm (hHle z hz) ?_
-    have h := hHge z hz
-    rw [norm_inv] at h
-    exact (inv_le_one₀ (norm_pos_iff.2 (hH0 z hz))).1 h
+  have hHnorm : ∀ z : ℂ, ‖z‖ < 1 → ‖H z‖ = 1 := by
+    refine fun z hz ↦ norm_eq_one_of_uniform hHd hH0 (fun ε hε ↦ ?_) (fun ε hε ↦ ?_) hz
+    · obtain ⟨t, ht, hBt⟩ := hBu (ε / (1 + ε)) (by positivity)
+      refine ⟨max t m, max_lt ht (hmr.trans hr1), fun w hw hw1 ↦ ?_⟩
+      have hwm : m < ‖w‖ := (le_max_right _ _).trans_lt hw
+      rw [hout w hwm hw1, norm_div, div_eq_mul_inv]
+      refine (mul_le_of_le_one_left (by positivity)
+        (hg.norm_le_one w (mem_ball_zero_iff.2 hw1))).trans ?_
+      exact hinv ε _ hε (hBt w ((le_max_left _ _).trans_lt hw) hw1)
+    · obtain ⟨t, ht, hgt⟩ := uniform_norm hg hi (ε := ε / (1 + ε)) (by positivity)
+      refine ⟨max t m, max_lt ht (hmr.trans hr1), fun w hw hw1 ↦ ?_⟩
+      have hwm : m < ‖w‖ := (le_max_right _ _).trans_lt hw
+      rw [hout w hwm hw1, inv_div, norm_div, div_eq_mul_inv]
+      refine (mul_le_of_le_one_left (by positivity) (hBle w hw1)).trans ?_
+      exact hinv ε _ hε (hgt w ((le_max_left _ _).trans_lt hw) hw1)
   have hconst : EqOn H (Function.const ℂ (H 0)) (ball 0 1) := by
     refine Complex.eqOn_of_isPreconnected_of_isMaxOn_norm
       (convex_ball (0 : ℂ) 1).isPreconnected isOpen_ball hHd (mem_ball_self zero_lt_one)

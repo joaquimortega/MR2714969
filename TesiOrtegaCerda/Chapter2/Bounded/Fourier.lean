@@ -282,6 +282,21 @@ private theorem norm_log_le {w : ℂ} (hw : ‖w‖ = 1) (hw1 : w ≠ 1) {r : �
   rw [Complex.log_re, Complex.log_im]
   exact add_le_add h3 (Complex.abs_arg_le_pi _)
 
+/-- `e^{-iθ}` is not `1` for `0 < θ < 2π`. -/
+private theorem ex_neg_one_ne_one {θ : ℝ} (hθ : θ ∈ Ioo 0 (2 * π)) : ex (-1) θ ≠ 1 := by
+  intro h
+  rw [ex, Complex.exp_eq_one_iff] at h
+  obtain ⟨n, hn⟩ := h
+  have h1 : θ = n * (2 * π) := by simpa using congrArg Complex.im hn
+  have h2 : (0 : ℝ) < n := by
+    have := hθ.1; rw [h1] at this; exact pos_of_mul_pos_left this (by positivity)
+  have h3 : (n : ℝ) < 1 := by
+    have := hθ.2; rw [h1] at this
+    exact lt_of_mul_lt_mul_right (by rwa [one_mul]) (by positivity)
+  have h4 : 0 < n := by exact_mod_cast h2
+  have h5 : n < 1 := by exact_mod_cast h3
+  lia
+
 theorem intervalIntegrable_log_one_sub_ex :
     IntervalIntegrable (fun θ ↦ Complex.log (1 - ex (-1) θ)) volume 0 (2 * π) := by
   have hb : IntervalIntegrable
@@ -292,106 +307,78 @@ theorem intervalIntegrable_log_one_sub_ex :
     (measurable_const.sub (continuous_ex _).measurable)).aestronglyMeasurable ?_
   have hne : ∀ᵐ θ ∂volume.restrict (uIoc (0 : ℝ) (2 * π)), ex (-1) θ ≠ 1 := by
     rw [uIoc_of_le (by positivity), ← Measure.restrict_congr_set Ioo_ae_eq_Ioc]
-    filter_upwards [ae_restrict_mem measurableSet_Ioo] with θ hθ h
-    rw [ex, Complex.exp_eq_one_iff] at h
-    obtain ⟨n, hn⟩ := h
-    have h1 : θ = n * (2 * π) := by
-      have := congrArg Complex.im hn
-      simpa using this
-    have h2 : (0 : ℝ) < n := by
-      have := hθ.1; rw [h1] at this; exact pos_of_mul_pos_left this (by positivity)
-    have h3 : (n : ℝ) < 1 := by
-      have := hθ.2; rw [h1] at this
-      exact lt_of_mul_lt_mul_right (by rwa [one_mul]) (by positivity)
-    have h4 : 0 < n := by exact_mod_cast h2
-    have h5 : n < 1 := by exact_mod_cast h3
-    lia
+    filter_upwards [ae_restrict_mem measurableSet_Ioo] with θ hθ
+    exact ex_neg_one_ne_one hθ
   filter_upwards [hne] with θ hθ
   simpa using norm_log_le (norm_ex _ _) hθ zero_le_one le_rfl
+
+/-- `1 - e^{-iθ}` lies in the slit plane when `e^{-iθ} ≠ 1`. -/
+private theorem one_sub_ex_mem_slitPlane {θ : ℝ} (h1 : ex (-1) θ ≠ 1) :
+    1 - ex (-1) θ ∈ Complex.slitPlane := by
+  refine Complex.mem_slitPlane_iff.2 (Or.inl ?_)
+  rw [Complex.sub_re, Complex.one_re, sub_pos]
+  have hn := norm_ex (-1) θ
+  refine lt_of_le_of_ne ((Complex.re_le_norm _).trans hn.le) fun h ↦ h1 ?_
+  have h2 := Complex.sq_norm (ex (-1) θ)
+  rw [hn, Complex.normSq_apply, h] at h2
+  have h3 : (ex (-1) θ).im = 0 := mul_self_eq_zero.1 (by linarith)
+  exact Complex.ext h h3
+
+/-- The Fourier coefficients of `log (1 - e^{-iθ})`, as limits of those inside the disc. -/
+private theorem cf_log_one (m : ℤ) :
+    cf (fun θ ↦ Complex.log (1 - ex (-1) θ)) m = if 1 ≤ m then -(1 / (m : ℂ)) else 0 := by
+  set r : ℕ → ℝ := fun k ↦ 1 - 1 / (k + 1) with hr
+  have hr0 : ∀ k, 0 ≤ r k := fun k ↦ by
+    have : 1 / ((k : ℝ) + 1) ≤ 1 := (div_le_one (by positivity)).2 (by simp)
+    simp only [hr]; linarith
+  have hr1 : ∀ k, r k < 1 := fun k ↦ by
+    have : 0 < 1 / ((k : ℝ) + 1) := by positivity
+    simp only [hr]; linarith
+  have hrt : Tendsto r atTop (𝓝 1) := by
+    simpa [hr] using tendsto_one_div_add_atTop_nhds_zero_nat.const_sub (1 : ℝ)
+  have hlim : Tendsto (fun k ↦ cf (fun θ ↦ Complex.log (1 - (r k : ℂ) * ex (-1) θ)) m) atTop
+      (𝓝 (cf (fun θ ↦ Complex.log (1 - ex (-1) θ)) m)) := by
+    refine (Tendsto.const_mul _ ?_)
+    refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence
+      (fun θ ↦ |Real.log ‖1 - ex (-1) θ‖| + Real.log 2 + π) ?_ ?_ ?_ ?_
+    · exact Eventually.of_forall fun k ↦ ((Complex.measurable_log.comp
+        (measurable_const.sub (measurable_const.mul (continuous_ex _).measurable))).mul
+        (continuous_ex _).measurable).aestronglyMeasurable
+    · refine Eventually.of_forall fun k ↦ ?_
+      filter_upwards [Measure.ae_ne volume (2 * π)] with θ hθ hθm
+      rw [uIoc_of_le (by positivity)] at hθm
+      have hne : ex (-1) θ ≠ 1 :=
+        ex_neg_one_ne_one ⟨hθm.1, lt_of_le_of_ne hθm.2 hθ⟩
+      rw [norm_mul, norm_ex, mul_one]
+      exact norm_log_le (norm_ex _ _) hne (hr0 k) (hr1 k).le
+    · exact (intervalIntegrable_log_norm_one_sub.abs.add intervalIntegrable_const).add
+        intervalIntegrable_const
+    · filter_upwards [Measure.ae_ne volume (2 * π)] with θ hθ hθm
+      rw [uIoc_of_le (by positivity)] at hθm
+      have hne : 1 - ex (-1) θ ∈ Complex.slitPlane :=
+        one_sub_ex_mem_slitPlane (ex_neg_one_ne_one ⟨hθm.1, lt_of_le_of_ne hθm.2 hθ⟩)
+      have ht : Tendsto (fun k ↦ 1 - (r k : ℂ) * ex (-1) θ) atTop (𝓝 (1 - ex (-1) θ)) := by
+        have := ((Complex.continuous_ofReal.tendsto 1).comp hrt).mul_const (ex (-1) θ)
+        simpa using this.const_sub (1 : ℂ)
+      exact (((continuousAt_clog hne).tendsto.comp ht).mul_const _)
+  refine tendsto_nhds_unique hlim ?_
+  have e : ∀ k, cf (fun θ ↦ Complex.log (1 - (r k : ℂ) * ex (-1) θ)) m
+      = if 1 ≤ m then -((r k : ℂ) ^ m.toNat / m) else 0 := fun k ↦ by
+    refine cf_log_of_lt ?_ m
+    rw [Complex.norm_real, Real.norm_of_nonneg (hr0 k)]; exact hr1 k
+  simp only [e]
+  split_ifs
+  · have := (((Complex.continuous_ofReal.tendsto 1).comp hrt).pow m.toNat).div_const (m : ℂ)
+    simpa using this.neg
+  · exact tendsto_const_nhds
 
 /-- The Fourier coefficients of `log (1 - w e^{iθ})`, `|w| ≤ 1`. -/
 theorem cf_log {w : ℂ} (hw : ‖w‖ ≤ 1) (m : ℤ) :
     cf (fun θ ↦ Complex.log (1 - w * ex (-1) θ)) m = if 1 ≤ m then -(w ^ m.toNat / m) else 0 := by
   rcases hw.lt_or_eq with hw | hw
   · exact cf_log_of_lt hw m
-  -- reduce to `w = 1` by a translation, then let the radius tend to `1`
-  have key : cf (fun θ ↦ Complex.log (1 - ex (-1) θ)) m
-      = if 1 ≤ m then -(1 / (m : ℂ)) else 0 := by
-    set r : ℕ → ℝ := fun k ↦ 1 - 1 / (k + 1) with hr
-    have hr0 : ∀ k, 0 ≤ r k := fun k ↦ by
-      have : 1 / ((k : ℝ) + 1) ≤ 1 := (div_le_one (by positivity)).2 (by simp)
-      simp only [hr]; linarith
-    have hr1 : ∀ k, r k < 1 := fun k ↦ by
-      have : 0 < 1 / ((k : ℝ) + 1) := by positivity
-      simp only [hr]; linarith
-    have hrt : Tendsto r atTop (𝓝 1) := by
-      simpa [hr] using tendsto_one_div_add_atTop_nhds_zero_nat.const_sub (1 : ℝ)
-    have hlim : Tendsto (fun k ↦ cf (fun θ ↦ Complex.log (1 - (r k : ℂ) * ex (-1) θ)) m) atTop
-        (𝓝 (cf (fun θ ↦ Complex.log (1 - ex (-1) θ)) m)) := by
-      refine (Tendsto.const_mul _ ?_)
-      refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence
-        (fun θ ↦ |Real.log ‖1 - ex (-1) θ‖| + Real.log 2 + π) ?_ ?_ ?_ ?_
-      · exact Eventually.of_forall fun k ↦ ((Complex.measurable_log.comp
-          (measurable_const.sub (measurable_const.mul (continuous_ex _).measurable))).mul
-          (continuous_ex _).measurable).aestronglyMeasurable
-      · refine Eventually.of_forall fun k ↦ ?_
-        filter_upwards [Measure.ae_ne volume (2 * π)] with θ hθ hθm
-        rw [uIoc_of_le (by positivity)] at hθm
-        have hne : ex (-1) θ ≠ 1 := by
-          intro h
-          rw [ex, Complex.exp_eq_one_iff] at h
-          obtain ⟨n, hn⟩ := h
-          have h1 : θ = n * (2 * π) := by simpa using congrArg Complex.im hn
-          have h2 : (0 : ℝ) < n := by
-            have := hθm.1; rw [h1] at this; exact pos_of_mul_pos_left this (by positivity)
-          have h3 : (n : ℝ) < 1 := by
-            have := lt_of_le_of_ne hθm.2 hθ; rw [h1] at this
-            exact lt_of_mul_lt_mul_right (by rwa [one_mul]) (by positivity)
-          have h4 : 0 < n := by exact_mod_cast h2
-          have h5 : n < 1 := by exact_mod_cast h3
-          lia
-        rw [norm_mul, norm_ex, mul_one]
-        exact norm_log_le (norm_ex _ _) hne (hr0 k) (hr1 k).le
-      · exact (intervalIntegrable_log_norm_one_sub.abs.add intervalIntegrable_const).add
-          intervalIntegrable_const
-      · filter_upwards [Measure.ae_ne volume (2 * π)] with θ hθ hθm
-        rw [uIoc_of_le (by positivity)] at hθm
-        have hne : 1 - ex (-1) θ ∈ Complex.slitPlane := by
-          have hn1 : ex (-1) θ ≠ 1 := by
-            intro h
-            rw [ex, Complex.exp_eq_one_iff] at h
-            obtain ⟨n, hn⟩ := h
-            have h1 : θ = n * (2 * π) := by simpa using congrArg Complex.im hn
-            have h2 : (0 : ℝ) < n := by
-              have := hθm.1; rw [h1] at this; exact pos_of_mul_pos_left this (by positivity)
-            have h3 : (n : ℝ) < 1 := by
-              have := lt_of_le_of_ne hθm.2 hθ; rw [h1] at this
-              exact lt_of_mul_lt_mul_right (by rwa [one_mul]) (by positivity)
-            have h4 : 0 < n := by exact_mod_cast h2
-            have h5 : n < 1 := by exact_mod_cast h3
-            lia
-          refine Complex.mem_slitPlane_iff.2 (Or.inl ?_)
-          rw [Complex.sub_re, Complex.one_re, sub_pos]
-          have hn := norm_ex (-1) θ
-          refine lt_of_le_of_ne ((Complex.re_le_norm _).trans hn.le) fun h ↦ hn1 ?_
-          have h2 := Complex.sq_norm (ex (-1) θ)
-          rw [hn, Complex.normSq_apply, h] at h2
-          have h3 : (ex (-1) θ).im = 0 := mul_self_eq_zero.1 (by linarith)
-          exact Complex.ext h h3
-        have ht : Tendsto (fun k ↦ 1 - (r k : ℂ) * ex (-1) θ) atTop (𝓝 (1 - ex (-1) θ)) := by
-          have := ((Complex.continuous_ofReal.tendsto 1).comp hrt).mul_const (ex (-1) θ)
-          simpa using this.const_sub (1 : ℂ)
-        exact (((continuousAt_clog hne).tendsto.comp ht).mul_const _)
-    refine tendsto_nhds_unique hlim ?_
-    have e : ∀ k, cf (fun θ ↦ Complex.log (1 - (r k : ℂ) * ex (-1) θ)) m
-        = if 1 ≤ m then -((r k : ℂ) ^ m.toNat / m) else 0 := fun k ↦ by
-      refine cf_log_of_lt ?_ m
-      rw [Complex.norm_real, Real.norm_of_nonneg (hr0 k)]; exact hr1 k
-    simp only [e]
-    split_ifs
-    · have := (((Complex.continuous_ofReal.tendsto 1).comp hrt).pow m.toNat).div_const (m : ℂ)
-      simpa using this.neg
-    · exact tendsto_const_nhds
+  -- reduce to `w = 1` by a translation
+  have key := cf_log_one m
   obtain ⟨α, rfl⟩ : ∃ α : ℝ, w = ex (-1) α := by
     obtain ⟨α, hα⟩ := (Complex.norm_eq_one_iff w).1 hw
     exact ⟨α, by rw [← hα, ex]; congr 1; push_cast; ring⟩

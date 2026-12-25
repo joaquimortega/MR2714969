@@ -218,18 +218,162 @@ lemma integral_mollifierPotential_pos : 0 < ∫ y, mollifierPotential 1 y := by
     positivity
   linarith
 
-/-- **`Δu ≥ 0`** in the sense of distributions. -/
-lemma integral_mul_laplacian_nonneg (hu : IsSubharmonicOn (ball 0 1) u)
-    (hne : ∃ z ∈ ball (0 : ℂ) 1, u z ≠ ⊥) {φ : ℂ → ℝ} (hφ : ContDiff ℝ ∞ φ)
-    (hc : HasCompactSupport φ) (hsupp : tsupport φ ⊆ ball 0 1) (hφ0 : ∀ z, 0 ≤ φ z) :
-    0 ≤ ∫ z, realExt u z * Δ φ z := by
-  obtain ⟨d, hd, hdsub⟩ := hc.isCompact.exists_cthickening_subset_open isOpen_ball hsupp
+/-- The average of `Δφ` around `ζ` at scale `s`, against the potential of the mollifier. -/
+private def lapAverage (φ : ℂ → ℝ) (s : ℝ) (ζ : ℂ) : ℝ :=
+  ∫ y, mollifierPotential 1 y * Δ φ (ζ + (s : ℂ) * y)
+
+/-- `s²` times the average of `Δφ` is the mollification of `φ` minus `φ`. -/
+private theorem sq_mul_lapAverage {φ : ℂ → ℝ} (hφ : ContDiff ℝ ∞ φ) (hc : HasCompactSupport φ)
+    {s : ℝ} (hs : 0 < s) (ζ : ℂ) :
+    s ^ 2 * lapAverage φ s ζ = (∫ z, mollifierKernel s (z - ζ) * φ z) - φ ζ := by
+  rw [← integral_mollifierPotential_mul_laplacian hs (contDiff_infty.1 hφ 2) hc ζ]
+  have h1 : ∫ z, mollifierPotential s (z - ζ) * Δ φ z =
+      ∫ x, mollifierPotential s x * Δ φ (ζ + x) := by
+    rw [← integral_add_left_eq_self (fun z ↦ mollifierPotential s (z - ζ) * Δ φ z) ζ]
+    simp only [add_sub_cancel_left]
+  have h2 := Measure.integral_comp_smul_of_nonneg volume
+    (fun x ↦ mollifierPotential s x * Δ φ (ζ + x)) s (hR := hs.le)
+  rw [Complex.finrank_real_complex, smul_eq_mul] at h2
+  have h3 : ∫ x, mollifierPotential s (s • x) * Δ φ (ζ + s • x) = lapAverage φ s ζ := by
+    refine integral_congr_ae ?_
+    filter_upwards [Measure.ae_ne volume (0 : ℂ)] with x hx
+    rw [mollifierPotential_eq_inv_smul hs (smul_ne_zero hs.ne' hx), inv_smul_smul₀ hs.ne',
+      Complex.real_smul]
+  rw [h1, ← h3, h2, mul_inv_cancel_left₀ (pow_ne_zero 2 hs.ne')]
+
+/-- The average of `Δφ` vanishes far from the support of `φ`. -/
+private theorem lapAverage_eq_zero {φ : ℂ → ℝ} {s d : ℝ} (hs : 0 < s) (hsd : s < d) {ζ : ℂ}
+    (hζ : ζ ∉ cthickening d (tsupport φ)) : lapAverage φ s ζ = 0 := by
+  refine integral_eq_zero_of_ae (.of_forall fun y ↦ ?_)
+  rcases lt_or_ge ‖y‖ 1 with hy | hy
+  · refine mul_eq_zero_of_right _ (image_eq_zero_of_notMem_tsupport fun h ↦ hζ ?_)
+    refine mem_cthickening_of_dist_le ζ _ d _ (TauCeti.tsupport_laplacian_subset φ h) ?_
+    rw [dist_eq_norm, sub_add_cancel_left, norm_neg, norm_mul, Complex.norm_real,
+      Real.norm_of_nonneg hs.le]
+    exact (mul_le_of_le_one_right hs.le hy.le).trans hsd.le
+  · exact mul_eq_zero_of_left (mollifierPotential_eq_zero one_pos hy) _
+
+/-- The integrability of `u(ζ) k_s(z - ζ) φ(z)` on the product. -/
+private theorem integrable_mul_mollifierKernel_mul {u φ : ℂ → ℝ} (hm : Measurable u)
+    (hφ : Continuous φ) (hc : HasCompactSupport φ) {s d : ℝ} (hs : 0 < s) (hsd : s < d)
+    (huK : IntegrableOn u (cthickening d (tsupport φ))) :
+    Integrable (Function.uncurry fun ζ z ↦ u ζ * (mollifierKernel s (z - ζ) * φ z))
+      (volume.prod volume) := by
   set K := cthickening d (tsupport φ)
   have hKc : IsCompact K := hc.isCompact.cthickening
-  obtain ⟨R, hR, hKR⟩ : ∃ R < 1, K ⊆ closedBall (0 : ℂ) R :=
-    (exists_lt_subset_ball hKc.isClosed hdsub).imp fun R h ↦
-      ⟨h.1, h.2.trans ball_subset_closedBall⟩
-  have huK : IntegrableOn (realExt u) K := integrableOn_realExt hu hne hKc hdsub
+  obtain ⟨Cφ, hCφ⟩ := hφ.bounded_above_of_compact_support hc
+  have hker : ∀ ζ z : ℂ, φ z ≠ 0 → ζ ∉ K → mollifierKernel s (z - ζ) = 0 := by
+    intro ζ z hz hζ
+    refine mollifierKernel_eq_zero hs (le_of_lt ?_)
+    refine hsd.trans (lt_of_not_ge fun h ↦ hζ ?_)
+    refine mem_cthickening_of_dist_le ζ z d _ (subset_tsupport φ hz) ?_
+    rwa [dist_comm, dist_eq_norm]
+  have hb : Integrable (fun p : ℂ × ℂ ↦
+      K.indicator (fun ζ ↦ 4 / (Real.pi * s ^ 2) * |u ζ|) p.1 *
+        (tsupport φ).indicator (fun _ ↦ Cφ) p.2) (volume.prod volume) := by
+    refine Integrable.mul_prod ?_ ?_
+    · exact (integrable_indicator_iff hKc.measurableSet).2 (huK.abs.const_mul _)
+    · exact (integrable_indicator_iff hc.isCompact.measurableSet).2
+        (integrableOn_const hc.isCompact.measure_lt_top.ne)
+  refine hb.mono' ?_ (.of_forall fun p ↦ ?_)
+  · exact ((hm.comp measurable_fst).mul
+      ((((contDiff_mollifierKernel s).continuous.comp (continuous_snd.sub continuous_fst)).mul
+        (hφ.comp continuous_snd)).measurable)).aestronglyMeasurable
+  obtain ⟨ζ, z⟩ := p
+  simp only [Function.uncurry]
+  by_cases hz : φ z = 0
+  · rw [hz, mul_zero, mul_zero, norm_zero]
+    refine mul_nonneg (indicator_nonneg (fun _ _ ↦ by positivity) _)
+      (indicator_nonneg (fun _ _ ↦ (norm_nonneg _).trans (hCφ 0)) _)
+  by_cases hζ : ζ ∈ K
+  swap
+  · rw [hker ζ z hz hζ, zero_mul, mul_zero, norm_zero, indicator_of_notMem hζ, zero_mul]
+  rw [indicator_of_mem hζ, indicator_of_mem (subset_tsupport φ hz), norm_mul, norm_mul,
+    Real.norm_eq_abs (u ζ),
+    Real.norm_of_nonneg (mollifierKernel_nonneg hs _)]
+  have hk4 : mollifierKernel s (z - ζ) ≤ 4 / (Real.pi * s ^ 2) :=
+    (mollifierKernel_le_indicator hs _).trans (mul_le_of_le_one_right (by positivity)
+      (indicator_le_self' (fun _ _ ↦ zero_le_one) _))
+  calc |u ζ| * (mollifierKernel s (z - ζ) * ‖φ z‖)
+      ≤ |u ζ| * (4 / (Real.pi * s ^ 2) * Cφ) := by
+        gcongr
+        exact hCφ z
+    _ = 4 / (Real.pi * s ^ 2) * |u ζ| * Cφ := by ring
+
+/-- The integrals of `u` against the averages of `Δφ` are nonnegative. -/
+private theorem integral_mul_lapAverage_nonneg (hu : IsSubharmonicOn (ball 0 1) u)
+    (hne : ∃ z ∈ ball (0 : ℂ) 1, u z ≠ ⊥) {φ : ℂ → ℝ} (hφ : ContDiff ℝ ∞ φ)
+    (hc : HasCompactSupport φ) (hsupp : tsupport φ ⊆ ball 0 1) (hφ0 : ∀ z, 0 ≤ φ z)
+    {d R s : ℝ} (hs : 0 < s) (hsd : s < d) (hR : R < 1)
+    (hKR : cthickening d (tsupport φ) ⊆ closedBall (0 : ℂ) R)
+    (huK : IntegrableOn (realExt u) (cthickening d (tsupport φ))) :
+    0 ≤ ∫ ζ, realExt u ζ * lapAverage φ s ζ := by
+  set K := cthickening d (tsupport φ)
+  have hm := measurable_realExt hu
+  set F : ℂ → ℂ → ℝ := fun ζ z ↦ realExt u ζ * (mollifierKernel s (z - ζ) * φ z) with hF
+  have hFi : Integrable (Function.uncurry F) (volume.prod volume) :=
+    integrable_mul_mollifierKernel_mul hm hφ.continuous hc hs hsd huK
+  -- the two orders of integration
+  have h1 : ∫ ζ, ∫ z, F ζ z = ∫ z, φ z * ∫ ζ, mollifierKernel s (ζ - z) * realExt u ζ := by
+    rw [integral_integral_swap hFi]
+    refine integral_congr_ae (.of_forall fun z ↦ ?_)
+    simp only [hF]
+    rw [← integral_const_mul]
+    refine integral_congr_ae (.of_forall fun ζ ↦ ?_)
+    simp only [mollifierKernel_sub_comm s z ζ]
+    ring
+  have hφu : Integrable fun z ↦ φ z * realExt u z := by
+    have h := (huK.mono_set (self_subset_cthickening _)).mul_continuousOn
+      hφ.continuous.continuousOn hc.isCompact
+    exact (h.integrable_of_forall_notMem_eq_zero fun x hx ↦ by
+      rw [image_eq_zero_of_notMem_tsupport hx, mul_zero]).congr
+      (.of_forall fun x ↦ mul_comm _ _)
+  have hFz : Integrable fun z ↦ φ z * ∫ ζ, mollifierKernel s (ζ - z) * realExt u ζ := by
+    refine hFi.integral_prod_right.congr (.of_forall fun z ↦ ?_)
+    simp only [Function.uncurry, hF]
+    rw [← integral_const_mul]
+    refine integral_congr_ae (.of_forall fun ζ ↦ ?_)
+    simp only [mollifierKernel_sub_comm s z ζ]
+    ring
+  have hle : ∫ z, φ z * realExt u z ≤ ∫ ζ, ∫ z, F ζ z := by
+    rw [h1]
+    refine integral_mono_ae hφu hFz ?_
+    have hbot := (ae_restrict_iff' measurableSet_ball).1 (ae_ne_bot hu hne)
+    filter_upwards [hbot] with z hz
+    by_cases hz0 : φ z = 0
+    · simp [hz0]
+    have hzt := subset_tsupport φ hz0
+    have hball : closedBall z s ⊆ K := fun w hw ↦
+      mem_cthickening_of_dist_le w z d _ hzt ((mem_closedBall.1 hw).trans hsd.le)
+    exact mul_le_mul_of_nonneg_left (le_integral_kernel_mul hu hs hR (hball.trans hKR)
+      (hz (hsupp hzt))) (hφ0 z)
+  have h2 : ∫ ζ, realExt u ζ * (s ^ 2 * lapAverage φ s ζ) =
+      (∫ ζ, ∫ z, F ζ z) - ∫ z, φ z * realExt u z := by
+    have hu' : Integrable fun ζ ↦ φ ζ * realExt u ζ := hφu
+    have hF1 : Integrable fun ζ ↦ ∫ z, F ζ z := hFi.integral_prod_left
+    rw [← integral_sub hF1 hu']
+    refine integral_congr_ae (.of_forall fun ζ ↦ ?_)
+    simp only [sq_mul_lapAverage hφ hc hs ζ, hF]
+    rw [integral_const_mul]
+    ring
+  have h3 : ∫ ζ, realExt u ζ * (s ^ 2 * lapAverage φ s ζ)
+      = s ^ 2 * ∫ ζ, realExt u ζ * lapAverage φ s ζ := by
+    rw [← integral_const_mul]
+    exact integral_congr_ae (.of_forall fun ζ ↦ by ring)
+  have h4 : 0 ≤ s ^ 2 * ∫ ζ, realExt u ζ * lapAverage φ s ζ := by
+    rw [← h3, h2]
+    linarith
+  exact nonneg_of_mul_nonneg_right h4 (pow_pos hs 2)
+
+/-- The integrals of `u` against the averages of `Δφ` tend to the integral against `Δφ`, up to the
+mass of the potential. -/
+private theorem tendsto_integral_mul_lapAverage {u φ : ℂ → ℝ} (hm : Measurable u)
+    (hφ : ContDiff ℝ ∞ φ) (hc : HasCompactSupport φ) {d : ℝ} (hd : 0 < d)
+    (huK : IntegrableOn u (cthickening d (tsupport φ))) :
+    Tendsto (fun s ↦ ∫ ζ, u ζ * lapAverage φ s ζ) (𝓝[>] 0)
+      (𝓝 (∫ ζ, u ζ * ((∫ y, mollifierPotential 1 y) * Δ φ ζ))) := by
+  set K := cthickening d (tsupport φ)
+  have hKc : IsCompact K := hc.isCompact.cthickening
   have hΔc : Continuous (Δ φ) :=
     (contDiff_infty.1 hφ 2 : ContDiff ℝ 2 φ).continuous_laplacian
   have hΔs : HasCompactSupport (Δ φ) :=
@@ -242,130 +386,8 @@ lemma integral_mul_laplacian_nonneg (hu : IsSubharmonicOn (ball 0 1) u)
     exact (h 1 one_pos).1
   have hPm : Measurable P :=
     measurable_mollifierPotential.comp (measurable_const.prodMk measurable_id)
-  set I : ℝ → ℂ → ℝ := fun s ζ ↦ ∫ y, P y * Δ φ (ζ + (s : ℂ) * y)
-  -- `s² I_s = k_s ∗ φ - φ`
-  have hid : ∀ s : ℝ, 0 < s → ∀ ζ,
-      s ^ 2 * I s ζ = (∫ z, mollifierKernel s (z - ζ) * φ z) - φ ζ := by
-    intro s hs ζ
-    rw [← integral_mollifierPotential_mul_laplacian hs (contDiff_infty.1 hφ 2) hc ζ]
-    have h1 : ∫ z, mollifierPotential s (z - ζ) * Δ φ z =
-        ∫ x, mollifierPotential s x * Δ φ (ζ + x) := by
-      rw [← integral_add_left_eq_self (fun z ↦ mollifierPotential s (z - ζ) * Δ φ z) ζ]
-      simp only [add_sub_cancel_left]
-    have h2 := Measure.integral_comp_smul_of_nonneg volume
-      (fun x ↦ mollifierPotential s x * Δ φ (ζ + x)) s (hR := hs.le)
-    rw [Complex.finrank_real_complex, smul_eq_mul] at h2
-    have h3 : ∫ x, mollifierPotential s (s • x) * Δ φ (ζ + s • x) = I s ζ := by
-      refine integral_congr_ae ?_
-      filter_upwards [Measure.ae_ne volume (0 : ℂ)] with x hx
-      rw [mollifierPotential_eq_inv_smul hs (smul_ne_zero hs.ne' hx), inv_smul_smul₀ hs.ne',
-        Complex.real_smul]
-    rw [h1, ← h3, h2, mul_inv_cancel_left₀ (pow_ne_zero 2 hs.ne')]
-  have hI0 : ∀ s, 0 < s → s < d → ∀ ζ ∉ K, I s ζ = 0 := by
-    intro s hs hsd ζ hζ
-    refine integral_eq_zero_of_ae (.of_forall fun y ↦ ?_)
-    rcases lt_or_ge ‖y‖ 1 with hy | hy
-    · refine mul_eq_zero_of_right _ (image_eq_zero_of_notMem_tsupport fun h ↦ hζ ?_)
-      refine mem_cthickening_of_dist_le ζ _ d _ (TauCeti.tsupport_laplacian_subset φ h) ?_
-      rw [dist_eq_norm, sub_add_cancel_left, norm_neg, norm_mul, Complex.norm_real,
-        Real.norm_of_nonneg hs.le]
-      exact (mul_le_of_le_one_right hs.le hy.le).trans hsd.le
-    · exact mul_eq_zero_of_left (mollifierPotential_eq_zero one_pos hy) _
-  have hpos : ∀ s, 0 < s → s < d → 0 ≤ ∫ ζ, realExt u ζ * I s ζ := by
-    intro s hs hsd
-    have hm := measurable_realExt hu
-    set F : ℂ → ℂ → ℝ := fun ζ z ↦ realExt u ζ * (mollifierKernel s (z - ζ) * φ z) with hF
-    obtain ⟨Cφ, hCφ⟩ := hφ.continuous.bounded_above_of_compact_support hc
-    have hker : ∀ ζ z : ℂ, φ z ≠ 0 → ζ ∉ K → mollifierKernel s (z - ζ) = 0 := by
-      intro ζ z hz hζ
-      refine mollifierKernel_eq_zero hs (le_of_lt ?_)
-      refine hsd.trans (lt_of_not_ge fun h ↦ hζ ?_)
-      refine mem_cthickening_of_dist_le ζ z d _ (subset_tsupport φ hz) ?_
-      rwa [dist_comm, dist_eq_norm]
-    have hFi : Integrable (Function.uncurry F) (volume.prod volume) := by
-      have hb : Integrable (fun p : ℂ × ℂ ↦
-          K.indicator (fun ζ ↦ 4 / (Real.pi * s ^ 2) * |realExt u ζ|) p.1 *
-            (tsupport φ).indicator (fun _ ↦ Cφ) p.2) (volume.prod volume) := by
-        refine Integrable.mul_prod ?_ ?_
-        · exact (integrable_indicator_iff hKc.measurableSet).2 (huK.abs.const_mul _)
-        · exact (integrable_indicator_iff hc.isCompact.measurableSet).2
-            (integrableOn_const hc.isCompact.measure_lt_top.ne)
-      refine hb.mono' ?_ (.of_forall fun p ↦ ?_)
-      · exact ((hm.comp measurable_fst).mul
-          ((((contDiff_mollifierKernel s).continuous.comp (continuous_snd.sub continuous_fst)).mul
-            (hφ.continuous.comp continuous_snd)).measurable)).aestronglyMeasurable
-      obtain ⟨ζ, z⟩ := p
-      simp only [Function.uncurry, hF]
-      by_cases hz : φ z = 0
-      · rw [hz, mul_zero, mul_zero, norm_zero]
-        refine mul_nonneg (indicator_nonneg (fun _ _ ↦ by positivity) _)
-          (indicator_nonneg (fun _ _ ↦ (norm_nonneg _).trans (hCφ 0)) _)
-      by_cases hζ : ζ ∈ K
-      swap
-      · rw [hker ζ z hz hζ, zero_mul, mul_zero, norm_zero, indicator_of_notMem hζ, zero_mul]
-      rw [indicator_of_mem hζ, indicator_of_mem (subset_tsupport φ hz), norm_mul, norm_mul,
-        Real.norm_eq_abs (realExt u ζ),
-        Real.norm_of_nonneg (mollifierKernel_nonneg hs _)]
-      have hk4 : mollifierKernel s (z - ζ) ≤ 4 / (Real.pi * s ^ 2) :=
-        (mollifierKernel_le_indicator hs _).trans (mul_le_of_le_one_right (by positivity)
-          (indicator_le_self' (fun _ _ ↦ zero_le_one) _))
-      calc |realExt u ζ| * (mollifierKernel s (z - ζ) * ‖φ z‖)
-          ≤ |realExt u ζ| * (4 / (Real.pi * s ^ 2) * Cφ) := by
-            gcongr
-            exact hCφ z
-        _ = 4 / (Real.pi * s ^ 2) * |realExt u ζ| * Cφ := by ring
-    -- the two orders of integration
-    have h1 : ∫ ζ, ∫ z, F ζ z = ∫ z, φ z * ∫ ζ, mollifierKernel s (ζ - z) * realExt u ζ := by
-      rw [integral_integral_swap hFi]
-      refine integral_congr_ae (.of_forall fun z ↦ ?_)
-      simp only [hF]
-      rw [← integral_const_mul]
-      refine integral_congr_ae (.of_forall fun ζ ↦ ?_)
-      simp only [mollifierKernel_sub_comm s z ζ]
-      ring
-    have hφu : Integrable fun z ↦ φ z * realExt u z := by
-      have h := (huK.mono_set (self_subset_cthickening _)).mul_continuousOn
-        hφ.continuous.continuousOn hc.isCompact
-      exact (h.integrable_of_forall_notMem_eq_zero fun x hx ↦ by
-        rw [image_eq_zero_of_notMem_tsupport hx, mul_zero]).congr
-        (.of_forall fun x ↦ mul_comm _ _)
-    have hFz : Integrable fun z ↦ φ z * ∫ ζ, mollifierKernel s (ζ - z) * realExt u ζ := by
-      refine hFi.integral_prod_right.congr (.of_forall fun z ↦ ?_)
-      simp only [Function.uncurry, hF]
-      rw [← integral_const_mul]
-      refine integral_congr_ae (.of_forall fun ζ ↦ ?_)
-      simp only [mollifierKernel_sub_comm s z ζ]
-      ring
-    have hle : ∫ z, φ z * realExt u z ≤ ∫ ζ, ∫ z, F ζ z := by
-      rw [h1]
-      refine integral_mono_ae hφu hFz ?_
-      have hbot := (ae_restrict_iff' measurableSet_ball).1 (ae_ne_bot hu hne)
-      filter_upwards [hbot] with z hz
-      by_cases hz0 : φ z = 0
-      · simp [hz0]
-      have hzt := subset_tsupport φ hz0
-      have hball : closedBall z s ⊆ K := fun w hw ↦
-        mem_cthickening_of_dist_le w z d _ hzt ((mem_closedBall.1 hw).trans hsd.le)
-      exact mul_le_mul_of_nonneg_left (le_integral_kernel_mul hu hs hR (hball.trans hKR)
-        (hz (hsupp hzt))) (hφ0 z)
-    have h2 : ∫ ζ, realExt u ζ * (s ^ 2 * I s ζ) =
-        (∫ ζ, ∫ z, F ζ z) - ∫ z, φ z * realExt u z := by
-      have hu' : Integrable fun ζ ↦ φ ζ * realExt u ζ := hφu
-      have hF1 : Integrable fun ζ ↦ ∫ z, F ζ z := hFi.integral_prod_left
-      rw [← integral_sub hF1 hu']
-      refine integral_congr_ae (.of_forall fun ζ ↦ ?_)
-      simp only [hid s hs ζ, hF]
-      rw [integral_const_mul]
-      ring
-    have h3 : ∫ ζ, realExt u ζ * (s ^ 2 * I s ζ) = s ^ 2 * ∫ ζ, realExt u ζ * I s ζ := by
-      rw [← integral_const_mul]
-      exact integral_congr_ae (.of_forall fun ζ ↦ by ring)
-    have h4 : 0 ≤ s ^ 2 * ∫ ζ, realExt u ζ * I s ζ := by
-      rw [← h3, h2]
-      linarith
-    exact nonneg_of_mul_nonneg_right h4 (pow_pos hs 2)
   -- the limit `s → 0`
-  have hlimI : ∀ ζ, Tendsto (fun s ↦ I s ζ) (𝓝[>] 0) (𝓝 ((∫ y, P y) * Δ φ ζ)) := by
+  have hlimI : ∀ ζ, Tendsto (fun s ↦ lapAverage φ s ζ) (𝓝[>] 0) (𝓝 ((∫ y, P y) * Δ φ ζ)) := by
     intro ζ
     rw [← integral_mul_const]
     refine tendsto_integral_filter_of_dominated_convergence (fun y ↦ |P y| * CΔ)
@@ -380,32 +402,46 @@ lemma integral_mul_laplacian_nonneg (hu : IsSubharmonicOn (ball 0 1) u)
       simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
   have hsmall : ∀ᶠ s in 𝓝[>] (0 : ℝ), 0 < s ∧ s < d :=
     Filter.mem_of_superset (Ioo_mem_nhdsGT hd) fun s hs ↦ hs
-  have hlim : Tendsto (fun s ↦ ∫ ζ, realExt u ζ * I s ζ) (𝓝[>] 0)
-      (𝓝 (∫ ζ, realExt u ζ * ((∫ y, P y) * Δ φ ζ))) := by
-    have hm := measurable_realExt hu
-    refine tendsto_integral_filter_of_dominated_convergence
-      (K.indicator fun ζ ↦ |realExt u ζ| * ((∫ y, |P y|) * CΔ))
-      (.of_forall fun s ↦ ?_) ?_ ?_ (.of_forall fun ζ ↦ (hlimI ζ).const_mul _)
-    · refine hm.aestronglyMeasurable.mul ?_
-      refine (StronglyMeasurable.integral_prod_right'
-        (f := fun p : ℂ × ℂ ↦ P p.2 * Δ φ (p.1 + (s : ℂ) * p.2)) ?_).aestronglyMeasurable
-      exact ((hPm.comp measurable_snd).mul (hΔc.comp (by fun_prop :
-        Continuous fun p : ℂ × ℂ ↦ p.1 + (s : ℂ) * p.2)).measurable).stronglyMeasurable
-    · filter_upwards [hsmall] with s hs
-      refine .of_forall fun ζ ↦ ?_
-      by_cases hζ : ζ ∈ K
-      swap
-      · rw [hI0 s hs.1 hs.2 ζ hζ, mul_zero, norm_zero, indicator_of_notMem hζ]
-      rw [indicator_of_mem hζ, norm_mul, Real.norm_eq_abs]
-      refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
-      rw [← integral_mul_const]
-      refine norm_integral_le_of_norm_le (hPi.abs.mul_const _) (.of_forall fun y ↦ ?_)
-      rw [norm_mul, Real.norm_eq_abs]
-      exact mul_le_mul_of_nonneg_left (hCΔ _) (abs_nonneg _)
-    · exact (integrable_indicator_iff hKc.measurableSet).2 (huK.abs.mul_const _)
-  have h0 := ge_of_tendsto hlim (hsmall.mono fun s hs ↦ hpos s hs.1 hs.2)
-  have e : ∫ ζ, realExt u ζ * ((∫ y, P y) * Δ φ ζ) =
-      (∫ y, P y) * ∫ ζ, realExt u ζ * Δ φ ζ := by
+  refine tendsto_integral_filter_of_dominated_convergence
+    (K.indicator fun ζ ↦ |u ζ| * ((∫ y, |P y|) * CΔ))
+    (.of_forall fun s ↦ ?_) ?_ ?_ (.of_forall fun ζ ↦ (hlimI ζ).const_mul _)
+  · refine hm.aestronglyMeasurable.mul ?_
+    refine (StronglyMeasurable.integral_prod_right'
+      (f := fun p : ℂ × ℂ ↦ P p.2 * Δ φ (p.1 + (s : ℂ) * p.2)) ?_).aestronglyMeasurable
+    exact ((hPm.comp measurable_snd).mul (hΔc.comp (by fun_prop :
+      Continuous fun p : ℂ × ℂ ↦ p.1 + (s : ℂ) * p.2)).measurable).stronglyMeasurable
+  · filter_upwards [hsmall] with s hs
+    refine .of_forall fun ζ ↦ ?_
+    by_cases hζ : ζ ∈ K
+    swap
+    · rw [lapAverage_eq_zero hs.1 hs.2 hζ, mul_zero, norm_zero, indicator_of_notMem hζ]
+    rw [indicator_of_mem hζ, norm_mul, Real.norm_eq_abs]
+    refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
+    rw [← integral_mul_const]
+    refine norm_integral_le_of_norm_le (hPi.abs.mul_const _) (.of_forall fun y ↦ ?_)
+    rw [norm_mul, Real.norm_eq_abs]
+    exact mul_le_mul_of_nonneg_left (hCΔ _) (abs_nonneg _)
+  · exact (integrable_indicator_iff hKc.measurableSet).2 (huK.abs.mul_const _)
+
+/-- **`Δu ≥ 0`** in the sense of distributions. -/
+lemma integral_mul_laplacian_nonneg (hu : IsSubharmonicOn (ball 0 1) u)
+    (hne : ∃ z ∈ ball (0 : ℂ) 1, u z ≠ ⊥) {φ : ℂ → ℝ} (hφ : ContDiff ℝ ∞ φ)
+    (hc : HasCompactSupport φ) (hsupp : tsupport φ ⊆ ball 0 1) (hφ0 : ∀ z, 0 ≤ φ z) :
+    0 ≤ ∫ z, realExt u z * Δ φ z := by
+  obtain ⟨d, hd, hdsub⟩ := hc.isCompact.exists_cthickening_subset_open isOpen_ball hsupp
+  set K := cthickening d (tsupport φ)
+  have hKc : IsCompact K := hc.isCompact.cthickening
+  obtain ⟨R, hR, hKR⟩ : ∃ R < 1, K ⊆ closedBall (0 : ℂ) R :=
+    (exists_lt_subset_ball hKc.isClosed hdsub).imp fun R h ↦
+      ⟨h.1, h.2.trans ball_subset_closedBall⟩
+  have huK : IntegrableOn (realExt u) K := integrableOn_realExt hu hne hKc hdsub
+  have hsmall : ∀ᶠ s in 𝓝[>] (0 : ℝ), 0 < s ∧ s < d :=
+    Filter.mem_of_superset (Ioo_mem_nhdsGT hd) fun s hs ↦ hs
+  have hlim := tendsto_integral_mul_lapAverage (measurable_realExt hu) hφ hc hd huK
+  have h0 := ge_of_tendsto hlim (hsmall.mono fun s hs ↦
+    integral_mul_lapAverage_nonneg hu hne hφ hc hsupp hφ0 hs.1 hs.2 hR hKR huK)
+  have e : ∫ ζ, realExt u ζ * ((∫ y, mollifierPotential 1 y) * Δ φ ζ) =
+      (∫ y, mollifierPotential 1 y) * ∫ ζ, realExt u ζ * Δ φ ζ := by
     rw [← integral_const_mul]
     exact integral_congr_ae (.of_forall fun ζ ↦ by ring)
   rw [e] at h0

@@ -401,6 +401,178 @@ lemma circleDefect_eq_of_ae (hu : IsSubharmonicOn (ball 0 1) u) {M R : ℝ} (hR 
       simpa using (tendsto_const_nhds (x := G s)).sub (tendsto_id (x := 𝓝 (0 : ℝ)))
     exact le_of_tendsto hlim (eventually_mem_nhdsWithin.mono key)
 
+/-- `t ↦ μ(D_t) / t` is integrable on the compact intervals of `(0, 1)`. -/
+private theorem intervalIntegrable_measureReal_ball_div
+    (hμ : ∀ K : Set ℂ, IsCompact K → K ⊆ ball 0 1 → μ K < ⊤) {a b : ℝ} (ha : a ∈ Ioo (0 : ℝ) 1)
+    (hb : b ∈ Ioo (0 : ℝ) 1) :
+    IntervalIntegrable (fun t ↦ μ.real (ball 0 t) / t) volume a b := by
+  have hsub : uIcc a b ⊆ Ioo 0 1 := ordConnected_Ioo.uIcc_subset ha hb
+  have hmono : MonotoneOn (fun t ↦ μ.real (ball 0 t)) (uIcc a b) := fun x _ y hy hxy ↦
+    measureReal_mono (ball_subset_ball hxy) (ne_of_lt <|
+      (measure_mono ball_subset_closedBall).trans_lt
+        (hμ _ (isCompact_closedBall _ _) (closedBall_subset_ball (hsub hy).2)))
+  refine hmono.intervalIntegrable.mul_continuousOn (g := fun t ↦ t⁻¹) ?_
+  exact continuousOn_inv₀.mono fun x hx ↦ (hsub hx).1.ne'
+
+/-- The primitive of `μ(D_t) / t` is continuous on `(0, R)`. -/
+private theorem continuousOn_primitive_measureReal_ball_div
+    (hμ : ∀ K : Set ℂ, IsCompact K → K ⊆ ball 0 1 → μ K < ⊤) {R : ℝ} (hR0 : 0 < R)
+    (hR : R < 1) : ContinuousOn (fun s ↦ ∫ t in (R / 2)..s, μ.real (ball 0 t) / t) (Ioo 0 R) := by
+  have hgi : ∀ a b : ℝ, a ∈ Ioo 0 1 → b ∈ Ioo 0 1 →
+      IntervalIntegrable (fun t ↦ μ.real (ball 0 t) / t) volume a b := fun _ _ ↦
+    intervalIntegrable_measureReal_ball_div hμ
+  have hR2 : R / 2 ∈ Ioo (0 : ℝ) 1 := ⟨by positivity, by linarith⟩
+  intro x hx
+  have ha : x / 2 ∈ Ioo (0 : ℝ) 1 := ⟨by linarith [hx.1], by linarith [hx.1, hx.2]⟩
+  have hb : (x + R) / 2 ∈ Ioo (0 : ℝ) 1 := ⟨by linarith [hx.1], by linarith [hx.2]⟩
+  have h := intervalIntegral.continuousOn_primitive_interval'
+    (a := R / 2) (b₁ := min (x / 2) (R / 2)) (b₂ := max ((x + R) / 2) (R / 2)) 
+    (f := fun t ↦ μ.real (ball 0 t) / t)
+    (μ := volume) (hgi _ _ (by
+      rcases min_choice (x / 2) (R / 2) with h | h <;> rw [h]
+      exacts [ha, hR2]) (by
+      rcases max_choice ((x + R) / 2) (R / 2) with h | h <;> rw [h]
+      exacts [hb, hR2]))
+    (mem_uIcc_of_le (min_le_right _ _) (le_max_right _ _))
+  refine (h.continuousAt ?_).continuousWithinAt
+  refine Filter.mem_of_superset (Ioo_mem_nhds (a := x / 2) (b := (x + R) / 2)
+    (by linarith [hx.1]) (by linarith [hx.2])) fun y hy ↦ ?_
+  exact mem_uIcc_of_le ((min_le_left _ _).trans hy.1.le) (hy.2.le.trans (le_max_left _ _))
+
+/-- The defect of `u` on the circles is finite almost everywhere. -/
+private theorem ae_circleDefect_ne_top (hu : IsSubharmonicOn (ball 0 1) u)
+    (hne : ∃ z ∈ ball (0 : ℂ) 1, u z ≠ ⊥) (M : ℝ) {R : ℝ} (hR : R < 1) :
+    ∀ᵐ s, s ∈ Ioo 0 R → circleDefect u M s ≠ ⊤ := by
+  have h := lintegral_mul_circleDefect_ne_top hu hne M hR
+  have h' := ae_lt_top ((ENNReal.measurable_ofReal.comp measurable_id).mul
+    (measurable_circleDefect hu M)) h
+  rw [ae_restrict_iff' measurableSet_Ioo] at h'
+  filter_upwards [h'] with s hs hsR htop
+  have := hs hsR
+  simp [htop, ENNReal.mul_top (ENNReal.ofReal_pos.2 hsR.1).ne'] at this
+
+/-- The circle integrals of `u` are locally integrable on `(0, R)`. -/
+private theorem locallyIntegrableOn_circleInt (hu : IsSubharmonicOn (ball 0 1) u)
+    (hne : ∃ z ∈ ball (0 : ℂ) 1, u z ≠ ⊥) {R : ℝ} (hR : R < 1) :
+    LocallyIntegrableOn (circleInt u) (Ioo 0 R) := by
+  obtain ⟨M, -, hM⟩ := exists_bound hu hR
+  have hfin := ae_circleDefect_ne_top hu hne M hR
+  rw [locallyIntegrableOn_iff isOpen_Ioo.isLocallyClosed]
+  intro K hKR hK
+  rcases K.eq_empty_or_nonempty with rfl | hKne
+  · exact integrableOn_empty
+  obtain ⟨α, hα, hmin⟩ := hK.exists_isMinOn hKne continuousOn_id
+  have hα0 : 0 < α := (hKR hα).1
+  have hFi : IntegrableOn (fun s ↦ (circleDefect u M s).toReal) K := by
+    refine integrable_toReal_of_lintegral_ne_top (measurable_circleDefect hu M).aemeasurable ?_
+    have h1 : ENNReal.ofReal α * ∫⁻ s in K, circleDefect u M s ≤
+        ∫⁻ s in Ioo 0 R, ENNReal.ofReal s * circleDefect u M s := by
+      rw [← lintegral_const_mul _ (measurable_circleDefect hu M)]
+      refine le_trans (setLIntegral_mono' hK.measurableSet fun s hs ↦ ?_)
+        (lintegral_mono_set hKR)
+      gcongr
+      exact hmin hs
+    intro htop
+    rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.2 hα0).ne', top_le_iff] at h1
+    exact lintegral_mul_circleDefect_ne_top hu hne M hR h1
+  refine ((integrableOn_const (C := 2 * Real.pi * M) hK.measure_lt_top.ne).sub hFi).congr ?_
+  filter_upwards [ae_restrict_of_ae hfin, ae_restrict_mem hK.measurableSet] with s hs hsK
+  exact (intervalIntegrable_and_circleInt_eq hu hR hM (hKR hsK) (hs (hKR hsK))).2.symm
+
+/-- The circle integrals of `u` and the primitive of `μ(D_t) / t` have the same derivative, in the
+sense of distributions. -/
+private theorem integral_circleInt_sub_primitive_mul_deriv (hu : IsSubharmonicOn (ball 0 1) u)
+    (hne : ∃ z ∈ ball (0 : ℂ) 1, u z ≠ ⊥)
+    (hμ : ∀ K : Set ℂ, IsCompact K → K ⊆ ball 0 1 → μ K < ⊤)
+    (hΔ : BrOC.IsWeakLaplacian (ball 0 1) (fun z ↦ (u z).toReal) μ) {R : ℝ} (hR0 : 0 < R)
+    (hR : R < 1) {k : ℝ → ℝ} (hk : ContDiff ℝ ∞ k) {α β : ℝ} (hα : 0 < α) (hαβ : α ≤ β)
+    (hβ : β < R) (hsupp : ∀ s, s ∉ Icc α β → k s = 0) :
+    ∫ s in Ioo 0 R, (circleInt u s - ∫ t in (R / 2)..s, μ.real (ball 0 t) / t) * deriv k s
+      = 0 := by
+  set g : ℝ → ℝ := fun t ↦ μ.real (ball 0 t) / t with hg
+  set N : ℝ → ℝ := fun s ↦ ∫ t in (R / 2)..s, g t
+  have hgi : ∀ a b : ℝ, a ∈ Ioo 0 1 → b ∈ Ioo 0 1 → IntervalIntegrable g volume a b :=
+    fun _ _ ↦ intervalIntegrable_measureReal_ball_div hμ
+  have hR2 : R / 2 ∈ Ioo (0 : ℝ) 1 := ⟨by positivity, by linarith⟩
+  have hNc : ContinuousOn N (Ioo 0 R) := continuousOn_primitive_measureReal_ball_div hμ hR0 hR
+  set a := min (α / 2) (R / 2)
+  set b := max ((β + R) / 2) (R / 2)
+  have haI : a ∈ Ioo (0 : ℝ) 1 :=
+    ⟨lt_min (by linarith) (by linarith), (min_le_right _ _).trans_lt hR2.2⟩
+  have hbI : b ∈ Ioo (0 : ℝ) 1 :=
+    ⟨hR2.1.trans_le (le_max_right _ _), max_lt (by linarith) hR2.2⟩
+  have haα : a < α := (min_le_left _ _).trans_lt (by linarith)
+  have hβb : β < b := (by linarith : β < (β + R) / 2).trans_le (le_max_left _ _)
+  have hab : a ≤ b := (min_le_right _ _).trans (le_max_right _ _)
+  have hk0 : ∀ s, s ∉ Ioo a b → k s = 0 := fun s hs ↦
+    hsupp s fun h ↦ hs ⟨haα.trans_le h.1, h.2.trans_lt hβb⟩
+  have hk' : ∀ s, s ∉ Icc α β → deriv k s = 0 := fun s hs ↦ by
+    have : k =ᶠ[𝓝 s] fun _ ↦ 0 := by
+      filter_upwards [isClosed_Icc.isOpen_compl.mem_nhds hs] with x hx using hsupp x hx
+    rw [this.deriv_eq, deriv_const]
+  -- the part of `u`
+  have h1 := integral_circleInt_mul_deriv hu hne hμ hΔ hk hα hαβ (hβ.trans hR) hsupp
+  -- the part of `N`, by parts
+  have hNac : AbsolutelyContinuousOnInterval N a b :=
+    (hgi a b haI hbI).absolutelyContinuousOnInterval_intervalIntegral
+      (mem_uIcc_of_le (min_le_right _ _) (le_max_right _ _))
+  have hkac : AbsolutelyContinuousOnInterval k a b :=
+    (contDiff_infty.1 hk 1).contDiffOn.absolutelyContinuousOnInterval
+  have h2 := hNac.integral_mul_deriv_eq_deriv_mul hkac
+  rw [hk0 a (fun h ↦ lt_irrefl _ h.1), hk0 b (fun h ↦ lt_irrefl _ h.2), mul_zero, mul_zero,
+    sub_zero, zero_sub] at h2
+  have h3 : ∫ x in a..b, deriv N x * k x = ∫ x in a..b, g x * k x := by
+    refine intervalIntegral.integral_congr_ae ?_
+    filter_upwards [(hgi a b haI hbI).ae_hasDerivAt_integral] with x hx hxm
+    rw [(hx (uIoc_subset_uIcc hxm) (R / 2)
+      (mem_uIcc_of_le (min_le_right _ _) (le_max_right _ _))).deriv]
+  rw [h3, intervalIntegral.integral_of_le hab, intervalIntegral.integral_of_le hab] at h2
+  have hsubR : Ioc a b ⊆ Ioo 0 1 := fun x hx ↦
+    ⟨haI.1.trans hx.1, hx.2.trans_lt hbI.2⟩
+  have hin : ∀ s ∈ Icc α β, s ∈ Ioc a b ∧ s ∈ Ioo 0 R ∧ s ∈ Ioo (0 : ℝ) 1 := fun s h ↦
+    ⟨⟨haα.trans_le h.1, h.2.trans hβb.le⟩, ⟨hα.trans_le h.1, h.2.trans_lt hβ⟩,
+      ⟨hα.trans_le h.1, h.2.trans_lt (hβ.trans hR)⟩⟩
+  have hred : ∀ (f : ℝ → ℝ) (S : Set ℝ), (∀ s ∈ Icc α β, s ∈ S) →
+      ∫ s in S, f s * deriv k s = ∫ s, f s * deriv k s := fun f S hS ↦
+    setIntegral_eq_integral_of_forall_compl_eq_zero fun s hs ↦ by
+      rw [hk' s fun h ↦ hs (hS s h), mul_zero]
+  have e1 : ∫ s in Ioo 0 R, N s * deriv k s = ∫ s in Ioc a b, N s * deriv k s := by
+    rw [hred N _ fun s h ↦ (hin s h).2.1, hred N _ fun s h ↦ (hin s h).1]
+  have e2 : ∫ s in Ioo 0 1, k s * (μ.real (ball 0 s) / s) = ∫ s in Ioc a b, g s * k s := by
+    rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun s hs ↦ by
+        rw [hk0 s fun h ↦ hs (hsubR (Ioo_subset_Ioc_self h)), zero_mul],
+      setIntegral_eq_integral_of_forall_compl_eq_zero fun s hs ↦ by
+        rw [hk0 s fun h ↦ hs (Ioo_subset_Ioc_self h), mul_zero]]
+    simp only [hg, mul_comm]
+  have e3 : ∫ s in Ioo 0 R, circleInt u s * deriv k s =
+      ∫ s in Ioo 0 1, circleInt u s * deriv k s := by
+    rw [hred _ _ fun s h ↦ (hin s h).2.1, hred _ _ fun s h ↦ (hin s h).2.2]
+  -- integrability
+  have hk'c : Continuous (deriv k) := hk.continuous_deriv (by norm_cast)
+  have hk'cs : HasCompactSupport (deriv k) :=
+    HasCompactSupport.intro (isCompact_Icc (a := α) (b := β)) hk'
+  have hk't : tsupport (deriv k) ⊆ Ioo 0 R :=
+    (closure_minimal (fun s hs ↦ by_contra fun h ↦ Function.mem_support.1 hs (hk' s h))
+      isClosed_Icc).trans fun s h ↦ (hin s h).2.1
+  have hmul : ∀ f : ℝ → ℝ, LocallyIntegrableOn f (Ioo 0 R) →
+      IntegrableOn (fun s ↦ f s * deriv k s) (Ioo 0 R) := fun f hf ↦ by
+    have hK := hf.integrableOn_compact_subset hk't hk'cs
+    exact ((hK.mul_continuousOn hk'c.continuousOn hk'cs).integrable_of_forall_notMem_eq_zero
+      fun x hx ↦ by rw [image_eq_zero_of_notMem_tsupport hx, mul_zero]).integrableOn
+  have hNl : LocallyIntegrableOn N (Ioo 0 R) := hNc.locallyIntegrableOn measurableSet_Ioo
+  have hcl := locallyIntegrableOn_circleInt hu hne hR
+  simp only [sub_mul]
+  rw [integral_sub (hmul _ hcl) (hmul _ hNl), e1, e3, h1, h2, e2, sub_self]
+
+/-- An almost everywhere nonnegativity on `(0, R)` holds everywhere for a continuous function. -/
+private theorem nonneg_of_ae_nonneg {G : ℝ → ℝ} {R s : ℝ} (hG : ContinuousOn G (Ioo 0 R))
+    (h : ∀ᵐ x, x ∈ Ioo 0 R → 0 ≤ G x) (hs : s ∈ Ioo 0 R) : 0 ≤ G s := by
+  have hcl : s ∈ closure (Ioo 0 R ∩ {x | x ∈ Ioo 0 R → 0 ≤ G x}) :=
+    (Measure.dense_of_ae h).open_subset_closure_inter isOpen_Ioo hs
+  obtain ⟨x, hx, hlim⟩ := mem_closure_iff_seq_limit.1 hcl
+  exact ge_of_tendsto' (((hG.continuousAt (isOpen_Ioo.mem_nhds hs)).tendsto).comp hlim)
+    fun n ↦ (hx n).2 (hx n).1
+
 /-- **The circle integrals of `u`**: on `(0, R)` they are the primitive of `μ(D_t) / t`, up to a
 constant. -/
 lemma exists_circleInt_eq (hu : IsSubharmonicOn (ball 0 1) u)
@@ -412,138 +584,15 @@ lemma exists_circleInt_eq (hu : IsSubharmonicOn (ball 0 1) u)
       IntegrableOn (fun t ↦ (u (circleMap 0 s t)).toReal) (Ioc 0 (2 * Real.pi)) ∧
         circleInt u s = C + ∫ t in (R / 2)..s, μ.real (ball 0 t) / t := by
   obtain ⟨M, -, hM⟩ := exists_bound hu hR
-  set g : ℝ → ℝ := fun t ↦ μ.real (ball 0 t) / t with hg
-  set N : ℝ → ℝ := fun s ↦ ∫ t in (R / 2)..s, g t
-  have hgi : ∀ a b : ℝ, a ∈ Ioo 0 1 → b ∈ Ioo 0 1 → IntervalIntegrable g volume a b := by
-    intro a b ha hb
-    have hsub : uIcc a b ⊆ Ioo 0 1 := ordConnected_Ioo.uIcc_subset ha hb
-    have hmono : MonotoneOn (fun t ↦ μ.real (ball 0 t)) (uIcc a b) := fun x _ y hy hxy ↦
-      measureReal_mono (ball_subset_ball hxy) (ne_of_lt <|
-        (measure_mono ball_subset_closedBall).trans_lt
-          (hμ _ (isCompact_closedBall _ _) (closedBall_subset_ball (hsub hy).2)))
-    refine hmono.intervalIntegrable.mul_continuousOn (g := fun t ↦ t⁻¹) ?_
-    exact continuousOn_inv₀.mono fun x hx ↦ (hsub hx).1.ne'
-  have hR2 : R / 2 ∈ Ioo (0 : ℝ) 1 := ⟨by positivity, by linarith⟩
-  have hNc : ContinuousOn N (Ioo 0 R) := by
-    intro x hx
-    have ha : x / 2 ∈ Ioo (0 : ℝ) 1 := ⟨by linarith [hx.1], by linarith [hx.1, hx.2]⟩
-    have hb : (x + R) / 2 ∈ Ioo (0 : ℝ) 1 := ⟨by linarith [hx.1], by linarith [hx.2]⟩
-    have h := intervalIntegral.continuousOn_primitive_interval'
-      (a := R / 2) (b₁ := min (x / 2) (R / 2)) (b₂ := max ((x + R) / 2) (R / 2)) (f := g)
-      (μ := volume) (hgi _ _ (by
-        rcases min_choice (x / 2) (R / 2) with h | h <;> rw [h]
-        exacts [ha, hR2]) (by
-        rcases max_choice ((x + R) / 2) (R / 2) with h | h <;> rw [h]
-        exacts [hb, hR2]))
-      (mem_uIcc_of_le (min_le_right _ _) (le_max_right _ _))
-    refine (h.continuousAt ?_).continuousWithinAt
-    refine Filter.mem_of_superset (Ioo_mem_nhds (a := x / 2) (b := (x + R) / 2)
-      (by linarith [hx.1]) (by linarith [hx.2])) fun y hy ↦ ?_
-    exact mem_uIcc_of_le ((min_le_left _ _).trans hy.1.le) (hy.2.le.trans (le_max_left _ _))
+  set N : ℝ → ℝ := fun s ↦ ∫ t in (R / 2)..s, μ.real (ball 0 t) / t
+  have hNc : ContinuousOn N (Ioo 0 R) := continuousOn_primitive_measureReal_ball_div hμ hR0 hR
   -- the circle integrals are a.e. given by the defect
-  have hfin : ∀ᵐ s, s ∈ Ioo 0 R → circleDefect u M s ≠ ⊤ := by
-    have h := lintegral_mul_circleDefect_ne_top hu hne M hR
-    have h' := ae_lt_top ((ENNReal.measurable_ofReal.comp measurable_id).mul
-      (measurable_circleDefect hu M)) h
-    rw [ae_restrict_iff' measurableSet_Ioo] at h'
-    filter_upwards [h'] with s hs hsR htop
-    have := hs hsR
-    simp [htop, ENNReal.mul_top (ENNReal.ofReal_pos.2 hsR.1).ne'] at this
-  have hDloc : LocallyIntegrableOn (fun s ↦ circleInt u s - N s) (Ioo 0 R) := by
-    refine LocallyIntegrableOn.sub ?_ (hNc.locallyIntegrableOn measurableSet_Ioo)
-    rw [locallyIntegrableOn_iff isOpen_Ioo.isLocallyClosed]
-    intro K hKR hK
-    rcases K.eq_empty_or_nonempty with rfl | hKne
-    · exact integrableOn_empty
-    obtain ⟨α, hα, hmin⟩ := hK.exists_isMinOn hKne continuousOn_id
-    have hα0 : 0 < α := (hKR hα).1
-    have hFi : IntegrableOn (fun s ↦ (circleDefect u M s).toReal) K := by
-      refine integrable_toReal_of_lintegral_ne_top (measurable_circleDefect hu M).aemeasurable ?_
-      have h1 : ENNReal.ofReal α * ∫⁻ s in K, circleDefect u M s ≤
-          ∫⁻ s in Ioo 0 R, ENNReal.ofReal s * circleDefect u M s := by
-        rw [← lintegral_const_mul _ (measurable_circleDefect hu M)]
-        refine le_trans (setLIntegral_mono' hK.measurableSet fun s hs ↦ ?_)
-          (lintegral_mono_set hKR)
-        gcongr
-        exact hmin hs
-      intro htop
-      rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.2 hα0).ne', top_le_iff] at h1
-      exact lintegral_mul_circleDefect_ne_top hu hne M hR h1
-    refine ((integrableOn_const (C := 2 * Real.pi * M) hK.measure_lt_top.ne).sub hFi).congr ?_
-    filter_upwards [ae_restrict_of_ae hfin, ae_restrict_mem hK.measurableSet] with s hs hsK
-    exact (intervalIntegrable_and_circleInt_eq hu hR hM (hKR hsK) (hs (hKR hsK))).2.symm
-  obtain ⟨C, hC⟩ : ∃ C : ℝ, ∀ᵐ s, s ∈ Ioo 0 R → circleInt u s - N s = C := by
-    refine ae_eq_const_of_integral_mul_deriv_eq_zero hR0 hDloc fun k hk α β hα hαβ hβ hsupp ↦ ?_
-    set a := min (α / 2) (R / 2)
-    set b := max ((β + R) / 2) (R / 2)
-    have haI : a ∈ Ioo (0 : ℝ) 1 :=
-      ⟨lt_min (by linarith) (by linarith), (min_le_right _ _).trans_lt hR2.2⟩
-    have hbI : b ∈ Ioo (0 : ℝ) 1 :=
-      ⟨hR2.1.trans_le (le_max_right _ _), max_lt (by linarith) hR2.2⟩
-    have haα : a < α := (min_le_left _ _).trans_lt (by linarith)
-    have hβb : β < b := (by linarith : β < (β + R) / 2).trans_le (le_max_left _ _)
-    have hab : a ≤ b := (min_le_right _ _).trans (le_max_right _ _)
-    have hk0 : ∀ s, s ∉ Ioo a b → k s = 0 := fun s hs ↦
-      hsupp s fun h ↦ hs ⟨haα.trans_le h.1, h.2.trans_lt hβb⟩
-    have hk' : ∀ s, s ∉ Icc α β → deriv k s = 0 := fun s hs ↦ by
-      have : k =ᶠ[𝓝 s] fun _ ↦ 0 := by
-        filter_upwards [isClosed_Icc.isOpen_compl.mem_nhds hs] with x hx using hsupp x hx
-      rw [this.deriv_eq, deriv_const]
-    -- the part of `u`
-    have h1 := integral_circleInt_mul_deriv hu hne hμ hΔ hk hα hαβ (hβ.trans hR) hsupp
-    -- the part of `N`, by parts
-    have hNac : AbsolutelyContinuousOnInterval N a b :=
-      (hgi a b haI hbI).absolutelyContinuousOnInterval_intervalIntegral
-        (mem_uIcc_of_le (min_le_right _ _) (le_max_right _ _))
-    have hkac : AbsolutelyContinuousOnInterval k a b :=
-      (contDiff_infty.1 hk 1).contDiffOn.absolutelyContinuousOnInterval
-    have h2 := hNac.integral_mul_deriv_eq_deriv_mul hkac
-    rw [hk0 a (fun h ↦ lt_irrefl _ h.1), hk0 b (fun h ↦ lt_irrefl _ h.2), mul_zero, mul_zero,
-      sub_zero, zero_sub] at h2
-    have h3 : ∫ x in a..b, deriv N x * k x = ∫ x in a..b, g x * k x := by
-      refine intervalIntegral.integral_congr_ae ?_
-      filter_upwards [(hgi a b haI hbI).ae_hasDerivAt_integral] with x hx hxm
-      rw [(hx (uIoc_subset_uIcc hxm) (R / 2)
-        (mem_uIcc_of_le (min_le_right _ _) (le_max_right _ _))).deriv]
-    rw [h3, intervalIntegral.integral_of_le hab, intervalIntegral.integral_of_le hab] at h2
-    have hsubR : Ioc a b ⊆ Ioo 0 1 := fun x hx ↦
-      ⟨haI.1.trans hx.1, hx.2.trans_lt hbI.2⟩
-    have hin : ∀ s ∈ Icc α β, s ∈ Ioc a b ∧ s ∈ Ioo 0 R ∧ s ∈ Ioo (0 : ℝ) 1 := fun s h ↦
-      ⟨⟨haα.trans_le h.1, h.2.trans hβb.le⟩, ⟨hα.trans_le h.1, h.2.trans_lt hβ⟩,
-        ⟨hα.trans_le h.1, h.2.trans_lt (hβ.trans hR)⟩⟩
-    have hred : ∀ (f : ℝ → ℝ) (S : Set ℝ), (∀ s ∈ Icc α β, s ∈ S) →
-        ∫ s in S, f s * deriv k s = ∫ s, f s * deriv k s := fun f S hS ↦
-      setIntegral_eq_integral_of_forall_compl_eq_zero fun s hs ↦ by
-        rw [hk' s fun h ↦ hs (hS s h), mul_zero]
-    have e1 : ∫ s in Ioo 0 R, N s * deriv k s = ∫ s in Ioc a b, N s * deriv k s := by
-      rw [hred N _ fun s h ↦ (hin s h).2.1, hred N _ fun s h ↦ (hin s h).1]
-    have e2 : ∫ s in Ioo 0 1, k s * (μ.real (ball 0 s) / s) = ∫ s in Ioc a b, g s * k s := by
-      rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun s hs ↦ by
-          rw [hk0 s fun h ↦ hs (hsubR (Ioo_subset_Ioc_self h)), zero_mul],
-        setIntegral_eq_integral_of_forall_compl_eq_zero fun s hs ↦ by
-          rw [hk0 s fun h ↦ hs (Ioo_subset_Ioc_self h), mul_zero]]
-      simp only [hg, mul_comm]
-    have e3 : ∫ s in Ioo 0 R, circleInt u s * deriv k s =
-        ∫ s in Ioo 0 1, circleInt u s * deriv k s := by
-      rw [hred _ _ fun s h ↦ (hin s h).2.1, hred _ _ fun s h ↦ (hin s h).2.2]
-    -- integrability
-    have hk'c : Continuous (deriv k) := hk.continuous_deriv (by norm_cast)
-    have hk'cs : HasCompactSupport (deriv k) :=
-      HasCompactSupport.intro (isCompact_Icc (a := α) (b := β)) hk'
-    have hk't : tsupport (deriv k) ⊆ Ioo 0 R :=
-      (closure_minimal (fun s hs ↦ by_contra fun h ↦ Function.mem_support.1 hs (hk' s h))
-        isClosed_Icc).trans fun s h ↦ (hin s h).2.1
-    have hmul : ∀ f : ℝ → ℝ, LocallyIntegrableOn f (Ioo 0 R) →
-        IntegrableOn (fun s ↦ f s * deriv k s) (Ioo 0 R) := fun f hf ↦ by
-      have hK := hf.integrableOn_compact_subset hk't hk'cs
-      exact ((hK.mul_continuousOn hk'c.continuousOn hk'cs).integrable_of_forall_notMem_eq_zero
-        fun x hx ↦ by rw [image_eq_zero_of_notMem_tsupport hx, mul_zero]).integrableOn
-    have hNl : LocallyIntegrableOn N (Ioo 0 R) := hNc.locallyIntegrableOn measurableSet_Ioo
-    have hcl : LocallyIntegrableOn (circleInt u) (Ioo 0 R) := by
-      have := hDloc.add hNl
-      simpa only [Pi.add_def, sub_add_cancel] using this
-    simp only [sub_mul]
-    rw [integral_sub (hmul _ hcl) (hmul _ hNl), e1, e3, h1, h2, e2, sub_self]
+  have hfin := ae_circleDefect_ne_top hu hne M hR
+  have hDloc : LocallyIntegrableOn (fun s ↦ circleInt u s - N s) (Ioo 0 R) :=
+    (locallyIntegrableOn_circleInt hu hne hR).sub (hNc.locallyIntegrableOn measurableSet_Ioo)
+  obtain ⟨C, hC⟩ : ∃ C : ℝ, ∀ᵐ s, s ∈ Ioo 0 R → circleInt u s - N s = C :=
+    ae_eq_const_of_integral_mul_deriv_eq_zero hR0 hDloc fun k hk α β hα hαβ hβ hsupp ↦
+      integral_circleInt_sub_primitive_mul_deriv hu hne hμ hΔ hR0 hR hk hα hαβ hβ hsupp
   have hGc : ContinuousOn (fun s ↦ 2 * Real.pi * M - C - N s) (Ioo 0 R) :=
     continuousOn_const.sub hNc
   have hae : ∀ᵐ s, s ∈ Ioo 0 R →
@@ -559,16 +608,11 @@ lemma exists_circleInt_eq (hu : IsSubharmonicOn (ball 0 1) u)
   refine ⟨hi, ?_⟩
   -- the value of the constant, at every point
   have hG0 : 0 ≤ 2 * Real.pi * M - C - N s := by
-    have : ∀ᵐ x, x ∈ Ioo 0 R → 0 ≤ 2 * Real.pi * M - C - N x := by
-      filter_upwards [hC, hfin] with x h1 h2 hx
-      have h3 := (intervalIntegrable_and_circleInt_eq hu hR hM hx (h2 hx)).2
-      have h4 : 0 ≤ (circleDefect u M x).toReal := ENNReal.toReal_nonneg
-      linarith [h1 hx]
-    have hcl : s ∈ closure (Ioo 0 R ∩ {x | x ∈ Ioo 0 R → 0 ≤ 2 * Real.pi * M - C - N x}) :=
-      (Measure.dense_of_ae this).open_subset_closure_inter isOpen_Ioo hs
-    obtain ⟨x, hx, hlim⟩ := mem_closure_iff_seq_limit.1 hcl
-    exact ge_of_tendsto' (((hGc.continuousAt (isOpen_Ioo.mem_nhds hs)).tendsto).comp hlim)
-      fun n ↦ (hx n).2 (hx n).1
+    refine nonneg_of_ae_nonneg (G := fun x ↦ 2 * Real.pi * M - C - N x) hGc ?_ hs
+    filter_upwards [hC, hfin] with x h1 h2 hx
+    have h3 := (intervalIntegrable_and_circleInt_eq hu hR hM hx (h2 hx)).2
+    have h4 : 0 ≤ (circleDefect u M x).toReal := ENNReal.toReal_nonneg
+    linarith [h1 hx]
   have hval' : (circleDefect u M s).toReal = 2 * Real.pi * M - C - N s := by
     rw [hF, ENNReal.toReal_ofReal hG0]
   change circleInt u s = C + N s

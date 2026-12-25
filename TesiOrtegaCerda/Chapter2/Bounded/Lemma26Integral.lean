@@ -53,6 +53,14 @@ theorem continuousOn_setIntegral_ball {f : ℂ × ℂ → ℝ} (hf : Continuous 
   refine continuous_parametric_integral_of_continuous ?_ (isCompact_Icc.prod isCompact_Icc)
   cases swp <;> simp only [Bool.cond_false, Bool.cond_true] <;> unfold circleMap <;> fun_prop
 
+/-- A function which is continuous on the closed bidisc has a continuous extension. -/
+private theorem exists_continuous_eqOn {U : ℂ × ℂ → ℝ} (hUc : ContinuousOn U (closedBall 0 1)) :
+    ∃ V : ℂ × ℂ → ℝ, Continuous V ∧ EqOn V U (closedBall 0 1) := by
+  obtain ⟨V, hV⟩ := ContinuousMap.exists_restrict_eq (Y := ℝ) isClosed_closedBall
+    ⟨_, continuousOn_iff_continuous_domRestrict.1 hUc⟩
+  exact ⟨V, V.continuous, fun z hz ↦ congrArg (fun f : C(closedBall (0 : ℂ × ℂ) 1, ℝ) ↦
+    f ⟨z, hz⟩) hV⟩
+
 /-- The integral of `U` over a disc of a slice is bounded by the integral on the circle and the
 mass of the slice. -/
 private theorem slice_le {U : ℂ × ℂ → ℝ} (hU2 : ContDiffOn ℝ 2 U (closedBall 0 1))
@@ -90,6 +98,101 @@ private theorem slice_le {U : ℂ × ℂ → ℝ} (hU2 : ContDiffOn ℝ 2 U (clo
   rw [one_mul] at h5 h6
   linarith
 
+/-- The slice bound `slice_le`, integrated in the other variable over a circle. The boolean `b`
+says which variable is integrated over the disc: the first if `false`, the second if `true`. -/
+private theorem integral_setIntegral_slice_le {U V lapw : ℂ × ℂ → ℝ}
+    (hU2 : ContDiffOn ℝ 2 U (closedBall 0 1))
+    (hU0 : ∀ z ∈ closedBall (0 : ℂ × ℂ) 1, 0 ≤ U z) (hVc : Continuous V)
+    (hVU : EqOn V U (closedBall 0 1)) (hlc : Continuous lapw) {s : ℝ} (hs : s ∈ Ioo (0 : ℝ) 1)
+    (b : Bool) (ι : ℝ → ℂ → ℂ × ℂ)
+    (hι : ∀ β a, ι β a = cond b (circleMap 0 s β, a) (a, circleMap 0 s β))
+    (hΔ : ∀ β, ∀ a ∈ ball (0 : ℂ) 1, Δ (U ∘ ι β) a = -lapw (ι β a))
+    (h0 : ∀ z ∈ ball (0 : ℂ × ℂ) 1, 0 ≤ lapw z) :
+    ∫ β in (0)..(2 * π), ∫ a in ball (0 : ℂ) s, V (ι β a)
+      ≤ (∫ β in (0)..(2 * π), ∫ θ in (0)..(2 * π), V (ι β (circleMap 0 s θ))) / 2
+        + ∫ β in (0)..(2 * π), ∫ a in ball (0 : ℂ) s, lapw (ι β a) / 4 := by
+  have hmemc : ∀ a b : ℂ, ‖a‖ ≤ 1 → ‖b‖ ≤ 1 → (a, b) ∈ closedBall (0 : ℂ × ℂ) 1 :=
+    fun a b ha hb ↦ by rw [mem_closedBall_zero_iff, Prod.norm_def]; exact max_le ha hb
+  have hmem1 : ∀ a b : ℂ, ‖a‖ < 1 → ‖b‖ < 1 → (a, b) ∈ ball (0 : ℂ × ℂ) 1 := fun a b ha hb ↦ by
+    rw [mem_ball_zero_iff, Prod.norm_def]; exact max_lt ha hb
+  have hbn : ∀ β : ℝ, ‖circleMap 0 s β‖ < 1 := fun β ↦ by
+    rw [norm_circleMap_zero, abs_of_pos hs.1]; exact hs.2
+  have hιb : ∀ β, ∀ a ∈ ball (0 : ℂ) 1, ι β a ∈ ball (0 : ℂ × ℂ) 1 := by
+    intro β a ha
+    rw [hι]
+    cases b
+    · exact hmem1 _ _ (mem_ball_zero_iff.1 ha) (hbn β)
+    · exact hmem1 _ _ (hbn β) (mem_ball_zero_iff.1 ha)
+  have hVU' : ∀ β a, ‖a‖ ≤ 1 → V (ι β a) = U (ι β a) := by
+    intro β a ha
+    refine hVU ?_
+    rw [hι]
+    cases b
+    · exact hmemc _ _ ha (hbn β).le
+    · exact hmemc _ _ (hbn β).le ha
+  have s1 : ∀ β : ℝ, ∫ a in ball (0 : ℂ) s, V (ι β a)
+      ≤ (∫ θ in (0)..(2 * π), V (ι β (circleMap 0 s θ))) / 2
+        + ∫ a in ball (0 : ℂ) s, lapw (ι β a) / 4 := by
+    intro β
+    have hιc : ContDiff ℝ 2 (ι β) := by
+      rw [funext (hι β)]
+      cases b
+      · exact contDiff_id.prodMk contDiff_const
+      · exact contDiff_const.prodMk contDiff_id
+    have h := slice_le hU2 hU0 hs (ι β) lapw (hιb β) hιc (hΔ β)
+      fun a ha ↦ h0 _ (hιb β a ha)
+    have e1 : ∫ a in ball (0 : ℂ) s, V (ι β a) = ∫ a in ball (0 : ℂ) s, U (ι β a) :=
+      setIntegral_congr_fun measurableSet_ball fun a ha ↦
+        hVU' _ _ ((mem_ball_zero_iff.1 ha).le.trans hs.2.le)
+    have e2 : ∫ θ in (0)..(2 * π), V (ι β (circleMap 0 s θ))
+        = ∫ θ in (0)..(2 * π), U (ι β (circleMap 0 s θ)) :=
+      intervalIntegral.integral_congr fun θ _ ↦ hVU' _ _ (hbn θ).le
+    rw [e1, e2]
+    exact h
+  -- integrate in the angle
+  have hc : ∀ g : ℂ × ℂ → ℝ, Continuous g →
+      Continuous fun β ↦ ∫ a in ball (0 : ℂ) s, g (ι β a) := by
+    intro g hg
+    have := (continuousOn_setIntegral_ball hg b).comp
+      (continuous_const.prodMk continuous_id : Continuous fun β : ℝ ↦ (s, β))
+    simpa [Function.comp_def, hs.1.le, hι] using this
+  have i1 := hc V hVc
+  have j1 := hc (fun z ↦ lapw z / 4) (hlc.div_const 4)
+  have k1 : Continuous fun β ↦ ∫ θ in (0)..(2 * π), V (ι β (circleMap 0 s θ)) := by
+    refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
+      (f := fun β θ ↦ V (ι β (circleMap 0 s θ))) ?_ 0 (2 * π)
+    simp only [hι]
+    unfold Function.uncurry circleMap
+    cases b <;> dsimp only [Bool.cond_false, Bool.cond_true] <;> fun_prop
+  have m1 := intervalIntegral.integral_mono_on (μ := volume) Real.two_pi_pos.le
+    (i1.intervalIntegrable _ _)
+    (((k1.div_const 2).add j1).intervalIntegrable _ _) fun β _ ↦ s1 β
+  simp only [Pi.add_apply] at m1
+  rwa [intervalIntegral.integral_add ((k1.div_const 2).intervalIntegrable _ _)
+    (j1.intervalIntegrable _ _), intervalIntegral.integral_div] at m1
+
+/-- The slice masses on the torus, integrated over the circle. -/
+private theorem integral_slice_mass_le {w : ℂ × ℂ → ℝ} {M : ℝ} (hw : ContDiff ℝ ∞ w)
+    (hM : ∀ z ∈ COC.torus 1 1, (∫ ζ in ZB.disc, lap₁ w (ζ, z.2) / 4)
+      + ∫ ζ in ZB.disc, lap₂ w (z.1, ζ) / 4 ≤ M) :
+    (∫ β in (0)..(2 * π), ∫ a in ball (0 : ℂ) 1, lap₁ w (a, circleMap 0 1 β) / 4)
+      + (∫ β in (0)..(2 * π), ∫ a in ball (0 : ℂ) 1, lap₂ w (circleMap 0 1 β, a) / 4)
+      ≤ 2 * π * M := by
+  obtain ⟨hc1, hc2⟩ := continuous_lap₁_lap₂ hw
+  have j1 : Continuous fun β ↦ ∫ a in ball (0 : ℂ) 1, lap₁ w (a, circleMap 0 1 β) / 4 := by
+    have := (continuousOn_setIntegral_ball (hc1.div_const 4) false).comp
+      (continuous_const.prodMk continuous_id : Continuous fun β : ℝ ↦ ((1 : ℝ), β))
+    simpa [Function.comp_def] using this
+  have j2 : Continuous fun β ↦ ∫ a in ball (0 : ℂ) 1, lap₂ w (circleMap 0 1 β, a) / 4 := by
+    have := (continuousOn_setIntegral_ball (hc2.div_const 4) true).comp
+      (continuous_const.prodMk continuous_id : Continuous fun β : ℝ ↦ ((1 : ℝ), β))
+    simpa [Function.comp_def] using this
+  rw [← intervalIntegral.integral_add (j1.intervalIntegrable _ _) (j2.intervalIntegrable _ _)]
+  refine (intervalIntegral.integral_mono_on (g := fun _ ↦ M) Real.two_pi_pos.le
+    ((j1.add j2).intervalIntegrable _ _) intervalIntegrable_const fun β _ ↦ ?_).trans_eq
+    (by simp)
+  exact hM (circleMap 0 1 β, circleMap 0 1 β) ⟨by simp, by simp⟩
+
 /-- The cross integral over the boundary is bounded by the integral over the torus and the slice
 masses on the torus. -/
 theorem crossIntegral_one_le {w U : ℂ × ℂ → ℝ} {M : ℝ} (hw : ContDiff ℝ ∞ w)
@@ -105,11 +208,7 @@ theorem crossIntegral_one_le {w U : ℂ × ℂ → ℝ} {M : ℝ} (hw : ContDiff
   have hUc : ContinuousOn U (closedBall 0 1) := hU2.continuousOn
   have hmemc : ∀ a b : ℂ, ‖a‖ ≤ 1 → ‖b‖ ≤ 1 → (a, b) ∈ closedBall (0 : ℂ × ℂ) 1 :=
     fun a b ha hb ↦ by rw [mem_closedBall_zero_iff, Prod.norm_def]; exact max_le ha hb
-  obtain ⟨V, hVc, hVU⟩ : ∃ V : ℂ × ℂ → ℝ, Continuous V ∧ EqOn V U (closedBall 0 1) := by
-    obtain ⟨V, hV⟩ := ContinuousMap.exists_restrict_eq (Y := ℝ) isClosed_closedBall
-      ⟨_, continuousOn_iff_continuous_domRestrict.1 hUc⟩
-    exact ⟨V, V.continuous, fun z hz ↦ congrArg (fun f : C(closedBall (0 : ℂ × ℂ) 1, ℝ) ↦
-      f ⟨z, hz⟩) hV⟩
+  obtain ⟨V, hVc, hVU⟩ := exists_continuous_eqOn hUc
   have hnc : ∀ s ∈ Icc (0 : ℝ) 1, ∀ a : ℝ, ‖circleMap 0 s a‖ ≤ 1 := fun s hs a ↦ by
     rw [norm_circleMap_zero, abs_of_nonneg hs.1]; exact hs.2
   have hVU' : ∀ a b : ℂ, ‖a‖ ≤ 1 → ‖b‖ ≤ 1 → V (a, b) = U (a, b) := fun a b ha hb ↦
@@ -145,93 +244,23 @@ theorem crossIntegral_one_le {w U : ℂ × ℂ → ℝ} {M : ℝ} (hw : ContDiff
     fun_prop
   have hlt : ∀ s ∈ Ioo (0 : ℝ) 1, I₁ s + I₂ s ≤ T s + (Φ₁ s + Φ₂ s) := by
     intro s hs
-    have hsc : s ∈ Icc (0 : ℝ) 1 := Ioo_subset_Icc_self hs
     have hmem1 : ∀ a b : ℂ, ‖a‖ < 1 → ‖b‖ < 1 → (a, b) ∈ ball (0 : ℂ × ℂ) 1 := fun a b ha hb ↦ by
       rw [mem_ball_zero_iff, Prod.norm_def]; exact max_lt ha hb
     have hbn : ∀ β : ℝ, ‖circleMap 0 s β‖ < 1 := fun β ↦ by
       rw [norm_circleMap_zero, abs_of_pos hs.1]; exact hs.2
-    have s1 : ∀ β : ℝ, ∫ a in ball (0 : ℂ) s, V (a, circleMap 0 s β)
-        ≤ (∫ θ in (0)..(2 * π), V (circleMap 0 s θ, circleMap 0 s β)) / 2
-          + ∫ a in ball (0 : ℂ) s, lap₁ w (a, circleMap 0 s β) / 4 := by
-      intro β
-      have h := slice_le hU2 hU0 hs (fun a ↦ (a, circleMap 0 s β)) (lap₁ w)
-        (fun a ha ↦ hmem1 _ _ (mem_ball_zero_iff.1 ha) (hbn β))
-        (contDiff_id.prodMk contDiff_const) (fun a ha ↦ by
-          have hz := hmem1 _ _ (mem_ball_zero_iff.1 ha) (hbn β)
-          change Δ (fun a ↦ U (a, circleMap 0 s β)) a = _
-          rw [laplacian_slice_fst isOpen_ball (hU2.mono ball_subset_closedBall) hz]
-          exact (hUat _ hz).1) (fun a ha ↦ by
-          have hz := hmem1 _ _ (mem_ball_zero_iff.1 ha) (hbn β)
-          linarith [h11 _ (ball_subset_closedBall hz)])
-      have e1 : ∫ a in ball (0 : ℂ) s, V (a, circleMap 0 s β)
-          = ∫ a in ball (0 : ℂ) s, U (a, circleMap 0 s β) :=
-        setIntegral_congr_fun measurableSet_ball fun a ha ↦
-          hVU' _ _ ((mem_ball_zero_iff.1 ha).le.trans hsc.2) (hbn β).le
-      have e2 : ∫ θ in (0)..(2 * π), V (circleMap 0 s θ, circleMap 0 s β)
-          = ∫ θ in (0)..(2 * π), U (circleMap 0 s θ, circleMap 0 s β) :=
-        intervalIntegral.integral_congr fun θ _ ↦ hVU' _ _ (hbn θ).le (hbn β).le
-      rw [e1, e2]
-      exact h
-    have s2 : ∀ β : ℝ, ∫ a in ball (0 : ℂ) s, V (circleMap 0 s β, a)
-        ≤ (∫ θ in (0)..(2 * π), V (circleMap 0 s β, circleMap 0 s θ)) / 2
-          + ∫ a in ball (0 : ℂ) s, lap₂ w (circleMap 0 s β, a) / 4 := by
-      intro β
-      have h := slice_le hU2 hU0 hs (fun a ↦ (circleMap 0 s β, a)) (lap₂ w)
-        (fun a ha ↦ hmem1 _ _ (hbn β) (mem_ball_zero_iff.1 ha))
-        (contDiff_const.prodMk contDiff_id) (fun a ha ↦ by
-          have hz := hmem1 _ _ (hbn β) (mem_ball_zero_iff.1 ha)
-          change Δ (fun a ↦ U (circleMap 0 s β, a)) a = _
-          rw [laplacian_slice_snd isOpen_ball (hU2.mono ball_subset_closedBall) hz]
-          exact (hUat _ hz).2) (fun a ha ↦ by
-          have hz := hmem1 _ _ (hbn β) (mem_ball_zero_iff.1 ha)
-          linarith [h22 _ (ball_subset_closedBall hz)])
-      have e1 : ∫ a in ball (0 : ℂ) s, V (circleMap 0 s β, a)
-          = ∫ a in ball (0 : ℂ) s, U (circleMap 0 s β, a) :=
-        setIntegral_congr_fun measurableSet_ball fun a ha ↦
-          hVU' _ _ (hbn β).le ((mem_ball_zero_iff.1 ha).le.trans hsc.2)
-      have e2 : ∫ θ in (0)..(2 * π), V (circleMap 0 s β, circleMap 0 s θ)
-          = ∫ θ in (0)..(2 * π), U (circleMap 0 s β, circleMap 0 s θ) :=
-        intervalIntegral.integral_congr fun θ _ ↦ hVU' _ _ (hbn β).le (hbn θ).le
-      rw [e1, e2]
-      exact h
-    -- integrate in the angle
-    have i1 : Continuous fun β ↦ ∫ a in ball (0 : ℂ) s, V (a, circleMap 0 s β) := by
-      have := (continuousOn_setIntegral_ball hVc false).comp
-        (continuous_const.prodMk continuous_id : Continuous fun β : ℝ ↦ (s, β))
-      simpa [Function.comp_def, hs.1.le] using this
-    have i2 : Continuous fun β ↦ ∫ a in ball (0 : ℂ) s, V (circleMap 0 s β, a) := by
-      have := (continuousOn_setIntegral_ball hVc true).comp
-        (continuous_const.prodMk continuous_id : Continuous fun β : ℝ ↦ (s, β))
-      simpa [Function.comp_def, hs.1.le] using this
-    have j1 : Continuous fun β ↦ ∫ a in ball (0 : ℂ) s, lap₁ w (a, circleMap 0 s β) / 4 := by
-      have := (continuousOn_setIntegral_ball (hc1.div_const 4) false).comp
-        (continuous_const.prodMk continuous_id : Continuous fun β : ℝ ↦ (s, β))
-      simpa [Function.comp_def, hs.1.le] using this
-    have j2 : Continuous fun β ↦ ∫ a in ball (0 : ℂ) s, lap₂ w (circleMap 0 s β, a) / 4 := by
-      have := (continuousOn_setIntegral_ball (hc2.div_const 4) true).comp
-        (continuous_const.prodMk continuous_id : Continuous fun β : ℝ ↦ (s, β))
-      simpa [Function.comp_def, hs.1.le] using this
-    have k1 : Continuous fun β ↦ ∫ θ in (0)..(2 * π), V (circleMap 0 s θ, circleMap 0 s β) := by
-      refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-        (f := fun β θ ↦ V (circleMap 0 s θ, circleMap 0 s β)) ?_ 0 (2 * π)
-      unfold Function.uncurry circleMap
-      fun_prop
-    have k2 : Continuous fun β ↦ ∫ θ in (0)..(2 * π), V (circleMap 0 s β, circleMap 0 s θ) := by
-      refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-        (f := fun β θ ↦ V (circleMap 0 s β, circleMap 0 s θ)) ?_ 0 (2 * π)
-      unfold Function.uncurry circleMap
-      fun_prop
-    have m1 := intervalIntegral.integral_mono_on (μ := volume) Real.two_pi_pos.le
-      (i1.intervalIntegrable _ _)
-      (((k1.div_const 2).add j1).intervalIntegrable _ _) fun β _ ↦ s1 β
-    have m2 := intervalIntegral.integral_mono_on (μ := volume) Real.two_pi_pos.le
-      (i2.intervalIntegrable _ _)
-      (((k2.div_const 2).add j2).intervalIntegrable _ _) fun β _ ↦ s2 β
-    simp only [Pi.add_apply] at m1 m2
-    rw [intervalIntegral.integral_add ((k1.div_const 2).intervalIntegrable _ _)
-      (j1.intervalIntegrable _ _), intervalIntegral.integral_div] at m1
-    rw [intervalIntegral.integral_add ((k2.div_const 2).intervalIntegrable _ _)
-      (j2.intervalIntegrable _ _), intervalIntegral.integral_div] at m2
+    have hUb := hU2.mono ball_subset_closedBall
+    have m1 := integral_setIntegral_slice_le hU2 hU0 hVc hVU (hc1 : Continuous (lap₁ w)) hs false
+      (fun β a ↦ (a, circleMap 0 s β)) (fun _ _ ↦ rfl) (fun β a ha ↦ by
+        have hz := hmem1 _ _ (mem_ball_zero_iff.1 ha) (hbn β)
+        change Δ (fun a ↦ U (a, circleMap 0 s β)) a = _
+        rw [laplacian_slice_fst isOpen_ball hUb hz]
+        exact (hUat _ hz).1) fun z hz ↦ by linarith [h11 _ (ball_subset_closedBall hz)]
+    have m2 := integral_setIntegral_slice_le hU2 hU0 hVc hVU (hc2 : Continuous (lap₂ w)) hs true
+      (fun β a ↦ (circleMap 0 s β, a)) (fun _ _ ↦ rfl) (fun β a ha ↦ by
+        have hz := hmem1 _ _ (hbn β) (mem_ball_zero_iff.1 ha)
+        change Δ (fun a ↦ U (circleMap 0 s β, a)) a = _
+        rw [laplacian_slice_snd isOpen_ball hUb hz]
+        exact (hUat _ hz).2) fun z hz ↦ by linarith [h22 _ (ball_subset_closedBall hz)]
     have hsw : ∫ β in (0)..(2 * π), ∫ θ in (0)..(2 * π), V (circleMap 0 s θ, circleMap 0 s β)
         = T s := by
       refine intervalIntegral_swap_of_continuousOn
@@ -261,20 +290,8 @@ theorem crossIntegral_one_le {w U : ℂ × ℂ → ℝ} {M : ℝ} (hw : ContDiff
     intervalIntegral.integral_congr fun a _ ↦ intervalIntegral.integral_congr fun b _ ↦
       (hVU' _ _ (h1m a) (h1m b)).symm
   have hΦ : Φ₁ 1 + Φ₂ 1 ≤ 2 * π * M := by
-    have j1 : Continuous fun β ↦ ∫ a in ball (0 : ℂ) 1, lap₁ w (a, circleMap 0 1 β) / 4 := by
-      have := (continuousOn_setIntegral_ball (hc1.div_const 4) false).comp
-        (continuous_const.prodMk continuous_id : Continuous fun β : ℝ ↦ ((1 : ℝ), β))
-      simpa [Function.comp_def] using this
-    have j2 : Continuous fun β ↦ ∫ a in ball (0 : ℂ) 1, lap₂ w (circleMap 0 1 β, a) / 4 := by
-      have := (continuousOn_setIntegral_ball (hc2.div_const 4) true).comp
-        (continuous_const.prodMk continuous_id : Continuous fun β : ℝ ↦ ((1 : ℝ), β))
-      simpa [Function.comp_def] using this
     simp only [hΦ₁, hΦ₂, ite_eq_left zero_le_one]
-    rw [← intervalIntegral.integral_add (j1.intervalIntegrable _ _) (j2.intervalIntegrable _ _)]
-    refine (intervalIntegral.integral_mono_on (g := fun _ ↦ M) Real.two_pi_pos.le
-      ((j1.add j2).intervalIntegrable _ _) intervalIntegrable_const fun β _ ↦ ?_).trans_eq
-      (by simp)
-    exact hM (circleMap 0 1 β, circleMap 0 1 β) ⟨by simp, by simp⟩
+    exact integral_slice_mass_le hw hM
   rw [eCI, eTI]
   linarith
 
@@ -324,11 +341,7 @@ theorem integral_eq_integral_mul_crossIntegral {U : ℂ × ℂ → ℝ}
   have hmemc : ∀ a b : ℂ, ‖a‖ ≤ 1 → ‖b‖ ≤ 1 → (a, b) ∈ closedBall (0 : ℂ × ℂ) 1 :=
     fun a b ha hb ↦ by rw [mem_closedBall_zero_iff, Prod.norm_def]; exact max_le ha hb
   rw [setIntegral_bidisc_eq_crossIntegral hUc]
-  obtain ⟨V, hVc, hVU⟩ : ∃ V : ℂ × ℂ → ℝ, Continuous V ∧ EqOn V U (closedBall 0 1) := by
-    obtain ⟨V, hV⟩ := ContinuousMap.exists_restrict_eq (Y := ℝ) isClosed_closedBall
-      ⟨_, continuousOn_iff_continuous_domRestrict.1 hUc⟩
-    exact ⟨V, V.continuous, fun z hz ↦ congrArg (fun f : C(closedBall (0 : ℂ × ℂ) 1, ℝ) ↦
-      f ⟨z, hz⟩) hV⟩
+  obtain ⟨V, hVc, hVU⟩ := exists_continuous_eqOn hUc
   have hint : ∀ b : Bool, IntervalIntegrable (fun t ↦ t * ∫ s in (0)..(2 * π),
       ∫ a in ball (0 : ℂ) t, U (cond b (circleMap 0 t s, a) (a, circleMap 0 t s)))
       volume 0 1 := by

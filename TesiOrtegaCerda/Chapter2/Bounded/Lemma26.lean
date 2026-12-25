@@ -152,6 +152,111 @@ private theorem leviCoeff_regul_torus {Θ : ZB.ClosedPositiveCurrent} {w : ℂ �
   have k2 := key t.2 z.2 hz.2 ht.2
   exact ⟨k1.1, k1.2, k2.1, k2.2⟩
 
+/-- The mollifying kernel centred at a point of the dilated circle has mass one in the disc. -/
+private theorem setLIntegral_mollifierKernel_circle {ε l : ℝ} (hε : 0 < ε) (hl0 : 0 < l)
+    (hl1 : l + 2 * ε = 1) {s : ℂ} (hs : ‖s‖ = 1) :
+    ∫⁻ x in ZB.disc, ENNReal.ofReal (mollifierKernel ε (x - l • s)) = 1 := by
+  have h0 : ∀ x ∉ ZB.disc, ENNReal.ofReal (mollifierKernel ε (x - l • s)) = 0 := by
+    intro x hx
+    have : ε ≤ ‖x - l • s‖ := by
+      rw [ZB.disc, mem_ball_zero_iff, not_lt] at hx
+      have h1 := norm_le_norm_add_norm_sub' x (l • s)
+      rw [norm_smul, Real.norm_of_nonneg hl0.le, hs, mul_one] at h1
+      linarith
+    rw [mollifierKernel_eq_zero hε this, ENNReal.ofReal_zero]
+  rw [setLIntegral_eq_of_support_subset
+    (show Function.support (fun x ↦ ENNReal.ofReal (mollifierKernel ε (x - l • s))) ⊆ ZB.disc from
+      fun x hx ↦ by_contra fun h ↦ hx (h0 x h))]
+  have hi : Integrable fun x : ℂ ↦ mollifierKernel ε (x - l • s) :=
+    ((continuous_mollifierKernel ε).integrable_of_hasCompactSupport
+      (hasCompactSupport_mollifierKernel hε)).comp_sub_right _
+  rw [← ofReal_integral_eq_lintegral_ofReal hi
+    (ae_of_all _ fun _ ↦ mollifierKernel_nonneg hε _),
+    integral_mollifierKernel_sub hε, ENNReal.ofReal_one]
+
+/-- Inside the disc, the mollifying kernel centred near the circle is supported in an annulus. -/
+private theorem mem_annulus_of_mollifierKernel_ne_zero {ε l ρ : ℝ} (hε : 0 < ε) (hl0 : 0 < l)
+    (hl1 : l + 2 * ε = 1) (hεb : ε ≤ (1 - ρ) / 40) {s x : ℂ} (hs : ‖s‖ = 1) (hx : x ∈ ZB.disc)
+    (h : ENNReal.ofReal (mollifierKernel ε (x - l • s)) ≠ 0) : x ∈ annulus ρ := by
+  refine ⟨?_, mem_ball_zero_iff.1 hx⟩
+  have h1 : ‖x - l • s‖ < ε := by
+    by_contra hc
+    exact h (by rw [mollifierKernel_eq_zero hε (not_lt.1 hc), ENNReal.ofReal_zero])
+  have h2 := norm_le_norm_add_norm_sub x (l • s)
+  rw [norm_smul, Real.norm_of_nonneg hl0.le, hs, mul_one] at h2
+  linarith
+
+/-- The average of the sum of the masses of the two slices, against the mollifying kernels centred
+at a point of the dilated torus. -/
+private theorem lintegral_mollifierKernel_mass_le {κ₁ κ₂ : Kernel ℂ ℂ} {ε l ρ : ℝ} {M : ℝ≥0}
+    (hε : 0 < ε) (hl0 : 0 < l) (hl1 : l + 2 * ε = 1) (hεb : ε ≤ (1 - ρ) / 40)
+    (hprod : ∀ᵐ z ∂(volume.restrict (annulus ρ)).prod (volume.restrict (annulus ρ)),
+      κ₁ z.2 ZB.disc + κ₂ z.1 ZB.disc ≤ M) {s t : ℂ} (hs : ‖s‖ = 1) (ht : ‖t‖ = 1) :
+    (∫⁻ x in ZB.disc, ENNReal.ofReal (mollifierKernel ε (x - l • t)) * κ₁ x ZB.disc)
+      + ∫⁻ x in ZB.disc, ENNReal.ofReal (mollifierKernel ε (x - l • s)) * κ₂ x ZB.disc ≤ M := by
+  have hAno : IsOpen (annulus ρ) := isOpen_annulus ρ
+  set k : ℂ → ℂ → ℝ≥0∞ := fun s x ↦ ENNReal.ofReal (mollifierKernel ε (x - l • s))
+  have hkm : ∀ s, Measurable (k s) := fun s ↦ ENNReal.measurable_ofReal.comp
+    ((continuous_mollifierKernel ε).comp (continuous_id.sub continuous_const)).measurable
+  have hk1 : ∀ s : ℂ, ‖s‖ = 1 → ∫⁻ x in ZB.disc, k s x = 1 := fun s hs ↦
+    setLIntegral_mollifierKernel_circle hε hl0 hl1 hs
+  have hk0 : ∀ s : ℂ, ‖s‖ = 1 → ∀ x ∈ ZB.disc, k s x ≠ 0 → x ∈ annulus ρ := fun s hs x hx h ↦
+    mem_annulus_of_mollifierKernel_ne_zero hε hl0 hl1 hεb hs hx h
+  change (∫⁻ x in ZB.disc, k t x * κ₁ x ZB.disc) + ∫⁻ x in ZB.disc, k s x * κ₂ x ZB.disc ≤ M
+  have hm1 : Measurable fun x ↦ κ₁ x ZB.disc := κ₁.measurable_coe measurableSet_ball
+  have e3 : ∫⁻ x in ZB.disc, k t x * κ₁ x ZB.disc = ∫⁻ x₁ in ZB.disc, ∫⁻ x₂ in ZB.disc,
+      k s x₁ * (k t x₂ * κ₁ x₂ ZB.disc) := by
+    have : ∀ x₁, ∫⁻ x₂ in ZB.disc, k s x₁ * (k t x₂ * κ₁ x₂ ZB.disc)
+        = k s x₁ * ∫⁻ x₂ in ZB.disc, k t x₂ * κ₁ x₂ ZB.disc := fun x₁ ↦
+      lintegral_const_mul _ ((hkm _).mul hm1)
+    simp only [this]
+    rw [lintegral_mul_const _ (hkm _), hk1 _ hs, one_mul]
+  have e4 : ∫⁻ x in ZB.disc, k s x * κ₂ x ZB.disc = ∫⁻ x₁ in ZB.disc, ∫⁻ x₂ in ZB.disc,
+      k s x₁ * (k t x₂ * κ₂ x₁ ZB.disc) := by
+    refine lintegral_congr fun x₁ ↦ ?_
+    have : ∀ x₂, k s x₁ * (k t x₂ * κ₂ x₁ ZB.disc)
+        = k t x₂ * (k s x₁ * κ₂ x₁ ZB.disc) := fun x₂ ↦ mul_left_comm _ _ _
+    simp only [this]
+    rw [lintegral_mul_const _ (hkm _), hk1 _ ht, one_mul]
+  have hF1 : Measurable fun p : ℂ × ℂ ↦ k s p.1 * (k t p.2 * κ₁ p.2 ZB.disc) :=
+    ((hkm _).comp measurable_fst).mul
+      (((hkm _).comp measurable_snd).mul (hm1.comp measurable_snd))
+  rw [e3, e4, ← lintegral_add_left
+    (Measurable.lintegral_prod_right' (ν := volume.restrict ZB.disc) hF1)]
+  have hinner : ∀ᵐ x₁ ∂volume.restrict ZB.disc,
+      (∫⁻ x₂ in ZB.disc, k s x₁ * (k t x₂ * κ₁ x₂ ZB.disc))
+        + (∫⁻ x₂ in ZB.disc, k s x₁ * (k t x₂ * κ₂ x₁ ZB.disc))
+        ≤ k s x₁ * M := by
+    have hp : ∀ᵐ x₁ ∂volume, x₁ ∈ annulus ρ → ∀ᵐ x₂ ∂volume, x₂ ∈ annulus ρ →
+        κ₁ x₂ ZB.disc + κ₂ x₁ ZB.disc ≤ M := by
+      have h := Measure.ae_ae_of_ae_prod hprod
+      rw [ae_restrict_iff' hAno.measurableSet] at h
+      filter_upwards [h] with x₁ hx₁ hx
+      exact (ae_restrict_iff' hAno.measurableSet).1 (hx₁ hx)
+    filter_upwards [ae_restrict_of_ae hp, ae_restrict_mem (measurableSet_ball
+      (x := (0 : ℂ)) (ε := 1))] with x₁ hx₁ hxd
+    rw [← lintegral_add_left (show Measurable fun x₂ ↦ k s x₁ * (k t x₂ * κ₁ x₂ ZB.disc) from
+      ((hkm _).mul hm1).const_mul _)]
+    by_cases h0 : k s x₁ = 0
+    · simp [h0]
+    have hx := hx₁ (hk0 _ hs _ hxd h0)
+    calc ∫⁻ x₂ in ZB.disc, (k s x₁ * (k t x₂ * κ₁ x₂ ZB.disc)
+          + k s x₁ * (k t x₂ * κ₂ x₁ ZB.disc))
+        ≤ ∫⁻ x₂ in ZB.disc, k t x₂ * (k s x₁ * M) := by
+          refine lintegral_mono_ae ?_
+          filter_upwards [ae_restrict_of_ae hx, ae_restrict_mem (measurableSet_ball
+            (x := (0 : ℂ)) (ε := 1))] with x₂ hx₂ hxd₂
+          by_cases h2 : k t x₂ = 0
+          · simp [h2]
+          have := mul_le_mul_right (hx₂ (hk0 _ ht _ hxd₂ h2)) (k s x₁ * k t x₂)
+          calc k s x₁ * (k t x₂ * κ₁ x₂ ZB.disc) + k s x₁ * (k t x₂ * κ₂ x₁ ZB.disc)
+              = k s x₁ * k t x₂ * (κ₁ x₂ ZB.disc + κ₂ x₁ ZB.disc) := by ring
+            _ ≤ k s x₁ * k t x₂ * M := this
+            _ = k t x₂ * (k s x₁ * M) := by ring
+      _ = k s x₁ * M := by rw [lintegral_mul_const _ (hkm _), hk1 _ ht, one_mul]
+  refine (lintegral_mono_ae hinner).trans_eq ?_
+  rw [lintegral_mul_const _ (hkm _), hk1 _ hs, one_mul]
+
 /-- The masses of the slices of the regularised current on the torus. -/
 private theorem slice_mass_regul {Θ : ZB.ClosedPositiveCurrent} {κ₁ κ₂ : Kernel ℂ ℂ}
     (hκ : ZB.IsSlicing Θ κ₁ κ₂) {w : ℂ × ℂ → ℝ} (hw : ZB.IsSolution Θ w)
@@ -167,7 +272,6 @@ private theorem slice_mass_regul {Θ : ZB.ClosedPositiveCurrent} {κ₁ κ₂ : 
   have ho := fun z hz ↦ (hfacts z hz).2.1
   have ho' := fun z hz ↦ (hfacts z hz).2.2
   have hcont := continuous_leviCoeff_re (contDiff_regul hwi hε l)
-  have hAno : IsOpen (annulus ρ) := isOpen_annulus ρ
   intro z hz
   have hmemd : ∀ (a b : ℂ), ‖a‖ ≤ 1 → ‖b‖ ≤ 1 → ‖(a, b)‖ ≤ 1 := fun a b ha hb ↦ by
     rw [Prod.norm_def]; exact max_le ha hb
@@ -199,106 +303,14 @@ private theorem slice_mass_regul {Θ : ZB.ClosedPositiveCurrent} {κ₁ κ₂ : 
     refine le_trans (le_of_eq ?_) (lintegral_Q_le hκ.right hε hl0 (l • z.1))
     rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
     exact setLIntegral_congr_fun measurableSet_ball fun ζ h ↦ ho' _ (m2 ζ h)
-  -- the average of the sum of the masses
-  set k : ℂ → ℂ → ℝ≥0∞ := fun s x ↦ ENNReal.ofReal (mollifierKernel ε (x - l • s))
-    with hk
-  have hkm : ∀ s, Measurable (k s) := fun s ↦ ENNReal.measurable_ofReal.comp
-    ((continuous_mollifierKernel ε).comp (continuous_id.sub continuous_const)).measurable
-  have hk1 : ∀ s : ℂ, ‖s‖ = 1 → ∫⁻ x in ZB.disc, k s x = 1 := by
-    intro s hs
-    have h0 : ∀ x ∉ ZB.disc, k s x = 0 := by
-      intro x hx
-      have : ε ≤ ‖x - l • s‖ := by
-        rw [ZB.disc, mem_ball_zero_iff, not_lt] at hx
-        have h1 := norm_le_norm_add_norm_sub' x (l • s)
-        rw [norm_smul, Real.norm_of_nonneg hl0.le, hs, mul_one] at h1
-        have := hε
-        linarith
-      simp only [hk, mollifierKernel_eq_zero hε this, ENNReal.ofReal_zero]
-    rw [setLIntegral_eq_of_support_subset (show Function.support (k s) ⊆ ZB.disc from
-      fun x hx ↦ by_contra fun h ↦ hx (h0 x h))]
-    have hi : Integrable fun x : ℂ ↦ mollifierKernel ε (x - l • s) :=
-      ((continuous_mollifierKernel ε).integrable_of_hasCompactSupport
-        (hasCompactSupport_mollifierKernel hε)).comp_sub_right _
-    simp only [hk]
-    rw [← ofReal_integral_eq_lintegral_ofReal hi
-      (ae_of_all _ fun _ ↦ mollifierKernel_nonneg hε _),
-      integral_mollifierKernel_sub hε, ENNReal.ofReal_one]
-  have hk0 : ∀ s : ℂ, ‖s‖ = 1 → ∀ x ∈ ZB.disc, k s x ≠ 0 → x ∈ annulus ρ := by
-    intro s hs x hx h
-    refine ⟨?_, mem_ball_zero_iff.1 hx⟩
-    have h1 : ‖x - l • s‖ < ε := by
-      by_contra hc
-      exact h (by
-        simp only [hk, mollifierKernel_eq_zero hε (not_lt.1 hc), ENNReal.ofReal_zero])
-    have h2 := norm_le_norm_add_norm_sub x (l • s)
-    rw [norm_smul, Real.norm_of_nonneg hl0.le, hs, mul_one] at h2
-    have := hεb
-    have := hε
-    linarith
-  have hm1 : Measurable fun x ↦ κ₁ x ZB.disc := κ₁.measurable_coe measurableSet_ball
-  have hsum : (∫⁻ x in ZB.disc, k z.2 x * κ₁ x ZB.disc)
-      + ∫⁻ x in ZB.disc, k z.1 x * κ₂ x ZB.disc ≤ M := by
-    have e3 : ∫⁻ x in ZB.disc, k z.2 x * κ₁ x ZB.disc = ∫⁻ x₁ in ZB.disc, ∫⁻ x₂ in ZB.disc,
-        k z.1 x₁ * (k z.2 x₂ * κ₁ x₂ ZB.disc) := by
-      have : ∀ x₁, ∫⁻ x₂ in ZB.disc, k z.1 x₁ * (k z.2 x₂ * κ₁ x₂ ZB.disc)
-          = k z.1 x₁ * ∫⁻ x₂ in ZB.disc, k z.2 x₂ * κ₁ x₂ ZB.disc := fun x₁ ↦
-        lintegral_const_mul _ ((hkm _).mul hm1)
-      simp only [this]
-      rw [lintegral_mul_const _ (hkm _), hk1 _ hz.1, one_mul]
-    have e4 : ∫⁻ x in ZB.disc, k z.1 x * κ₂ x ZB.disc = ∫⁻ x₁ in ZB.disc, ∫⁻ x₂ in ZB.disc,
-        k z.1 x₁ * (k z.2 x₂ * κ₂ x₁ ZB.disc) := by
-      refine lintegral_congr fun x₁ ↦ ?_
-      have : ∀ x₂, k z.1 x₁ * (k z.2 x₂ * κ₂ x₁ ZB.disc)
-          = k z.2 x₂ * (k z.1 x₁ * κ₂ x₁ ZB.disc) := fun x₂ ↦ mul_left_comm _ _ _
-      simp only [this]
-      rw [lintegral_mul_const _ (hkm _), hk1 _ hz.2, one_mul]
-    have hF1 : Measurable fun p : ℂ × ℂ ↦ k z.1 p.1 * (k z.2 p.2 * κ₁ p.2 ZB.disc) :=
-      ((hkm _).comp measurable_fst).mul
-        (((hkm _).comp measurable_snd).mul (hm1.comp measurable_snd))
-    rw [e3, e4, ← lintegral_add_left
-      (Measurable.lintegral_prod_right' (ν := volume.restrict ZB.disc) hF1)]
-    have hinner : ∀ᵐ x₁ ∂volume.restrict ZB.disc,
-        (∫⁻ x₂ in ZB.disc, k z.1 x₁ * (k z.2 x₂ * κ₁ x₂ ZB.disc))
-          + (∫⁻ x₂ in ZB.disc, k z.1 x₁ * (k z.2 x₂ * κ₂ x₁ ZB.disc))
-          ≤ k z.1 x₁ * M := by
-      have hp : ∀ᵐ x₁ ∂volume, x₁ ∈ annulus ρ → ∀ᵐ x₂ ∂volume, x₂ ∈ annulus ρ →
-          κ₁ x₂ ZB.disc + κ₂ x₁ ZB.disc ≤ M := by
-        have h := Measure.ae_ae_of_ae_prod hprod
-        rw [ae_restrict_iff' hAno.measurableSet] at h
-        filter_upwards [h] with x₁ hx₁ hx
-        exact (ae_restrict_iff' hAno.measurableSet).1 (hx₁ hx)
-      filter_upwards [ae_restrict_of_ae hp, ae_restrict_mem (measurableSet_ball
-        (x := (0 : ℂ)) (ε := 1))] with x₁ hx₁ hxd
-      rw [← lintegral_add_left (show Measurable fun x₂ ↦ k z.1 x₁ * (k z.2 x₂ * κ₁ x₂ ZB.disc) from
-        ((hkm _).mul hm1).const_mul _)]
-      by_cases h0 : k z.1 x₁ = 0
-      · simp [h0]
-      have hx := hx₁ (hk0 _ hz.1 _ hxd h0)
-      calc ∫⁻ x₂ in ZB.disc, (k z.1 x₁ * (k z.2 x₂ * κ₁ x₂ ZB.disc)
-            + k z.1 x₁ * (k z.2 x₂ * κ₂ x₁ ZB.disc))
-          ≤ ∫⁻ x₂ in ZB.disc, k z.2 x₂ * (k z.1 x₁ * M) := by
-            refine lintegral_mono_ae ?_
-            filter_upwards [ae_restrict_of_ae hx, ae_restrict_mem (measurableSet_ball
-              (x := (0 : ℂ)) (ε := 1))] with x₂ hx₂ hxd₂
-            by_cases h2 : k z.2 x₂ = 0
-            · simp [h2]
-            have := mul_le_mul_right (hx₂ (hk0 _ hz.2 _ hxd₂ h2)) (k z.1 x₁ * k z.2 x₂)
-            calc k z.1 x₁ * (k z.2 x₂ * κ₁ x₂ ZB.disc)
-                  + k z.1 x₁ * (k z.2 x₂ * κ₂ x₁ ZB.disc)
-                = k z.1 x₁ * k z.2 x₂ * (κ₁ x₂ ZB.disc + κ₂ x₁ ZB.disc) := by ring
-              _ ≤ k z.1 x₁ * k z.2 x₂ * M := this
-              _ = k z.2 x₂ * (k z.1 x₁ * M) := by ring
-        _ = k z.1 x₁ * M := by rw [lintegral_mul_const _ (hkm _), hk1 _ hz.2, one_mul]
-    refine (lintegral_mono_ae hinner).trans_eq ?_
-    rw [lintegral_mul_const _ (hkm _), hk1 _ hz.1, one_mul]
   have htot : ENNReal.ofReal ((∫ ζ in ZB.disc, (leviCoeff (regul w ε l) 0 0 (ζ, z.2)).re)
       + ∫ ζ in ZB.disc, (leviCoeff (regul w ε l) 1 1 (z.1, ζ)).re) ≤ (M : ℝ≥0∞) := by
     rw [ENNReal.ofReal_add n1 n2, hpos 0 (fun ζ ↦ (ζ, z.2))
       (continuous_id.prodMk continuous_const) (fun ζ h ↦ (hnn _ (m1 ζ h)).1),
       hpos 1 (fun ζ ↦ (z.1, ζ)) (continuous_const.prodMk continuous_id)
         (fun ζ h ↦ (hnn _ (m2 ζ h)).2)]
-    exact (add_le_add e1 e2).trans hsum
+    exact (add_le_add e1 e2).trans
+      (lintegral_mollifierKernel_mass_le hε hl0 hl1 hεb hprod hz.1 hz.2)
   rw [← ENNReal.ofReal_coe_nnreal] at htot
   exact (ENNReal.ofReal_le_ofReal_iff M.coe_nonneg).1 htot
 
@@ -577,111 +589,77 @@ private theorem coeff_eq_of_limit {Θ : ZB.ClosedPositiveCurrent} {w h : ℂ × 
 
 /-! ### Lemma 2.6 -/
 
-/-- **Lemma 2.6**: Rudin's theorem with bounds, for currents. The constant is absolute. -/
-theorem lemma2_6 : ∃ C : ℝ≥0, ∀ (Θ : ZB.ClosedPositiveCurrent) (κ₁ κ₂ : Kernel ℂ ℂ) (r : ℝ)
-    (M A : ℝ≥0), ZB.IsSlicing Θ κ₁ κ₂ → r < 1 → VanishesOn Θ (COC.corner r) →
-      (∀ᵐ z ∂volume.restrict (COC.corner r), κ₁ z.2 ZB.disc + κ₂ z.1 ZB.disc ≤ M) →
-        blaschkeMass κ₁ κ₂ ≤ A → ∃ u, ZB.IsSolution Θ u ∧
-          (∀ᵐ z ∂volume.restrict (ZB.bidisc : Set (ℂ × ℂ)), u z ≤ 0) ∧
-            ∫⁻ z in (ZB.bidisc : Set (ℂ × ℂ)), ‖u z‖ₑ ≤ C * (M + A) := by
-  refine ⟨12, fun Θ κ₁ κ₂ r M A hκ hr hvan hmass hA ↦ ?_⟩
-  set ρ : ℝ := max r (1 / 2)
-  have hρ1 : ρ < 1 := max_lt hr (by norm_num)
-  have hρ0 : 0 < ρ := lt_of_lt_of_le (by norm_num) (le_max_right _ _)
-  set An : Set ℂ := annulus ρ with hAn
-  have hAno : IsOpen An := isOpen_annulus ρ
-  have hAne : An.Nonempty := by
+/-- The bound of the slice masses on a corner of the bidisc, as a bound on the product of two
+annuli and on each annulus. -/
+private theorem ae_mass_annulus {κ₁ κ₂ : Kernel ℂ ℂ} {r ρ : ℝ} {M : ℝ≥0} (hrρ : r ≤ ρ)
+    (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1)
+    (hmass : ∀ᵐ z ∂volume.restrict (COC.corner r), κ₁ z.2 ZB.disc + κ₂ z.1 ZB.disc ≤ M) :
+    (∀ᵐ z ∂(volume.restrict (annulus ρ)).prod (volume.restrict (annulus ρ)),
+        κ₁ z.2 ZB.disc + κ₂ z.1 ZB.disc ≤ M) ∧
+      (∀ᵐ w ∂volume.restrict (annulus ρ), κ₁ w ZB.disc ≤ M) ∧
+        ∀ᵐ w ∂volume.restrict (annulus ρ), κ₂ w ZB.disc ≤ M := by
+  have hAno : IsOpen (annulus ρ) := isOpen_annulus ρ
+  have hAne : (annulus ρ).Nonempty := by
     refine ⟨(((ρ + 1) / 2 : ℝ) : ℂ), ?_⟩
-    simp only [hAn, annulus, mem_ofPred_eq, Complex.norm_real]
+    simp only [annulus, mem_ofPred_eq, Complex.norm_real]
     rw [Real.norm_of_nonneg (by linarith)]
     exact ⟨by linarith, by linarith⟩
-  have : (ae (volume.restrict An)).NeBot :=
+  have : (ae (volume.restrict (annulus ρ))).NeBot :=
     ae_neBot.2 (by
       rw [Ne, Measure.restrict_eq_zero]
       exact (hAno.measure_pos volume hAne).ne')
-  -- the mass bound on the product of two annuli
-  have hprod : ∀ᵐ z ∂(volume.restrict An).prod (volume.restrict An),
+  have hprod : ∀ᵐ z ∂(volume.restrict (annulus ρ)).prod (volume.restrict (annulus ρ)),
       κ₁ z.2 ZB.disc + κ₂ z.1 ZB.disc ≤ M := by
     rw [Measure.prod_restrict, ← Measure.volume_eq_prod]
     refine ae_restrict_of_ae_restrict_of_subset ?_ hmass
     rintro z ⟨h1, h2⟩
-    exact ⟨(le_max_left _ _).trans_lt h1.1, h1.2, (le_max_left _ _).trans_lt h2.1, h2.2⟩
-  have h₁ : ∀ᵐ w ∂volume.restrict An, κ₁ w ZB.disc ≤ M := by
-    have h := Measure.ae_ae_of_ae_prod (Measure.measurePreserving_swap.quasiMeasurePreserving.ae
+    exact ⟨hrρ.trans_lt h1.1, h1.2, hrρ.trans_lt h2.1, h2.2⟩
+  refine ⟨hprod, ?_, ?_⟩
+  · have h := Measure.ae_ae_of_ae_prod (Measure.measurePreserving_swap.quasiMeasurePreserving.ae
       hprod)
     filter_upwards [h] with w hw
     obtain ⟨_, hz⟩ := hw.exists
     exact le_trans (le_self_add) hz
-  have h₂ : ∀ᵐ w ∂volume.restrict An, κ₂ w ZB.disc ≤ M := by
-    filter_upwards [Measure.ae_ae_of_ae_prod hprod] with w hw
+  · filter_upwards [Measure.ae_ae_of_ae_prod hprod] with w hw
     obtain ⟨_, hz⟩ := hw.exists
     exact le_trans (le_add_self) hz
-  -- a global potential
-  set B₁ := ∫⁻ w in ZB.disc, ∫⁻ a, ENNReal.ofReal (min (1 - ‖a‖) (1 - ‖w‖)) ∂κ₁ w
-  set B₂ := ∫⁻ w in ZB.disc, ∫⁻ a, ENNReal.ofReal (min (1 - ‖a‖) (1 - ‖w‖)) ∂κ₂ w
-  have hB : B₁ + B₂ ≤ A := by
-    refine le_trans (add_le_add le_rfl (le_of_eq ?_)) hA
-    refine lintegral_congr fun w ↦ lintegral_congr fun a ↦ ?_
-    rw [min_comm]
-  obtain ⟨w, hw, hwi⟩ := (ZB.theorem24 hκ).2 (ENNReal.add_lt_top.2
-    ⟨lintegral_weight_slices_lt_top hκ.left hρ0.le hρ1 h₁ (le_self_add.trans hB),
-      lintegral_weight_slices_lt_top hκ.right hρ0.le hρ1 h₂ (le_add_self.trans hB)⟩)
+
+/-- Fatou's lemma: an almost everywhere limit of functions with `L¹` norm at most `K` is almost
+everywhere strongly measurable and has `L¹` norm at most `K`. -/
+private theorem lintegral_enorm_le_of_tendsto {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {f : ℕ → α → ℝ} {u : α → ℝ} {K : ℝ} (hf : ∀ n, Integrable (f n) μ)
+    (hK : ∀ n, ∫ z, |f n z| ∂μ ≤ K)
+    (hlim : ∀ᵐ z ∂μ, Tendsto (fun n ↦ f n z) atTop (𝓝 (u z))) :
+    AEStronglyMeasurable u μ ∧ ∫⁻ z, ‖u z‖ₑ ∂μ ≤ ENNReal.ofReal K := by
+  refine ⟨aestronglyMeasurable_of_tendsto_ae atTop (fun n ↦ (hf n).aestronglyMeasurable) hlim, ?_⟩
+  have h1 : ∫⁻ z, ‖u z‖ₑ ∂μ = ∫⁻ z, liminf (fun n ↦ ‖f n z‖ₑ) atTop ∂μ := by
+    refine lintegral_congr_ae ?_
+    filter_upwards [hlim] with z hz
+    exact hz.eNorm.liminf_eq.symm
+  rw [h1]
+  refine (lintegral_liminf_le' fun n ↦ (hf n).aestronglyMeasurable.eNorm).trans ?_
+  refine liminf_le_of_frequently_le' (Frequently.of_forall fun n ↦ ?_)
+  exact (le_of_eq (ofReal_integral_norm_eq_lintegral_eNorm (hf n)).symm).trans
+    (ENNReal.ofReal_le_ofReal (hK n))
+
+/-- Lemma K' applied to the solutions of the regularised equations: a subsequence of `vₙ - c`
+converges to a negative solution of the equation of `Θ`. -/
+private theorem exists_solution_of_regul {Θ : ZB.ClosedPositiveCurrent} {w : ℂ × ℂ → ℝ}
+    (hw : ZB.IsSolution Θ w) (hwi : IntegrableOn w (ZB.bidisc : Set (ℂ × ℂ))) {ε : ℕ → ℝ}
+    (hε : ∀ n, 0 < ε n) (hε0 : Tendsto ε atTop (𝓝 0)) (hl0 : ∀ n, 0 < 1 - 2 * ε n)
+    (hl4 : ∀ n, ((1 - 2 * ε n) ^ 4)⁻¹ ≤ 2) {c K : ℝ} (hc0 : 0 ≤ c)
+    {v : ℕ → ℂ × ℂ → ℝ} {G : ℕ → ℂ × ℂ → ℂ} (hvc : ∀ n, ContinuousOn (v n) (closedBall 0 1))
+    (hG : ∀ n, DifferentiableOn ℂ (G n) (ball 0 1))
+    (hvG : ∀ n, ∀ z ∈ ball (0 : ℂ × ℂ) 1, v n z = regul w (ε n) (1 - 2 * ε n) z + (G n z).re)
+    (hvle : ∀ n, ∀ z ∈ ball (0 : ℂ × ℂ) 1, v n z ≤ c)
+    (hvint : ∀ n, ∫ z in ball (0 : ℂ × ℂ) 1, (c - v n z) ≤ K) :
+    ∃ u, ZB.IsSolution Θ u ∧ (∀ᵐ z ∂volume.restrict (ZB.bidisc : Set (ℂ × ℂ)), u z ≤ 0) ∧
+      ∫⁻ z in (ZB.bidisc : Set (ℂ × ℂ)), ‖u z‖ₑ ≤ ENNReal.ofReal K := by
   set F : ℂ × ℂ → ℝ := (ZB.bidisc : Set (ℂ × ℂ)).indicator w
-  have hF : Integrable F := (integrable_indicator_iff ZB.measurableSet_bidisc).2 hwi
-  -- the regularisations
-  set ε : ℕ → ℝ := fun n ↦ (1 - ρ) / (40 * ((n : ℝ) + 1)) with hεdef
-  have hε : ∀ n, 0 < ε n := fun n ↦ div_pos (by linarith) (by positivity)
-  have hεb : ∀ n, ε n ≤ (1 - ρ) / 40 := fun n ↦ by
-    refine div_le_div_of_nonneg_left (by linarith) (by norm_num) ?_
-    have : (0 : ℝ) ≤ n := n.cast_nonneg
-    linarith
-  have hε0 : Tendsto ε atTop (𝓝 0) := by
-    have h := tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
-    have h' := h.const_mul ((1 - ρ) / 40)
-    rw [mul_zero] at h'
-    refine h'.congr fun n ↦ ?_
-    simp only [hεdef]
-    field_simp
-  set l : ℕ → ℝ := fun n ↦ 1 - 2 * ε n with hldef
-  have hl : ∀ n, 39 / 40 ≤ l n := fun n ↦ by
-    have := hεb n
-    have : (1 : ℝ) / 2 ≤ ρ := le_max_right _ _
-    simp only [hldef]; linarith
-  have hl0 : ∀ n, 0 < l n := fun n ↦ lt_of_lt_of_le (by norm_num) (hl n)
-  have hl3 : ∀ n, (l n ^ 3)⁻¹ ≤ 2 := fun n ↦ by
-    refine inv_le_of_inv_le₀ two_pos ?_
-    refine le_trans ?_ (pow_le_pow_left₀ (by norm_num) (hl n) 3)
-    norm_num
-  have hl4 : ∀ n, (l n ^ 4)⁻¹ ≤ 2 := fun n ↦ by
-    refine inv_le_of_inv_le₀ two_pos ?_
-    refine le_trans ?_ (pow_le_pow_left₀ (by norm_num) (hl n) 4)
-    norm_num
-  have hl1 : ∀ n, l n + 2 * ε n = 1 := fun n ↦ by simp only [hldef]; ring
+  have hF : Integrable F := integrable_indicator_bidisc hwi
+  set l : ℕ → ℝ := fun n ↦ 1 - 2 * ε n
   set wn : ℕ → ℂ × ℂ → ℝ := fun n ↦ regul w (ε n) (l n)
   have hws : ∀ n, ContDiff ℝ ∞ (wn n) := fun n ↦ contDiff_regul hwi (hε n) (l n)
-  have hnn := fun n z hz ↦ (leviCoeff_regul_diag hκ hw hwi (hε n) (hl0 n) (hl1 n) z hz).1
-  -- the solutions of the regularised equations
-  have hsol := fun n ↦ exists_solution_le (hws n) (M := (M : ℝ)) (A := 2 * (A : ℝ))
-    (fun z hz ↦ (hnn n z (mem_closedBall_zero_iff.1 hz)).1)
-    (fun z hz ↦ (hnn n z (mem_closedBall_zero_iff.1 hz)).2)
-    (leviCoeff_regul_torus hw hwi (hε n) (hl0 n) (hl1 n) (le_max_left _ _) (hεb n) hvan)
-    (slice_mass_regul hκ hw hwi (hε n) (hl0 n) (hl1 n) (hεb n) hprod)
-    (blaschke_regul hκ hw hwi (hε n) (hl0 n) (hl1 n) (hl3 n) hB)
-  choose v G hvc hG hvG hvle hvint using hsol
-  set c : ℝ := 2 * Real.log 2 / π * M
-  have hc0 : 0 ≤ c := mul_nonneg (div_nonneg (mul_nonneg zero_le_two
-    (Real.log_nonneg one_le_two)) Real.pi_pos.le) M.coe_nonneg
-  set K : ℝ := (4 * π * Real.log 2 + π) * M + 4 * (2 * (A : ℝ)) with hK
-  have hKC : K ≤ 12 * ((M : ℝ) + A) := by
-    have h1 : 4 * π * Real.log 2 + π ≤ 12 := by
-      have h2 := Real.pi_lt_d4
-      have h3 := Real.log_two_lt_d9
-      have h4 : π * Real.log 2 ≤ 3.1416 * 0.6931471808 :=
-        mul_le_mul h2.le h3.le (Real.log_nonneg one_le_two) (by norm_num)
-      nlinarith
-    have := mul_le_mul_of_nonneg_right h1 M.coe_nonneg
-    have := A.coe_nonneg
-    rw [hK]; linarith
   -- the `L¹` norms
   have hvi : ∀ n, IntegrableOn (v n) (ball 0 1) := fun n ↦
     ((hvc n).integrableOn_compact (isCompact_closedBall _ _)).mono_set ball_subset_closedBall
@@ -741,23 +719,10 @@ theorem lemma2_6 : ∃ C : ℝ≥0, ∀ (Θ : ZB.ClosedPositiveCurrent) (κ₁ �
     refine h1.congr fun k ↦ ?_
     rw [hvG (φ k) z hzb]
     rfl
-  have hum : AEStronglyMeasurable u (volume.restrict (ball (0 : ℂ × ℂ) 1)) :=
-    aestronglyMeasurable_of_tendsto_ae atTop (fun k ↦
-      ((hvi (φ k)).aestronglyMeasurable.sub aestronglyMeasurable_const)) hlim
-  have huK : ∫⁻ z in ball (0 : ℂ × ℂ) 1, ‖u z‖ₑ ≤ ENNReal.ofReal K := by
-    have h1 : ∫⁻ z in ball (0 : ℂ × ℂ) 1, ‖u z‖ₑ
-        = ∫⁻ z in ball (0 : ℂ × ℂ) 1, liminf (fun k ↦ ‖v (φ k) z - c‖ₑ) atTop := by
-      refine lintegral_congr_ae ?_
-      filter_upwards [hlim] with z hz
-      exact hz.eNorm.liminf_eq.symm
-    rw [h1]
-    refine (lintegral_liminf_le' fun k ↦
-      ((hvi (φ k)).aestronglyMeasurable.sub aestronglyMeasurable_const).eNorm).trans ?_
-    refine liminf_le_of_frequently_le' (Frequently.of_forall fun k ↦ ?_)
-    have h2 := ofReal_integral_norm_eq_lintegral_eNorm (μ := volume.restrict (ball (0 : ℂ × ℂ) 1))
-      (f := fun z ↦ v (φ k) z - c)
-      (Integrable.sub (hvi (φ k)) (integrableOn_const measure_ball_lt_top.ne))
-    exact (le_of_eq h2.symm).trans (ENNReal.ofReal_le_ofReal (hcv (φ k)))
+  obtain ⟨hum, huK⟩ := lintegral_enorm_le_of_tendsto
+    (μ := volume.restrict (ball (0 : ℂ × ℂ) 1)) (f := fun k z ↦ v (φ k) z - c)
+    (fun k ↦ Integrable.sub (hvi (φ k)) (integrableOn_const measure_ball_lt_top.ne))
+    (fun k ↦ hcv (φ k)) hlim
   have hui : IntegrableOn u (ball (0 : ℂ × ℂ) 1) :=
     ⟨hum, huK.trans_lt ENNReal.ofReal_lt_top⟩
   have hbid : (ZB.bidisc : Set (ℂ × ℂ)) = ball 0 1 := ball_eq_bidisc.symm
@@ -770,10 +735,90 @@ theorem lemma2_6 : ∃ C : ℝ≥0, ∀ (Θ : ZB.ClosedPositiveCurrent) (κ₁ �
     filter_upwards [hlim, ae_restrict_mem measurableSet_ball] with z hz hzb
     exact le_of_tendsto' hz fun k ↦ sub_nonpos.2 (hvle (φ k) z hzb)
   · rw [hbid]
-    refine huK.trans ((ENNReal.ofReal_le_ofReal hKC).trans_eq ?_)
-    rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_add M.coe_nonneg A.coe_nonneg,
-      ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_coe_nnreal]
-    simp
+    exact huK
+
+/-- **Lemma 2.6**: Rudin's theorem with bounds, for currents. The constant is absolute. -/
+theorem lemma2_6 : ∃ C : ℝ≥0, ∀ (Θ : ZB.ClosedPositiveCurrent) (κ₁ κ₂ : Kernel ℂ ℂ) (r : ℝ)
+    (M A : ℝ≥0), ZB.IsSlicing Θ κ₁ κ₂ → r < 1 → VanishesOn Θ (COC.corner r) →
+      (∀ᵐ z ∂volume.restrict (COC.corner r), κ₁ z.2 ZB.disc + κ₂ z.1 ZB.disc ≤ M) →
+        blaschkeMass κ₁ κ₂ ≤ A → ∃ u, ZB.IsSolution Θ u ∧
+          (∀ᵐ z ∂volume.restrict (ZB.bidisc : Set (ℂ × ℂ)), u z ≤ 0) ∧
+            ∫⁻ z in (ZB.bidisc : Set (ℂ × ℂ)), ‖u z‖ₑ ≤ C * (M + A) := by
+  refine ⟨12, fun Θ κ₁ κ₂ r M A hκ hr hvan hmass hA ↦ ?_⟩
+  set ρ : ℝ := max r (1 / 2)
+  have hρ1 : ρ < 1 := max_lt hr (by norm_num)
+  have hρ0 : 0 < ρ := lt_of_lt_of_le (by norm_num) (le_max_right _ _)
+  obtain ⟨hprod, h₁, h₂⟩ := ae_mass_annulus (le_max_left _ _) hρ0.le hρ1 hmass
+  -- a global potential
+  set B₁ := ∫⁻ w in ZB.disc, ∫⁻ a, ENNReal.ofReal (min (1 - ‖a‖) (1 - ‖w‖)) ∂κ₁ w
+  set B₂ := ∫⁻ w in ZB.disc, ∫⁻ a, ENNReal.ofReal (min (1 - ‖a‖) (1 - ‖w‖)) ∂κ₂ w
+  have hB : B₁ + B₂ ≤ A := by
+    refine le_trans (add_le_add le_rfl (le_of_eq ?_)) hA
+    refine lintegral_congr fun w ↦ lintegral_congr fun a ↦ ?_
+    rw [min_comm]
+  obtain ⟨w, hw, hwi⟩ := (ZB.theorem24 hκ).2 (ENNReal.add_lt_top.2
+    ⟨lintegral_weight_slices_lt_top hκ.left hρ0.le hρ1 h₁ (le_self_add.trans hB),
+      lintegral_weight_slices_lt_top hκ.right hρ0.le hρ1 h₂ (le_add_self.trans hB)⟩)
+  -- the regularisations
+  set ε : ℕ → ℝ := fun n ↦ (1 - ρ) / (40 * ((n : ℝ) + 1)) with hεdef
+  have hε : ∀ n, 0 < ε n := fun n ↦ div_pos (by linarith) (by positivity)
+  have hεb : ∀ n, ε n ≤ (1 - ρ) / 40 := fun n ↦ by
+    refine div_le_div_of_nonneg_left (by linarith) (by norm_num) ?_
+    have : (0 : ℝ) ≤ n := n.cast_nonneg
+    linarith
+  have hε0 : Tendsto ε atTop (𝓝 0) := by
+    have h := tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
+    have h' := h.const_mul ((1 - ρ) / 40)
+    rw [mul_zero] at h'
+    refine h'.congr fun n ↦ ?_
+    simp only [hεdef]
+    field_simp
+  set l : ℕ → ℝ := fun n ↦ 1 - 2 * ε n with hldef
+  have hl : ∀ n, 39 / 40 ≤ l n := fun n ↦ by
+    have := hεb n
+    have : (1 : ℝ) / 2 ≤ ρ := le_max_right _ _
+    simp only [hldef]; linarith
+  have hl0 : ∀ n, 0 < l n := fun n ↦ lt_of_lt_of_le (by norm_num) (hl n)
+  have hl3 : ∀ n, (l n ^ 3)⁻¹ ≤ 2 := fun n ↦ by
+    refine inv_le_of_inv_le₀ two_pos ?_
+    refine le_trans ?_ (pow_le_pow_left₀ (by norm_num) (hl n) 3)
+    norm_num
+  have hl4 : ∀ n, (l n ^ 4)⁻¹ ≤ 2 := fun n ↦ by
+    refine inv_le_of_inv_le₀ two_pos ?_
+    refine le_trans ?_ (pow_le_pow_left₀ (by norm_num) (hl n) 4)
+    norm_num
+  have hl1 : ∀ n, l n + 2 * ε n = 1 := fun n ↦ by simp only [hldef]; ring
+  set wn : ℕ → ℂ × ℂ → ℝ := fun n ↦ regul w (ε n) (l n)
+  have hws : ∀ n, ContDiff ℝ ∞ (wn n) := fun n ↦ contDiff_regul hwi (hε n) (l n)
+  have hnn := fun n z hz ↦ (leviCoeff_regul_diag hκ hw hwi (hε n) (hl0 n) (hl1 n) z hz).1
+  -- the solutions of the regularised equations
+  have hsol := fun n ↦ exists_solution_le (hws n) (M := (M : ℝ)) (A := 2 * (A : ℝ))
+    (fun z hz ↦ (hnn n z (mem_closedBall_zero_iff.1 hz)).1)
+    (fun z hz ↦ (hnn n z (mem_closedBall_zero_iff.1 hz)).2)
+    (leviCoeff_regul_torus hw hwi (hε n) (hl0 n) (hl1 n) (le_max_left _ _) (hεb n) hvan)
+    (slice_mass_regul hκ hw hwi (hε n) (hl0 n) (hl1 n) (hεb n) hprod)
+    (blaschke_regul hκ hw hwi (hε n) (hl0 n) (hl1 n) (hl3 n) hB)
+  choose v G hvc hG hvG hvle hvint using hsol
+  set c : ℝ := 2 * Real.log 2 / π * M
+  have hc0 : 0 ≤ c := mul_nonneg (div_nonneg (mul_nonneg zero_le_two
+    (Real.log_nonneg one_le_two)) Real.pi_pos.le) M.coe_nonneg
+  set K : ℝ := (4 * π * Real.log 2 + π) * M + 4 * (2 * (A : ℝ)) with hK
+  have hKC : K ≤ 12 * ((M : ℝ) + A) := by
+    have h1 : 4 * π * Real.log 2 + π ≤ 12 := by
+      have h2 := Real.pi_lt_d4
+      have h3 := Real.log_two_lt_d9
+      have h4 : π * Real.log 2 ≤ 3.1416 * 0.6931471808 :=
+        mul_le_mul h2.le h3.le (Real.log_nonneg one_le_two) (by norm_num)
+      nlinarith
+    have := mul_le_mul_of_nonneg_right h1 M.coe_nonneg
+    have := A.coe_nonneg
+    rw [hK]; linarith
+  obtain ⟨u, hu, huneg, huK⟩ := exists_solution_of_regul hw hwi hε hε0 hl0 hl4 hc0 hvc hG hvG
+    hvle hvint
+  refine ⟨u, hu, huneg, huK.trans ((ENNReal.ofReal_le_ofReal hKC).trans_eq ?_)⟩
+  rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_add M.coe_nonneg A.coe_nonneg,
+    ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_coe_nnreal]
+  simp
 
 end Tesi.Bounded
 
