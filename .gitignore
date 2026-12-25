@@ -1,0 +1,18 @@
+.lake/
+*.olean
+/build
+# Source of the thesis: kept locally only.
+/literature
+*.pdf
+# Corrected thesis: only its clean PDF is committed; TeX, red-marked version and audits stay local.
+fixed/*
+!fixed/tesi_corregida.pdf
+scratch/
+.claude/
+STATE.md
+comparator/tmp/
+__pycache__/
+# Local notes: they quote the TeX source
+reviews/tex_vs_pdf.md
+# Copies of the reviewed statements, used to detect changes.
+reviews/frozen/

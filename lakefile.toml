@@ -1,0 +1,54 @@
+name = "TesiOrtegaCerda"
+version = "0.1.0"
+defaultTargets = ["TesiOrtegaCerda"]
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+relaxedAutoImplicit = false
+
+# Common library of analysis tools; Mathlib and Tau Ceti come through it.
+[[require]]
+name = "AnalysisToolkit"
+git = "https://github.com/joaquimortega/AnalysisToolkit"
+rev = "v0.4.0"
+
+[[lean_lib]]
+name = "TesiOrtegaCerda"
+[lean_lib.leanOptions]
+weak.linter.mathlibStandardSet = true
+weak.linter.unusedVariables.analyzeTactics = true
+weak.linter.style.longFile = 1500
+
+# Vendored libraries of the finished projects on the papers that came out of the thesis (see VENDORED.md).
+# Chapter 1: MR1612330.
+[[lean_lib]]
+name = "BrunaOrtegaCerda"
+
+[[lean_lib]]
+name = "OrtegaCerdaMultipliers"
+
+# Chapter 2: MR1611181 and MR1405591.
+[[lean_lib]]
+name = "ZeroSetsBidisk"
+
+[[lean_lib]]
+name = "CharpentierOrtegaCerda"
+
+# Chapter 3: MR1340337 and MR1655834.
+[[lean_lib]]
+name = "BerndtssonOrtegaCerda"
+
+[[lean_lib]]
+name = "BeurlingDensity"
+
+# Density theorems of the disc: MR2439653.
+[[lean_lib]]
+name = "FiniteRiemannSurfaces"
+
+# Self-contained statements file and its solution, checked by the comparator (see comparator/).
+[[lean_lib]]
+name = "TesiOrtegaCerdaChallenge"
+
+[[lean_lib]]
+name = "TesiOrtegaCerdaSolution"
