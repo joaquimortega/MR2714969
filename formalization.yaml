@@ -873,7 +873,7 @@ automation:
       framework: "Claude Code"
       tool_setup: >-
         Coordinator sessions: design, definitions, statements, a proof document per module, joins, the
-        corrected thesis. Independent agents reviewed the documents, the statements and the corrected text;
+        corrected thesis. A separate agent made the final review. Independent agents reviewed the documents, the statements and the corrected text;
         a script compared the final statements with the reviewed ones.
       cost:
         wall_time: "one day (25 December 2026)"

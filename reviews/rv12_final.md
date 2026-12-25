@@ -150,7 +150,8 @@ Repair, replace `README.md:35-40` by:
 * That each listed misprint is one; the pages of the corrected thesis at reading size, except five.
 
 ## Response of the coordinator
-All the findings were checked against the text of the thesis and applied, with these remarks:
+The findings on numbered results (3.4 a), 4.3, 4.4 of chapter 3; 2.5, 3.2, 3.3 of chapter 2; 8.1 of chapter 1) and the presence in the thesis of the quoted facts of M3 were checked against its text;
+the rest was applied on the reading of the referee. Remarks:
 * B2: the script is repaired (tested in a new clone). The history is not rewritten: it contains only the names of two folders. The author decides before the repository becomes public.
 * Theorem 4.3: the thesis gives the range `p ≥ 2` in the paragraph before the statement, so only Proposition 4.4 is changed.
 * No Lean file was changed after this review.

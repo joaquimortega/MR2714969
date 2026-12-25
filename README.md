@@ -91,4 +91,4 @@ lake build TesiOrtegaCerda   # the Tau Ceti modules used are compiled on the fir
 | `reviews/` | independent reviews of documents and statements |
 | `NOTEBOOK.md`, `fixed/` | errors found; the corrected thesis |
 
-Made with Claude Code: design by Claude Opus 5.6, implementation and reviews by Claude Sonnet 5.6. License: Apache-2.0.
+Made with Claude Code: design and final review by Claude Opus 5.6, implementation and the other reviews by Claude Sonnet 5.6. License: Apache-2.0.
