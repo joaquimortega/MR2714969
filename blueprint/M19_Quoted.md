@@ -1,5 +1,6 @@
 # M19. Chapter 1, section 9: the theorems quoted from the literature (9.4, 9.5, 9.6)
 Files `TesiOrtegaCerda/Chapter1/Quoted/`. `E` is a Euclidean space of dimension `n`. Theorems 9.1, 9.7 and the lemmas 9.2, 9.3, 9.8 are in `BrOC` (MR1612330).
+More details and the lemmas to use: `reviews/rv9_M31_M19.md`, sections 3 and 4.
 
 ## 9.4 (Coifman-Meyer-Stein)
 `Γ_x = {(z,y) : |z-x| < y}`, `A[ν](x) = ∫_{Γ_x} y^{-n} dν` (`BrOC.Harmonic.coneIntegral`), `C[ν](x) = sup_{r>0} ν(B(x,r) × (0,r)) / |B(x,r)|`.
@@ -14,7 +15,7 @@ uncentred Hardy-Littlewood maximal function (`BrOC.Harmonic.ballMaximal`), bound
 ## 9.5
 **Statement.** `1 < p < ∞`: there is `A_p` with `‖∂_v∂_w f‖_p ≤ A_p |v| |w| ‖Δf‖_p` for all `v, w ∈ E` and `f ∈ C²` with compact support.
 **Proof.** As in the thesis, `∂_v∂_w f = -R_vR_w Δf`. For `f` smooth with compact support this is an identity of Fourier transforms of Schwartz functions; the `L^p` bound of
-the Riesz multipliers is `TauCeti.FourierMultiplierBound.riesz_of_hilbert` with the bound of the Hilbert transform of Tau Ceti; compose two of them. For `f ∈ C²`: convolve
+the Riesz transforms is `TauCeti.exists_eLpNorm_rieszTransform_le`, and the identity is `SchwartzMap.toLp_lineDerivOp_lineDerivOp_eq_neg_rieszTransform`. For `f ∈ C²`: convolve
 with a smooth approximate identity; `∂_v∂_w` and `Δ` commute with the convolution, and converge uniformly with supports in a fixed compact set.
 
 ## 9.6 (Triebel)

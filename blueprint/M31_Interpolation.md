@@ -1,4 +1,5 @@
 # M31. Chapter 3, sections 2 to 5: interpolation and sampling
+**The corrections and details of `reviews/rv9_M31_M19.md`, sections 1, 2 and 4, are binding and prevail over the proofs below.**
 Files `TesiOrtegaCerda/Chapter3/Interpolation/`. Numbers are those of the PDF. `Δ = ∂²/∂z∂z̄` (a quarter of the usual Laplacian), `m` = area.
 Vendored results used: `BOC` (MR1340337, the paper of sections 2-5, `C²` weights), `BD` (MR1655834), `FRS.Disc` (MR2439653).
 
@@ -20,14 +21,15 @@ Vendored results used: `BOC` (MR1340337, the paper of sections 2-5, `C²` weight
 * **3.1** (Seip) and its form for `B^p_α`: for `1 ≤ p < ∞`, `α > -1`, `Γ ⊂ 𝔻`: interpolating iff separated and `D⁺_{log 1/|a|} < (α+1)/p`.
 * **3.2** (Seip), both directions.
 * **4.4** for `ψ ∈ C²`, `Δψ ≥ δ > 0`, `2 ≤ p < ∞`: a constant `C(δ,p)` such that each measurable `f` with `∫|f|^p e^{-pψ/2} < ∞` has a weak solution of
-  `∂̄u = f` with `∫|u|^p e^{-pψ̃/2} ≤ C ∫|f|^p e^{-pψ/2}`, `ψ̃(z) = sup_{|ζ-z|<1} ψ`. CORRECTION: the signs of the exponents are missing in the thesis.
+  `∂̄u = f` with `∫|u|^p e^{-pψ̃/2} ≤ C ∫|f|^p e^{-pψ/2}`, `ψ̃(z) = sup_{|ζ-z|<1} ψ`. CORRECTION: the signs of the exponents are missing in the thesis. CLARIFICATION: the thesis takes the supremum over an unspecified
+  radius `ε₀/2`, and `ψ` subharmonic with `Δψ > δ`; here the radius is 1 and `ψ ∈ C²`.
 * 3.3, 3.4, 3.5, 4.2 (`n = 1`), 4.5 are restated from `BOC` in the module of restatements. 4.6 is only quoted, not used: not proved.
 
 ## Proofs
 **A. Smoothing.** Let `IsBoundedWeight φ g`, `η_s = mollifierKernel s` (library), `φ_s = φ * η_s`, `0 < s`.
 A1. `φ_s ∈ C^∞`, and `Δφ_s = g * η_s` pointwise: `Δφ_s(z) = ∫ φ(w) Δ_w[η_s(z-w)] dw = ∫ g(w) η_s(z-w) dw`. So `0 ≤ Δφ_s ≤ M`: `BOC.GoodWeight φ_s`.
-A2. `|φ_s - φ| ≤ C M s²` everywhere: by `integral_mollifierPotential_mul_laplacian` for test functions, `φ_s - φ` and `P(z) = ∫ P_s(z-w)·4g(w)dw` (up to the
-normalization of Δ) coincide as distributions; both are continuous, and `∫|P_s| ≤ C s²`. (Alternative without distributions: for `t < s`, `φ_s - φ_t` with both smooth, then `t → 0`.)
+A2. `0 ≤ φ_s - φ ≤ 4CM s²` everywhere, where `∫|P_s| ≤ C s²`, `P_s = mollifierPotential s`. For `t > 0`, `φ_t` is smooth, and `integral_mollifierPotential_mul_laplacian` applied to
+`φ_t` times a cut-off gives `(φ_t * η_s)(z) - φ_t(z) = ∫ P_s(w-z) 4Δφ_t(w) dw ∈ [0, 4M∫P_s]`. Let `t → 0`: `φ_t → φ` uniformly on compact sets.
 A3. *Bounded change of the weight*: if `|φ' - φ| ≤ C`, the two spaces, sequence spaces, and the notions of interpolating, sampling and BF-interpolating are the same.
 A4. *Thin passes to `φ_s`.* If `n(z,r)/r² < g(z) - δ` for a.e. `z`, convolve with `η_s`, `s < r`: `n(z, r-s) ≤ n(w, r)` when `|z-w| < s`, so
 `n(z,r-s)/r² ≤ Δφ_s(z) - δ`, for every `z`. Then `n(z,r-s)/(r-s)² ≤ (r/(r-s))² (Δφ_s(z) - δ) ≤ Δφ_s(z) - δ + ((r/(r-s))² - 1) M`, and the last term is `< δ/2` for
@@ -42,8 +44,7 @@ A6. *Averages*: `avg_r(Δφ_s) = (avg_r g) * η_s`; apply A4, A5 to the function
 `Δφ' = a ≥ pδ/2`, `|φ' - φ|` bounded (`abs_phiAvg_sub_le`). `φ'/p` is a `BD.IsBoundedLapWeight` with `μ = (a/p) m`. Density: integrate the inequality for `z ∈ D(ζ,R)`:
 `π n(ζ, R-r) ≤ ∫_{D(ζ,R)} n(z,r) r^{-2} dm(z) ≤ 2 μ(D(ζ,R)) - δπR²`. With `μ(D(ζ,R)) ≤ μ(D(ζ,R-r)) + (M/p)π(2Rr)` this gives for large `R`, uniformly in `ζ`,
 `n(ζ,R')/μ(D(ζ,R')) ≤ 2/π - c`, `R' = R - r`, `c > 0`, since `μ(D) ≤ (M/p)πR²`. So `upperDensity < 2/π`, and `BD.theorem2_sufficiency` applies for the exponent `p`
-(`∫|f|^p e^{-φ'} = ∫ (|f| e^{-φ'/p})^p`). The pointwise form follows from A4 for the weight, then integrating: a thin sequence for `C²` weights is thin in average for a
-larger radius, by the same computation; or do the density computation directly from the pointwise condition with `φ_s`, whose Laplacian is `≥ pδ/4`.
+(`∫|f|^p e^{-φ'} = ∫ (|f| e^{-φ'/p})^p`). The pointwise form is the same density computation with `ψ = φ/p`, `a = g`, without smoothing.
 
 **C. Theorem 3.1 and `B^p_α`.** Weight `φ_0 = ((α+1)/p) log 1/(1-|z|²)`: `∫|f|^p (1-|z|²)^α dm = ∫ (|f|e^{-φ_0})^p dm/(1-|z|²)`, data `(1-|a|²)^{α+2}`
 `= e^{-pφ_0(a)}(1-|a|²)`: exactly `FRS.Disc.IsInterpWith p φ_0`. The usual Laplacian of `φ_0` is `4((α+1)/p)(1-|z|²)^{-2}`. By `disc_interpWith_iff` (a separated set):
