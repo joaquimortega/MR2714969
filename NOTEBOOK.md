@@ -8,7 +8,11 @@ The details and the corrected arguments are in the documents of `blueprint/`.
 - **Theorem 1.2, proof. Sign:** `g_i = ∑ρ_k f_{ki}` gives `g_i - g_j = -f_{ij}`; it must be `∑ρ_k f_{ik}`.
 - **§3. Misprints:** `∂∂̄|f_i/f_j| = 0` must be `∂∂̄ log|f_i/f_j| = 0`; the current of the bidisc is written without the factor `i`.
 - **Theorem 3.2, proof. Misprint:** `μ` is pluriharmonic, not only plurisubharmonic; `u` must be real.
-- **Theorem 1.3. Restriction and new proof:** formalized in the bidisc, for divisors given by a Cousin datum, with Cousin's original method. The thesis also uses it in `Dⁿ`, in Proposition 2.2 of chapter 2; there the formal statement starts from a function `H` with the given divisor.
+- **Theorem 1.2. Clarification:** `Ω` need not be connected. The solvability of `∂̄` (Hörmander) is proved for pseudoconvex sets of any finite-dimensional complex normed space.
+- **Definition 1.1. Gap:** the local equation `f` must not vanish identically on any open set; otherwise `X = Ω` would be allowed.
+- **Theorem 1.3. Gap:** the thesis states without proof that Cousin I and `H²(Ω,ℤ) = 0` give Cousin II, and it does not say why an analytic set of pure dimension `n-1` has local equations that form a Cousin datum (they must be reduced: `f` and `f²` have the same zeros). Both steps are proved: the first with logarithms on balls; the second with Weierstrass' theorems, the square-free part of a polynomial and Riemann's extension theorem. `H²` is Čech cohomology.
+- **Remark after Theorem 1.3. Gap:** that a ball and a polydisc have `H² = 0` is proved for contractible sets, with an explicit homotopy operator on Čech cocycles.
+- **Theorem 1.3 in the bidisc** has also an elementary proof (`theorem1_3_bidisc`), with Cousin's original method. In Proposition 2.2 of chapter 2 the formal statement starts from a function `H` with the given divisor; by the general theorem this is no restriction in `Dⁿ`.
 - **§1. Misprints:** "X ∈ Ω" must be `X ⊂ Ω`; "U_i ∩ U_j ≠ 0" must be `≠ ∅`. **Theorem 1.2, proof:** `w|_{U_i}` must be `ω|_{U_i}`.
 - **Definition 2.2. Gap:** a plurisubharmonic function must be upper semicontinuous, with values in `[-∞, ∞)`.
 - **§3. Misprints:** the differentials `dz^I ∧ dz̄^J` are missing in the expression of a current; positivity is that of `i∂∂̄u`; in the bidisc the trace is `2(θ₁₁+θ₂₂)` and `θ₁₁ = ¼Δ_z log|f|`, with the usual Laplacian.

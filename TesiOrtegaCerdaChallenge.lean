@@ -43,72 +43,6 @@ namespace Topology end Topology
 namespace ZB end ZB
 
 run_cmd do
-  let source := `CharpentierOrtegaCerda.Defs
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-open Metric Set Filter Topology
-
-@[expose] public noncomputable section
-
-namespace COC
-
-/-- The torus `T_{r₁} × T_{r₂} = {(z₁, z₂) : |z₁| = r₁, |z₂| = r₂}`.  For `r₁ = r₂ = 1` it is the
-distinguished boundary `T²` of the bidisc. -/
-def torus (r₁ r₂ : ℝ) : Set (ℂ × ℂ) :=
-  {z | ‖z.1‖ = r₁ ∧ ‖z.2‖ = r₂}
-
-/-- The *corner* `{(z₁, z₂) ∈ D² : r < |z₁|, r < |z₂|}`, a neighbourhood of the distinguished
-boundary `T²` in the bidisc. -/
-def corner (r : ℝ) : Set (ℂ × ℂ) :=
-  {z | r < ‖z.1‖ ∧ ‖z.1‖ < 1 ∧ r < ‖z.2‖ ∧ ‖z.2‖ < 1}
-
-/-- `f ∈ H^∞(U)`: `f` is holomorphic and bounded on `U`. -/
-def IsBoundedHolomorphicOn (f : ℂ × ℂ → ℂ) (U : Set (ℂ × ℂ)) : Prop :=
-  DifferentiableOn ℂ f U ∧ ∃ C : ℝ, ∀ z ∈ U, ‖f z‖ ≤ C
-
-/-- `f` and `h` define the same divisor on `U`: `f = g * h` on `U` for a holomorphic function `g`
-without zeros on `U`. -/
-def SameDivisorOn (f h : ℂ × ℂ → ℂ) (U : Set (ℂ × ℂ)) : Prop :=
-  ∃ g : ℂ × ℂ → ℂ, DifferentiableOn ℂ g U ∧ (∀ z ∈ U, g z ≠ 0) ∧ ∀ z ∈ U, f z = g z * h z
-
-/-- The divisor of `h` is contained in the divisor of `f` on `U` (with multiplicities):
-`f = g * h` on `U` for a holomorphic function `g`.  The relation is meaningful only for `f ≢ 0`:
-`DivisorLEOn h 0 U` holds for every `h` (take `g = 0`), so a statement of the form
-`∃ f, … ∧ DivisorLEOn F f U` is trivial unless it also excludes `f = 0`. -/
-def DivisorLEOn (h f : ℂ × ℂ → ℂ) (U : Set (ℂ × ℂ)) : Prop :=
-  ∃ g : ℂ × ℂ → ℂ, DifferentiableOn ℂ g U ∧ ∀ z ∈ U, f z = g z * h z
-
-/-- The number of zeros of `g : ℂ → ℂ` in the open disc `D_ρ = {|w| < ρ}`, counted with
-multiplicity.  (Only meaningful when `g` has finitely many zeros there and is not locally zero;
-otherwise the `finsum` is `0` by convention.) -/
-def zeroCount (g : ℂ → ℂ) (ρ : ℝ) : ℕ :=
-  ∑ᶠ a ∈ ball (0 : ℂ) ρ, analyticOrderNatAt g a
-
-/-- The hypotheses of Theorem 1 on the radii: `η₁, η₂ : [0, 1) → [0, 1)` are continuous and
-`η_i(t) → 1` as `t → 1`. -/
-structure IsRadiusCurve (η₁ η₂ : ℝ → ℝ) : Prop where
-  continuousOn_fst : ContinuousOn η₁ (Ico 0 1)
-  continuousOn_snd : ContinuousOn η₂ (Ico 0 1)
-  mapsTo_fst : MapsTo η₁ (Ico 0 1) (Ico 0 1)
-  mapsTo_snd : MapsTo η₂ (Ico 0 1) (Ico 0 1)
-  tendsto_fst : Tendsto η₁ (𝓝[<] 1) (𝓝 1)
-  tendsto_snd : Tendsto η₂ (𝓝[<] 1) (𝓝 1)
-
-/-- The support of the divisor of `h` does not meet the tori `T_{η₁(t)} × T_{η₂(t)}`,
-`t ∈ [0, 1)` (the hypothesis of Theorem 1). -/
-def AvoidsTori (h : ℂ × ℂ → ℂ) (η₁ η₂ : ℝ → ℝ) : Prop :=
-  ∀ t ∈ Ico (0 : ℝ) 1, ∀ z ∈ torus (η₁ t) (η₂ t), h z ≠ 0
-
-end COC
-
-end
-
-end
-
-run_cmd do
   let source := `ZeroSetsBidisk.Defs
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
@@ -343,6 +277,46 @@ def DbarSolvable (Ω : Set E) : Prop :=
     ∃ u : E → ℂ, ContDiffOn ℝ ∞ u Ω ∧
       ∀ z ∈ Ω, ∀ v, (fderiv ℝ u z v + I * fderiv ℝ u z (I • v)) / 2 = η z v
 
+/-- `Ω` is a **domain of holomorphy** (Hörmander's definition): it is open, and there are no open
+sets `∅ ≠ U₁ ⊆ Ω ∩ U₂`, with `U₂` connected and not contained in `Ω`, such that every `f ∈ H(Ω)`
+agrees on `U₁` with a function holomorphic in `U₂`. -/
+def IsDomainOfHolomorphy (Ω : Set E) : Prop :=
+  IsOpen Ω ∧ ∀ U₁ U₂ : Set E, IsOpen U₁ → IsOpen U₂ → U₁.Nonempty → U₁ ⊆ Ω ∩ U₂ →
+    IsConnected U₂ → ¬ U₂ ⊆ Ω →
+    ∃ f : E → ℂ, DifferentiableOn ℂ f Ω ∧ ∀ g : E → ℂ, DifferentiableOn ℂ g U₂ → ¬ EqOn f g U₁
+
+/-- `Ω` is **pseudoconvex**: it is open and has a continuous plurisubharmonic exhaustion `ψ`. That
+`ψ` is plurisubharmonic means that `ψ z` is at most the mean of `ψ` on the circle `z + ζ v`,
+`|ζ| = 1`, if the closed disc `z + ζ v`, `|ζ| ≤ 1`, is contained in `Ω`. -/
+def IsPseudoconvex (Ω : Set E) : Prop :=
+  IsOpen Ω ∧ ∃ ψ : E → ℝ, ContinuousOn ψ Ω ∧
+    (∀ z ∈ Ω, ∀ v : E, (∀ ζ : ℂ, ‖ζ‖ ≤ 1 → z + ζ • v ∈ Ω) →
+      ψ z ≤ Real.circleAverage (fun ζ ↦ ψ (z + ζ • v)) 0 1) ∧
+    ∀ c : ℝ, IsCompact {z ∈ Ω | ψ z ≤ c}
+
+/-- The second Čech cohomology group of `Ω` with integer coefficients is zero, `Ȟ²(Ω, ℤ) = 0`: every
+2-cocycle of locally constant integer functions `c_ijk` on an open cover `(U_i)` is a coboundary
+on a refinement `(V_a)`, `V_a ⊆ U_τ(a)`. Index sets in the universe of `E` are enough, because every
+cover has a refinement indexed by the points of `Ω`. If `Ω` is not open the condition is empty. -/
+def CechH2Zero (Ω : Set E) : Prop :=
+  ∀ (ι : Type u) (U : ι → Set E) (c : ι → ι → ι → E → ℤ), (∀ i, IsOpen (U i)) → ⋃ i, U i = Ω →
+    (∀ i j k, ContinuousOn (c i j k) (U i ∩ U j ∩ U k)) →
+    (∀ i j k l, ∀ z ∈ U i ∩ U j ∩ U k ∩ U l,
+      c j k l z - c i k l z + c i j l z - c i j k z = 0) →
+    ∃ (κ : Type u) (V : κ → Set E) (τ : κ → ι) (b : κ → κ → E → ℤ),
+      (∀ a, IsOpen (V a)) ∧ ⋃ a, V a = Ω ∧ (∀ a, V a ⊆ U (τ a)) ∧
+      (∀ a a', ContinuousOn (b a a') (V a ∩ V a')) ∧
+      ∀ a a' a'', ∀ z ∈ V a ∩ V a' ∩ V a'',
+        c (τ a) (τ a') (τ a'') z = b a' a'' z - b a a'' z + b a a' z
+
+/-- `X` is an **analytic set of pure dimension `n - 1`** in `Ω ⊆ ℂⁿ` (or empty): every `p ∈ Ω` has
+an open neighbourhood `V ⊆ Ω` and `f ∈ H(V)`, not identically zero on any nonempty open subset of
+`V`, with `X ∩ V = {f = 0}`. -/
+def IsAnalyticHypersurface (Ω X : Set E) : Prop :=
+  X ⊆ Ω ∧ ∀ p ∈ Ω, ∃ (V : Set E) (f : E → ℂ), IsOpen V ∧ p ∈ V ∧ V ⊆ Ω ∧
+    DifferentiableOn ℂ f V ∧ (∀ W ⊆ V, IsOpen W → W.Nonempty → ∃ z ∈ W, f z ≠ 0) ∧
+    X ∩ V = {z ∈ V | f z = 0}
+
 /-- `Θ` is the **current of the divisor** of the Cousin datum `(U_i, f_i)` of the bidisc:
 `Θ = i∂∂̄ log|f_i|` in `U_i`, that is, `θ_jk = ∂_j ∂̄_k log|f_i|` as distributions in `U_i`. -/
 def IsDivisorCurrent {ι : Type v} (U : ι → Set (ℂ × ℂ)) (f : ι → ℂ × ℂ → ℂ)
@@ -350,6 +324,134 @@ def IsDivisorCurrent {ι : Type v} (U : ι → Set (ℂ × ℂ)) (f : ι → ℂ
   ∀ (i : ι) (φ : 𝓓(ZB.bidisc, ℂ)), tsupport φ ⊆ U i → ∀ j k : Fin 2,
     Θ.coeff j k φ = ∫ z in (ZB.bidisc : Set (ℂ × ℂ)),
       (Real.log ‖f i z‖ : ℂ) * ZB.dz j (ZB.dzbar k φ) z
+
+end Tesi.Cousin
+
+end
+
+end
+
+run_cmd do
+  let source := `CharpentierOrtegaCerda.Defs
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open Metric Set Filter Topology
+
+@[expose] public noncomputable section
+
+namespace COC
+
+/-- The torus `T_{r₁} × T_{r₂} = {(z₁, z₂) : |z₁| = r₁, |z₂| = r₂}`.  For `r₁ = r₂ = 1` it is the
+distinguished boundary `T²` of the bidisc. -/
+def torus (r₁ r₂ : ℝ) : Set (ℂ × ℂ) :=
+  {z | ‖z.1‖ = r₁ ∧ ‖z.2‖ = r₂}
+
+/-- The *corner* `{(z₁, z₂) ∈ D² : r < |z₁|, r < |z₂|}`, a neighbourhood of the distinguished
+boundary `T²` in the bidisc. -/
+def corner (r : ℝ) : Set (ℂ × ℂ) :=
+  {z | r < ‖z.1‖ ∧ ‖z.1‖ < 1 ∧ r < ‖z.2‖ ∧ ‖z.2‖ < 1}
+
+/-- `f ∈ H^∞(U)`: `f` is holomorphic and bounded on `U`. -/
+def IsBoundedHolomorphicOn (f : ℂ × ℂ → ℂ) (U : Set (ℂ × ℂ)) : Prop :=
+  DifferentiableOn ℂ f U ∧ ∃ C : ℝ, ∀ z ∈ U, ‖f z‖ ≤ C
+
+/-- `f` and `h` define the same divisor on `U`: `f = g * h` on `U` for a holomorphic function `g`
+without zeros on `U`. -/
+def SameDivisorOn (f h : ℂ × ℂ → ℂ) (U : Set (ℂ × ℂ)) : Prop :=
+  ∃ g : ℂ × ℂ → ℂ, DifferentiableOn ℂ g U ∧ (∀ z ∈ U, g z ≠ 0) ∧ ∀ z ∈ U, f z = g z * h z
+
+/-- The divisor of `h` is contained in the divisor of `f` on `U` (with multiplicities):
+`f = g * h` on `U` for a holomorphic function `g`.  The relation is meaningful only for `f ≢ 0`:
+`DivisorLEOn h 0 U` holds for every `h` (take `g = 0`), so a statement of the form
+`∃ f, … ∧ DivisorLEOn F f U` is trivial unless it also excludes `f = 0`. -/
+def DivisorLEOn (h f : ℂ × ℂ → ℂ) (U : Set (ℂ × ℂ)) : Prop :=
+  ∃ g : ℂ × ℂ → ℂ, DifferentiableOn ℂ g U ∧ ∀ z ∈ U, f z = g z * h z
+
+/-- The number of zeros of `g : ℂ → ℂ` in the open disc `D_ρ = {|w| < ρ}`, counted with
+multiplicity.  (Only meaningful when `g` has finitely many zeros there and is not locally zero;
+otherwise the `finsum` is `0` by convention.) -/
+def zeroCount (g : ℂ → ℂ) (ρ : ℝ) : ℕ :=
+  ∑ᶠ a ∈ ball (0 : ℂ) ρ, analyticOrderNatAt g a
+
+/-- The hypotheses of Theorem 1 on the radii: `η₁, η₂ : [0, 1) → [0, 1)` are continuous and
+`η_i(t) → 1` as `t → 1`. -/
+structure IsRadiusCurve (η₁ η₂ : ℝ → ℝ) : Prop where
+  continuousOn_fst : ContinuousOn η₁ (Ico 0 1)
+  continuousOn_snd : ContinuousOn η₂ (Ico 0 1)
+  mapsTo_fst : MapsTo η₁ (Ico 0 1) (Ico 0 1)
+  mapsTo_snd : MapsTo η₂ (Ico 0 1) (Ico 0 1)
+  tendsto_fst : Tendsto η₁ (𝓝[<] 1) (𝓝 1)
+  tendsto_snd : Tendsto η₂ (𝓝[<] 1) (𝓝 1)
+
+/-- The support of the divisor of `h` does not meet the tori `T_{η₁(t)} × T_{η₂(t)}`,
+`t ∈ [0, 1)` (the hypothesis of Theorem 1). -/
+def AvoidsTori (h : ℂ × ℂ → ℂ) (η₁ η₂ : ℝ → ℝ) : Prop :=
+  ∀ t ∈ Ico (0 : ℝ) 1, ∀ z ∈ torus (η₁ t) (η₂ t), h z ≠ 0
+
+end COC
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter0.CechH2
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open Set Metric Complex Filter
+
+open scoped Topology Real
+
+public section
+
+namespace Tesi.Cousin
+
+universe u v
+
+variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E]
+
+/-- If the first Cousin problem is always solvable in `Ω` and `H²(Ω, ℤ) = 0`, the second Cousin
+problem is always solvable. -/
+theorem cousinTwo_of_cechH2Zero {Ω : Set E} (h1 : CousinOne.{u, u} Ω) (h2 : CechH2Zero Ω) :
+    CousinTwo.{u, v} Ω := by
+  sorry
+
+end Tesi.Cousin
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter0.Contractible
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open Set Topology Filter
+
+public section
+
+namespace Tesi.Cousin
+
+universe u
+
+/-- `H²(Ω, ℤ) = 0` if `Ω` is contractible. -/
+theorem cechH2Zero_of_contractibleSpace {E : Type u} [NormedAddCommGroup E]
+    {Ω : Set E} [ContractibleSpace Ω] : CechH2Zero Ω := by
+  sorry
+
+/-- `H²(Ω, ℤ) = 0` if `Ω` is convex, for example a ball or a polydisc. -/
+theorem cechH2Zero_of_convex {E : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {Ω : Set E} (hc : Convex ℝ Ω) : CechH2Zero Ω := by
+  sorry
 
 end Tesi.Cousin
 
@@ -405,9 +507,9 @@ universe u v
 
 variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
-/-- **Theorem 1.2**, the argument of the thesis: if `∂̄u = ω` is solvable in `Ω`, the first Cousin
+/-- The argument of the thesis for Theorem 1.2: if `∂̄u = ω` is solvable in `Ω`, the first Cousin
 problem is always solvable. -/
-theorem theorem1_2 [FiniteDimensional ℂ E] {Ω : Set E} (h : DbarSolvable Ω) :
+theorem theorem1_2_of_dbarSolvable [FiniteDimensional ℂ E] {Ω : Set E} (h : DbarSolvable Ω) :
     CousinOne.{u, v} Ω := by
   sorry
 
@@ -444,9 +546,9 @@ universe v
 
 variable {ι : Type v} {U : ι → Set (ℂ × ℂ)} {f : ι → ι → ℂ × ℂ → ℂ}
 
-/-- **Theorem 1.3** in the bidisc: every divisor, given by a Cousin datum, is principal. The thesis
-states it for an analytic set `X` of pure dimension `1`; that `X` has reduced local equations, which
-form a Cousin datum, is not formalized. -/
+/-- **Theorem 1.3** in the bidisc: every divisor, given by a Cousin datum, is principal. The general
+theorem, also for analytic sets, is `theorem1_3`; this proof does not use `∂̄` in pseudoconvex sets
+nor cohomology. -/
 theorem theorem1_3_bidisc {ι : Type v} {U : ι → Set (ℂ × ℂ)} {f : ι → ℂ × ℂ → ℂ}
     (hf : IsCousinDatum (ZB.bidisc : Set (ℂ × ℂ)) U f) :
     IsPrincipal (ZB.bidisc : Set (ℂ × ℂ)) U f := by
@@ -511,6 +613,164 @@ theorem theorem3_2 {ι : Type v} {U : ι → Set (ℂ × ℂ)} {f : ι → ℂ �
     (hΘ : IsDivisorCurrent U f Θ) {u : ℂ × ℂ → ℝ} (hu : ZB.IsSolution Θ u) :
     ∃ F : ℂ × ℂ → ℂ, DifferentiableOn ℂ F ZB.bidisc ∧ (∀ i, SameDivisorOn F (f i) (U i)) ∧
       (fun z ↦ Real.log ‖F z‖) =ᵐ[volume.restrict (ZB.bidisc : Set (ℂ × ℂ))] u := by
+  sorry
+
+end Tesi.Cousin
+
+end
+
+end
+
+run_cmd do
+  let source := `TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Basic
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open scoped NNReal
+
+namespace ContinuousLinearMap
+
+variable {𝕜 E F G H : Type*} [NontriviallyNormedField 𝕜]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [SeminormedAddCommGroup G] [NormedSpace 𝕜 G] [SeminormedAddCommGroup H] [NormedSpace 𝕜 H]
+
+/-- The `n`-th approximation number `aₙ(T)` of a bounded linear map `T`: the infimum of the
+operator norms `‖T - R‖` over all bounded linear maps `R` of rank at most `n`. The indexing is
+zero-based, so `a₀(T) = ‖T‖` (`singularValue_zero`).
+
+On finite-dimensional Hilbert spaces these are the singular values of `T`. -/
+noncomputable def singularValue (T : E →L[𝕜] F) (n : ℕ) : ℝ≥0 :=
+  ⨅ R : {R : E →L[𝕜] F // R.rank ≤ n}, ‖T - R.val‖₊
+
+end ContinuousLinearMap
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter0.DomainOfHolomorphy
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open Set Complex
+
+open scoped ContDiff
+
+public section
+
+namespace Tesi.Cousin
+
+universe u v
+
+variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E]
+
+/-- A domain of holomorphy is pseudoconvex. -/
+theorem IsDomainOfHolomorphy.isPseudoconvex [FiniteDimensional ℂ E] {Ω : Set E}
+    (h : IsDomainOfHolomorphy Ω) : IsPseudoconvex Ω := by
+  sorry
+
+/-- **Hörmander's theorem**: the equation `∂̄u = η` is solvable in every pseudoconvex set. -/
+theorem IsPseudoconvex.dbarSolvable [FiniteDimensional ℂ E] {Ω : Set E}
+    (h : IsPseudoconvex Ω) : DbarSolvable Ω := by
+  sorry
+
+/-- **Theorem 1.2** for pseudoconvex sets. -/
+theorem theorem1_2_pseudoconvex [FiniteDimensional ℂ E] {Ω : Set E} (h : IsPseudoconvex Ω) :
+    CousinOne.{u, v} Ω := by
+  sorry
+
+/-- **Theorem 1.2**: if `Ω` is a domain of holomorphy, the first Cousin problem is always solvable
+in `Ω`. -/
+theorem theorem1_2 [FiniteDimensional ℂ E] {Ω : Set E} (h : IsDomainOfHolomorphy Ω) :
+    CousinOne.{u, v} Ω := by
+  sorry
+
+/-- A convex open set is pseudoconvex. -/
+theorem isPseudoconvex_of_convex [FiniteDimensional ℂ E] {Ω : Set E} (hΩ : IsOpen Ω)
+    (hc : Convex ℝ Ω) : IsPseudoconvex Ω := by
+  sorry
+
+end Tesi.Cousin
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter0.Hypersurface
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open Set Filter
+
+open scoped Topology
+
+public section
+
+namespace Tesi.Cousin
+
+universe u
+
+variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E]
+
+/-- An analytic set of pure dimension `n - 1` is the set of zeros of a Cousin datum: it has local
+equations `f_i` with `f_i / f_j ∈ H*(U_i ∩ U_j)`. -/
+theorem IsAnalyticHypersurface.exists_isCousinDatum [FiniteDimensional ℂ E] {Ω X : Set E}
+    (hX : IsAnalyticHypersurface Ω X) :
+    ∃ (U : Ω → Set E) (f : Ω → E → ℂ), IsCousinDatum Ω U f ∧
+      ∀ i, X ∩ U i = {z ∈ U i | f i z = 0} := by
+  sorry
+
+end Tesi.Cousin
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter0.Theorem13
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open Set
+
+public section
+
+namespace Tesi.Cousin
+
+universe u v
+
+variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
+
+/-- **Theorem 1.3** for divisors: if `Ω` is pseudoconvex and `H²(Ω, ℤ) = 0`, every divisor, given by
+a Cousin datum, is principal. -/
+theorem theorem1_3_divisor {Ω : Set E} (hΩ : IsPseudoconvex Ω) (hH : CechH2Zero Ω) {ι : Type v}
+    {U : ι → Set E} {f : ι → E → ℂ} (hf : IsCousinDatum Ω U f) : IsPrincipal Ω U f := by
+  sorry
+
+/-- **Theorem 1.3**: if `Ω` is pseudoconvex and `H²(Ω, ℤ) = 0`, every analytic set `X ⊆ Ω` of pure
+dimension `n - 1` is the set of zeros of a function holomorphic in `Ω`. -/
+theorem theorem1_3 {Ω X : Set E} (hΩ : IsPseudoconvex Ω) (hH : CechH2Zero Ω)
+    (hX : IsAnalyticHypersurface Ω X) :
+    ∃ F : E → ℂ, DifferentiableOn ℂ F Ω ∧ X = {z ∈ Ω | F z = 0} := by
+  sorry
+
+/-- **The remark after Theorem 1.3**: in a convex open set, such as a ball or a polydisc, every
+analytic set of pure dimension `n - 1` is the set of zeros of a holomorphic function. -/
+theorem theorem1_3_convex {Ω X : Set E} (hΩ : IsOpen Ω) (hc : Convex ℝ Ω)
+    (hX : IsAnalyticHypersurface Ω X) :
+    ∃ F : E → ℂ, DifferentiableOn ℂ F Ω ∧ X = {z ∈ Ω | F z = 0} := by
   sorry
 
 end Tesi.Cousin
@@ -1311,37 +1571,6 @@ abbrev BergmanDisc : Type := bergmanSubmodule
 def value (f : BergmanDisc) (z : ℂ) : ℂ := f.property.choose z
 
 end Tesi.Toeplitz
-
-end
-
-end
-
-run_cmd do
-  let source := `TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Basic
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-public section
-
-open scoped NNReal
-
-namespace ContinuousLinearMap
-
-variable {𝕜 E F G H : Type*} [NontriviallyNormedField 𝕜]
-  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
-  [SeminormedAddCommGroup G] [NormedSpace 𝕜 G] [SeminormedAddCommGroup H] [NormedSpace 𝕜 H]
-
-/-- The `n`-th approximation number `aₙ(T)` of a bounded linear map `T`: the infimum of the
-operator norms `‖T - R‖` over all bounded linear maps `R` of rank at most `n`. The indexing is
-zero-based, so `a₀(T) = ‖T‖` (`singularValue_zero`).
-
-On finite-dimensional Hilbert spaces these are the singular values of `T`. -/
-noncomputable def singularValue (T : E →L[𝕜] F) (n : ℕ) : ℝ≥0 :=
-  ⨅ R : {R : E →L[𝕜] F // R.rank ≤ n}, ‖T - R.val‖₊
-
-end ContinuousLinearMap
 
 end
 

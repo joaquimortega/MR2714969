@@ -1,7 +1,7 @@
 # M00. Chapter 0 (Cousin problems, Lelong-Poincaré) and Theorem 2.3 of chapter 2
 
-Lean: `TesiOrtegaCerda/Chapter0/{Defs,Statements}.lean` (namespace `Tesi.Cousin`), then `Principal`, `Merge`, `Exhaustion`, `Bidisc`, `Currents`;
-`TesiOrtegaCerda/Chapter2/Alexander/{Statements,Coprime,Theorem23}.lean` (namespace `Tesi.Alexander`).
+Lean: `TesiOrtegaCerda/Chapter0/{Defs,Principal,CousinOne,Splitting,CousinTwo,Currents}.lean` (namespace `Tesi.Cousin`);
+`TesiOrtegaCerda/Chapter2/Alexander/` (namespace `Tesi.Alexander`).
 Used: `ZB.exists_sameZeros_of_isSolution`, `ZB.ClosedPositiveCurrent.exists_density`, `COC.theorem1`, `COC.Theorem1.rudinRadius`,
 `TauCeti.exists_differentiableOn_sub_eq_of_cocycle` (Cousin I in open sets of `ℂ`, values in a Banach space).
 In `ℂ × ℂ` the norm is the maximum: `ball 0 r` is a polydisc.
@@ -15,7 +15,7 @@ Choose `g i j`. On `U i ∩ U j ∩ U k` the relation `g i j · g j k · g k i =
 1. `Ω ⊆ ℂ` open: the theorem of Tau Ceti.
 2. The proof of the thesis, for `Ω` in a finite-dimensional space where `∂̄u = ω` is solvable for every smooth closed `(0,1)`-form (`DbarSolvable Ω`): partition of unity
    `ρ_k`, `g_i = ∑_k ρ_k f_{ik}` (sign: in the thesis `g_i = ∑ρ_k f_{ki}` gives `g_i - g_j = -f_{ij}`), `ω = ∂̄g_i`, `∂̄u = ω`, `g_i - u`.
-   That domains of holomorphy have this property (Oka, Hörmander) is **not** proved here.
+   That domains of holomorphy have this property (Oka, Hörmander) is proved in [`M41_CousinGeneral.md`](M41_CousinGeneral.md), as well as the general Theorem 1.3.
 3. The bidisc, unconditionally: section C.
 
 ## C. Cousin I and II in the bidisc, without `∂̄` and without cohomology

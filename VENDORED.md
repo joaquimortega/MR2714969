@@ -28,12 +28,12 @@ systems; Lean checks them here like all the others. It gives Hörmander's `L²` 
 domains, and the theorem of Cartan and Thullen. It is used only in `TesiOrtegaCerda/Chapter0/DomainOfHolomorphy.lean`. No axiom of that
 library (its "megatheorems") is copied. No statement or proof of the declarations that are kept was changed. The changes are:
 
-* Files that no theorem here needs are not copied. Their imports in `CartanThullen`, `Abel`, `Plurisubharmonic/Basic`, `Hypoellipticity`,
-  `PseudoconvexDomain` and `PseudoconvexHormander` are replaced by the imports of Mathlib, Tau Ceti and PaperLib that they passed on.
+* Files that no theorem here needs are not copied. Their imports in `CartanThullen`, `Abel`, `Plurisubharmonic/Basic`, `Hypoellipticity`
+  and `PseudoconvexHormander` are replaced by the imports of Mathlib, Tau Ceti and PaperLib that they passed on.
 * The declarations that needed those files are removed: counterexamples and Reinhardt domains in `CartanThullen`, `Abel`, `CauchyTaylor`
   and `PseudoconvexDomain`; `isPlurisubharmonicOn_iInf_of_antitone` in `Plurisubharmonic/Basic`; and in `PseudoconvexHormander` a Cousin
   splitting and the last section (base cases and sharpness of the constants).
-* The module docstrings of these files describe what is left.
+* The module docstrings are adapted to what is left.
 
 ## `OrtegaCerdaMultipliers`
 

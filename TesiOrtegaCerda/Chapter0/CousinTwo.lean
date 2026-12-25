@@ -11,7 +11,7 @@ public import TesiOrtegaCerda.Chapter0.Splitting
 public import Mathlib.Analysis.BoxIntegral.Box.SubboxInduction
 
 /-!
-# The second Cousin problem in the bidisc, and Theorem 1.3
+# The second Cousin problem in the bidisc, by the method of Cousin
 
 Cousin's method: the problem is solved near small compact products, the solutions are merged with
 the splitting of holomorphic functions, and the solutions on an exhaustion of the bidisc are glued
@@ -19,10 +19,8 @@ with the first Cousin problem.
 
 ## Implementation notes
 
-* SIMPLIFICATION: the thesis obtains the second Cousin problem from `H²(Ω, ℤ) = 0`. It uses it only
-  in the bidisc, where Cousin's original method suffices.
-* NOTEBOOK: Theorem 1.3 is stated for divisors given by a Cousin datum. That an analytic set of pure
-  dimension `1` has reduced local equations is not formalized.
+* SIMPLIFICATION: the thesis obtains the second Cousin problem from `H²(Ω, ℤ) = 0`. In the bidisc
+  Cousin's original method suffices. The general theorem is in the file `Theorem13`.
 -/
 
 open Set Metric Complex Filter
@@ -480,9 +478,9 @@ theorem cousinTwo_bidisc : CousinTwo.{0, v} (ZB.bidisc : Set (ℂ × ℂ)) := by
   simp only [r]
   linarith
 
-/-- **Theorem 1.3** in the bidisc: every divisor, given by a Cousin datum, is principal. The thesis
-states it for an analytic set `X` of pure dimension `1`; that `X` has reduced local equations, which
-form a Cousin datum, is not formalized. -/
+/-- **Theorem 1.3** in the bidisc: every divisor, given by a Cousin datum, is principal. The general
+theorem, also for analytic sets, is `theorem1_3`; this proof does not use `∂̄` in pseudoconvex sets
+nor cohomology. -/
 theorem theorem1_3_bidisc {ι : Type v} {U : ι → Set (ℂ × ℂ)} {f : ι → ℂ × ℂ → ℂ}
     (hf : IsCousinDatum (ZB.bidisc : Set (ℂ × ℂ)) U f) :
     IsPrincipal (ZB.bidisc : Set (ℂ × ℂ)) U f :=

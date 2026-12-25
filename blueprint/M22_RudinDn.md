@@ -13,7 +13,7 @@ theorem proposition2_2_nhds: the same with an arbitrary open neighbourhood of th
 theorem rudin_polydisc (h = 1): and moreover ∃ c > 0, r' < 1, ∀ z ∈ corner r', c ≤ ‖f z‖
 ```
 `X = div H`, `Y = div h`; "`X = Y` near `Tⁿ`" is the hypothesis on `q`. The thesis separates irreducible components and uses twice that divisors of `Dⁿ` are principal, and Rudin's theorem as a
-quotation. The following proof needs no components and proves Rudin's theorem; that `X = div H` with a global `H` is the second Cousin problem in `Dⁿ` and is part of the encoding.
+quotation. The following proof needs no components and proves Rudin's theorem; that `X = div H` with a global `H` is Theorem 1.3 of chapter 0 in `Dⁿ` (`Cousin.theorem1_3_divisor`, `isPseudoconvex_of_convex`, `cechH2Zero_of_convex`).
 
 ## 1. The number of zeros and poles of the slices is bounded
 Fix `j`, say `j = 1`, `z = (z₁,z')`, `z' ∈ C' = corner r ⊆ ℂ^{n-1}`, `r > 0`, `r < s < 1`. If `h(·,z') ≢ 0`, then `q(·,z') = H/h` is meromorphic in `D`, holomorphic without zeros on `r < |z₁| < 1`.

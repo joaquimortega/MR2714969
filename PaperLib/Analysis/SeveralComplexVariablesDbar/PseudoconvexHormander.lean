@@ -25,9 +25,9 @@ Pure-proof under standard Lean axioms of Hörmander's weighted `L²` existence t
 `∂̄`-equations on
 arbitrary pseudoconvex open sets `Ω ⊆ ι → ℂ`, together with its standard corollaries (Kohn
 canonical solution, smooth `C^∞` classical upgrade, constant-curvature and arbitrary `C²`
-plurisubharmonic weights, unweighted decay, sharp `e * R ^ 2` bounded-domain estimates, global
-smooth `(0, 1)`-exactness on domains admitting a smooth strictly plurisubharmonic exhaustion, and
-additive Cousin splitting).
+plurisubharmonic weights, unweighted decay, sharp `e * R ^ 2` bounded-domain estimates, and
+global smooth `(0, 1)`-exactness on domains admitting a smooth strictly plurisubharmonic
+exhaustion).
 
 ## Main declarations
 

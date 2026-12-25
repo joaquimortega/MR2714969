@@ -4,13 +4,13 @@ Numbers are those of the PDF of the thesis; each chapter has its own numbering. 
 "Library" = proved in the formalization of one of the papers that came out of the thesis (copied here, see `VENDORED.md`) and restated
 with the numbers of the thesis. "New" = proved here. The documents `M*.md` contain the proofs of the new modules.
 
-## Chapter 0: preliminaries (quoted, without proof, in the thesis)
+## Chapter 0: preliminaries (known results; the thesis gives short proofs of some of them, and none of Theorem 1.3)
 
 | Result | Lean | Origin |
 |---|---|---|
 | Thm 1.1: Cousin II solvable ⇒ every divisor is principal | `Cousin.theorem1_1` | new, M00 |
-| Thm 1.2: Cousin I | `Cousin.theorem1_2` (solvability of `∂̄` as hypothesis), `theorem1_2_plane`, `theorem1_2_bidisc` | new, M00 |
-| Thm 1.3: every divisor is principal | `Cousin.theorem1_3_bidisc` (bidisc) | new, M00 |
+| Thm 1.2: Cousin I in domains of holomorphy | `Cousin.theorem1_2`; `theorem1_2_pseudoconvex`, `theorem1_2_plane`, `theorem1_2_bidisc`; `∂̄` in pseudoconvex sets: `IsPseudoconvex.dbarSolvable`, with `IsDomainOfHolomorphy.isPseudoconvex` | new, M41 (PaperLib), M00 |
+| Thm 1.3: analytic sets of dimension `n-1` are zero sets if `H²(Ω,ℤ) = 0`; the remark on ball and polydisc | `Cousin.theorem1_3`, `theorem1_3_divisor`, `cousinTwo_of_cechH2Zero`, `IsAnalyticHypersurface.exists_isCousinDatum`; `theorem1_3_convex`, `cechH2Zero_of_contractibleSpace`; `theorem1_3_bidisc` (elementary) | new, M41, M00 |
 | Thm 3.1: coefficients of positive `(1,1)`-currents (closed currents of the bidisc) | `Cousin.theorem3_1`, `theorem3_1_positive`, `theorem3_1_inequality` | new, M00 |
 | Thm 3.2: Lelong–Poincaré, in the bidisc | `Cousin.theorem3_2`, `existsUnique_isDivisorCurrent` | new, M00 |
 

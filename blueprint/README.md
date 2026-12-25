@@ -14,6 +14,7 @@ definitions, statements and detailed proofs; they were reviewed (`../reviews/`) 
 | [`M24_BoundedBidisc.md`](M24_BoundedBidisc.md) | chapter 2, Lemmas 2.4–2.7 and Theorem 2.1' | `Chapter2/Bounded/` |
 | [`M31_Interpolation.md`](M31_Interpolation.md) | chapter 3, §§2–5 | `Chapter3/Interpolation/` |
 | [`M36_BergmanNecessity.md`](M36_BergmanNecessity.md) | chapter 3, §6 | `Chapter3/Bergman` |
+| [`M41_CousinGeneral.md`](M41_CousinGeneral.md) | chapter 0, Theorems 1.2 and 1.3 in every domain of holomorphy | `Chapter0/` |
 | [`M40_Complements.md`](M40_Complements.md) | Gauss' theorem, the examples of chapter 2, Ohsawa's theorem | `Chapter2/Complements/`, `Chapter3/Ohsawa` |
 
 Where the implementation departed from a document, the section "Implementation notes" of the document or the header of the Lean file

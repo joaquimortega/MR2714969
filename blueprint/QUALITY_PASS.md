@@ -30,14 +30,18 @@ No finding (build and `#lint` are clean).
 ## Q5. Long proofs
 37 proofs had more than 100 lines (the longest, 203). All were split into lemmas with a docstring; none has more than 100 now.
 
+## Theorems 1.2 and 1.3 of chapter 0 (added after the pass)
+Six new files (`CechH2`, `Contractible`, `DomainOfHolomorphy`, `Hypersurface`, `Reduced`, `Theorem13`) under the same rules. The old
+`theorem1_2`, with the solvability of `∂̄` as hypothesis, is now `theorem1_2_of_dbarSolvable`; the other old statements did not change.
+
 ## Mechanical checks on the final tree
 * `scripts/lbuild TesiOrtegaCerda TesiOrtegaCerdaChallenge TesiOrtegaCerdaSolution`: no error; the only warnings are the intended
   `sorry`s of the challenge file. The library is linted with the Mathlib standard set (`weak.linter.mathlibStandardSet`,
   `unusedVariables.analyzeTactics`, `longFile = 1500`).
-* `#lint in TesiOrtegaCerda`, 14 linters: 0 errors in 1968 declarations, plus 1120 automatically generated ones.
-* `#print axioms` of the 132 main theorems: `propext`, `Classical.choice`, `Quot.sound`.
+* `#lint in TesiOrtegaCerda`, 14 linters: 0 errors in 2036 declarations, plus 1167 automatically generated ones.
+* `#print axioms` of the 144 main theorems: `propext`, `Classical.choice`, `Quot.sound`.
 * No `sorry`, `axiom`, `native_decide`, `set_option`, `nolint`, `maxHeartbeats` or `have _ :=` in the library.
 * No line has more than 100 characters; the longest file has 1108 lines. `scripts/check_binders.py`: 0 binders to review.
-* `scripts/check_constants.sh`: the 478 constants in the statements of the 132 main theorems are the same in the challenge file and in
+* `scripts/check_constants.sh`: the 494 constants in the statements of the 144 main theorems are the same in the challenge file and in
   the library.
-* `lake comparator` accepts the 132 theorems, in one run (`comparator/last_run.log`).
+* `lake comparator` accepts the 144 theorems, in one run (`comparator/last_run.log`).

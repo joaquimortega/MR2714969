@@ -17,7 +17,7 @@ it is the divisor of a bounded function. `rudin_polydisc`: Rudin's theorem, the 
 near `Tⁿ`. Both also for an arbitrary neighbourhood of the torus (`…_nhds`).
 
 A divisor is given here by a holomorphic function `H` on the polydisc with this divisor; that
-every divisor has such a function is the second Cousin problem in `Dⁿ`.
+every divisor has such a function is Theorem 1.3 of chapter 0 (`Cousin.theorem1_3_divisor`).
 
 Blueprint `M22_RudinDn.md`; the proof is section C of `reviews/rv5_M21_M22.md`. With `q = H / h`
 near `Tⁿ`: `q = z ^ m e ^ g` (`exists_log_corner`), the slices of `q` have a uniformly bounded
@@ -29,8 +29,8 @@ bounded (`norm_lminus_le_of_denominator`) and `g = G + bounded` with `G` holomor
 
 * SIMPLIFICATION: the thesis separates the irreducible components of the divisors, uses twice that
   divisors of `Dⁿ` are principal and quotes Rudin's theorem. Here there are no components, and
-  Rudin's theorem is a consequence of the same proof. That `X = div H` with a global `H` is part of
-  the encoding.
+  Rudin's theorem is a consequence of the same proof. That `X = div H` with a global `H` is
+  Theorem 1.3 of chapter 0.
 * NOTEBOOK: the boundedness of `h` is only used on a corner.
 -/
 
