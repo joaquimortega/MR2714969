@@ -220,23 +220,6 @@ theorem le_invLap_moll_cut {ψ : ℂ → ℝ} {δ : ℝ} (hδ : 0 ≤ δ) (h : H
   rw [div_pow]
   ring
 
-/-- On a smaller disc the mollification is `C²` and satisfies `Δ̃ ≥ δ`, up to the loss. -/
-theorem contDiffOn_moll_and_le_invLap {ψ : ℂ → ℝ} {δ : ℝ} (hδ : 0 ≤ δ) (h : HasInvLapGE ψ δ)
-    {ρ s : ℝ} (hs : 0 < s) (hρs : ρ + s < 1) :
-    ContDiffOn ℝ 2 (moll ψ s) (ball 0 ρ) ∧
-      ∀ z ∈ ball (0 : ℂ) ρ,
-        δ * ((1 - ‖z‖ ^ 2) / (1 - ‖z‖ ^ 2 + 2 * s)) ^ 2 ≤ invLap (moll ψ s) z := by
-  have hz' : ∀ z ∈ ball (0 : ℂ) ρ, ‖z‖ + s ≤ ρ + s := fun z hz ↦ by
-    rw [mem_ball_zero_iff] at hz
-    linarith
-  have heq : EqOn (moll ψ s) (moll (cut ψ (ρ + s)) s) (ball 0 ρ) := fun z hz ↦
-    (moll_cut hs (hz' z hz)).symm
-  refine ⟨(((contDiff_moll (integrable_cut h.locallyIntegrableOn hρs) hs).of_le
-    (WithTop.coe_le_coe.2 le_top)).contDiffOn).congr heq, fun z hz ↦ ?_⟩
-  refine (le_invLap_moll_cut hδ h hρs hs (hz' z hz)).trans_eq ?_
-  have hev := heq.eventuallyEq_of_mem (isOpen_ball.mem_nhds hz)
-  rw [invLap, invLap, lap, lap, (InnerProductSpace.laplacian_congr_nhds hev).eq_of_nhds]
-
 /-! ### Monotonicity in the scale -/
 
 /-- Convolution of two kernels commutes. -/

@@ -50,20 +50,20 @@ private theorem norm_lt_of_mem (hz : z ∈ disc) : ‖z‖ < 1 := mem_ball_zero_
 private theorem one_sub_sq_pos (hz : z ∈ disc) : 0 < 1 - ‖z‖ ^ 2 :=
   TauCeti.one_sub_sq_norm_pos_of_norm_lt_one (norm_lt_of_mem hz)
 
-private theorem rho_triangle {u : ℂ} (hz : z ∈ disc) (hw : w ∈ disc) (hu : u ∈ disc) :
+/-- `rho` is the pseudohyperbolic distance of Tau Ceti. -/
+theorem rho_eq_pseudoHyperbolicExpr (z w : ℂ) : rho z w = pseudoHyperbolicExpr z w := by
+  rw [TauCeti.pseudoHyperbolicExpr_comm, rho_eq]
+
+/-- The triangle inequality for `rho` in the disc. -/
+theorem rho_le_add {z w u : ℂ} (hz : z ∈ disc) (hw : w ∈ disc) (hu : u ∈ disc) :
     rho z w ≤ rho z u + rho u w := by
-  rw [rho_eq, rho_eq, rho_eq, add_comm]
-  exact TauCeti.pseudoHyperbolicExpr_triangle (norm_lt_of_mem hw) (norm_lt_of_mem hz)
+  simp only [rho_eq_pseudoHyperbolicExpr]
+  exact TauCeti.pseudoHyperbolicExpr_triangle (norm_lt_of_mem hz) (norm_lt_of_mem hw)
     (norm_lt_of_mem hu)
 
 private theorem rho_self (z : ℂ) : rho z z = 0 := by simp [rho]
 
-private theorem measurableSet_rho_lt (z : ℂ) (r : ℝ) :
-    MeasurableSet {w | w ∈ disc ∧ rho z w < r} := by
-  have h : Measurable (rho z) := by
-    unfold rho
-    fun_prop
-  exact measurableSet_ball.inter (h measurableSet_Iio)
+private theorem rho_nonneg (z w : ℂ) : 0 ≤ rho z w := div_nonneg (norm_nonneg _) (norm_nonneg _)
 
 private theorem setLIntegral_weight {S : Set ℂ} (hS : MeasurableSet S) (hSd : S ⊆ disc)
     (g : ℂ → ℝ≥0∞) :
@@ -147,6 +147,193 @@ theorem exists_normalized_rpow_le (hp : 1 ≤ p) {r : ℝ} (hr : 0 < r) (hr1 : r
     ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul hK, mul_assoc]
   exact mul_le_mul_right ((mul_le_mul_right hsubmean _).trans hint) _
 
+/-- Two points of the disc at pseudohyperbolic distance zero are equal. -/
+private theorem eq_of_rho_eq_zero (hz : z ∈ disc) (hw : w ∈ disc) (h : rho z w = 0) : z = w := by
+  have hD : 1 - conj z * w ≠ 0 := TauCeti.one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one
+    (norm_lt_of_mem hw).le (norm_lt_of_mem hz)
+  rcases div_eq_zero_iff.1 h with h | h
+  · exact sub_eq_zero.1 (norm_eq_zero.1 h)
+  · exact absurd (norm_eq_zero.1 h) hD
+
+/-- A pseudohyperbolically small distance is a small Euclidean distance. -/
+private theorem norm_sub_le_of_rho_le (hz : z ∈ disc) (hw : w ∈ disc) (h : rho z w ≤ 1 / 16) :
+    ‖w - z‖ ≤ 16 / 15 * rho z w * (1 - ‖z‖ ^ 2) := by
+  have hA0 := one_sub_sq_pos hz
+  have h' := norm_sub_le_of_pseudoHyperbolicExpr_le (norm_lt_of_mem hz) (norm_lt_of_mem hw)
+    (by linarith : rho z w < 1) (rho_eq z w).ge
+  refine h'.trans ?_
+  rw [div_le_iff₀ (by linarith)]
+  nlinarith [mul_nonneg (mul_nonneg (rho_nonneg z w) hA0.le)
+    (by linarith : (0 : ℝ) ≤ 1 / 16 - rho z w)]
+
+/-- The Cauchy estimate for `f z - f w`, when `|f| ≤ M` on the disc `ρ(z, ·) ≤ r / 2`. -/
+private theorem norm_sub_le_of_bound_rho (hf : DifferentiableOn ℂ f disc) (hz : z ∈ disc)
+    (hw : w ∈ disc) {r M : ℝ} (hr : 0 < r) (hr1 : r < 1) (hsmall : rho z w ≤ r / 16)
+    (hsup : ∀ ζ ∈ disc, rho z ζ ≤ r / 2 → ‖f ζ‖ ≤ M) :
+    ‖f z - f w‖ ≤ 32 / r * rho z w * M := by
+  have hA0 : 0 < 1 - ‖z‖ ^ 2 := one_sub_sq_pos hz
+  have hρ0 := rho_nonneg z w
+  have hM : 0 ≤ M := (norm_nonneg _).trans (hsup z hz (by rw [rho_self]; positivity))
+  have hdist := norm_sub_le_of_rho_le hz hw (by linarith)
+  set A := 1 - ‖z‖ ^ 2 with hA
+  set ρ := rho z w
+  have hnear : ball z (r * A / 4) ⊆ {v | v ∈ disc ∧ rho z v < r / 2} := by
+    have h := ball_subset_setOf_pseudoHyperbolicExpr_lt (norm_lt_of_mem hz)
+      (by linarith : r / 2 ≤ 1)
+    rw [← hA, show r / 2 * A / 2 = r * A / 4 by ring] at h
+    simpa only [rho_eq] using h
+  have hrA : 0 < r * A := mul_pos hr hA0
+  have hR : closedBall z (3 * (r * A) / 16) ⊆ ball z (r * A / 4) :=
+    closedBall_subset_ball (by linarith)
+  have hRd : closedBall z (3 * (r * A) / 16) ⊆ disc := fun v hv ↦ (hnear (hR hv)).1
+  have hdc : DiffContOnCl ℂ f (ball z (3 * (r * A) / 16)) :=
+    (hf.mono (closure_ball_subset_closedBall.trans hRd)).diffContOnCl
+  have hwmem : w ∈ closedBall z (r * A / 8) := by
+    rw [mem_closedBall, dist_eq_norm]
+    refine hdist.trans ?_
+    nlinarith [mul_le_mul_of_nonneg_right hsmall hA0.le]
+  have h := norm_sub_le_of_norm_le_closedBall (by linarith : r * A / 8 < 3 * (r * A) / 16) hdc
+    (fun v hv ↦ hsup v (hRd hv) (hnear (hR hv)).2.le)
+    (mem_closedBall_self (by positivity)) hwmem
+  refine h.trans ?_
+  rw [norm_sub_rev, show 3 * (r * A) / 16 - r * A / 8 = r * A / 16 by ring]
+  calc M / (r * A / 16) * ‖w - z‖ ≤ M / (r * A / 16) * (16 / 15 * ρ * A) := by gcongr
+    _ = 16 * 16 / 15 / r * ρ * M := by field_simp
+    _ ≤ 32 / r * ρ * M := by gcongr; norm_num
+
+/-- The mean value theorem for `x ↦ x ^ s` near `1`, in homogeneous form. -/
+private theorem abs_rpow_sub_rpow_le {s A B ρ : ℝ} (hs0 : 0 < s) (hA0 : 0 < A)
+    (hρ : ρ ≤ 1 / 16) (hAB : |B - A| ≤ 3 * ρ * A) :
+    |A ^ s - B ^ s| ≤ 3 * (s * max ((1 / 2) ^ (s - 1)) ((3 / 2) ^ (s - 1))) * ρ * A ^ s := by
+  set L : ℝ := s * max ((1 / 2) ^ (s - 1)) ((3 / 2) ^ (s - 1))
+  have hL0 : 0 ≤ L := mul_nonneg hs0.le (le_max_of_le_left (Real.rpow_nonneg (by norm_num) _))
+  have hAs : 0 < A ^ s := Real.rpow_pos_of_pos hA0 _
+  set x := B / A with hx
+  have hx1 : |x - 1| ≤ 3 * ρ := by
+    rw [hx, div_sub_one hA0.ne', abs_div, abs_of_pos hA0, div_le_iff₀ hA0]
+    exact hAB
+  have hxmem : x ∈ Icc (1 / 2 : ℝ) (3 / 2) := by
+    have := abs_le.1 hx1
+    constructor <;> linarith [this.1, this.2]
+  have hmvt : ‖x ^ s - 1 ^ s‖ ≤ L * ‖x - 1‖ := by
+    refine (convex_Icc (1 / 2 : ℝ) (3 / 2)).norm_image_sub_le_of_norm_hasDerivWithin_le
+      (f := fun y : ℝ ↦ y ^ s) (f' := fun y ↦ s * y ^ (s - 1)) (fun y hy ↦ ?_)
+      (fun y hy ↦ ?_) (by norm_num) hxmem
+    · have hy0 : (0 : ℝ) < y := by linarith [hy.1]
+      exact (Real.hasDerivAt_rpow_const (Or.inl hy0.ne')).hasDerivWithinAt
+    · have hy0 : (0 : ℝ) < y := by linarith [hy.1]
+      rw [Real.norm_of_nonneg (mul_nonneg hs0.le (Real.rpow_nonneg hy0.le _))]
+      refine mul_le_mul_of_nonneg_left ?_ hs0.le
+      rcases le_or_gt 0 (s - 1) with h | h
+      · exact le_max_of_le_right (Real.rpow_le_rpow hy0.le hy.2 h)
+      · exact le_max_of_le_left (Real.rpow_le_rpow_of_nonpos (by norm_num) hy.1 h.le)
+  rw [Real.one_rpow, Real.norm_eq_abs, Real.norm_eq_abs] at hmvt
+  have hx0 : 0 ≤ x := le_trans (by norm_num) hxmem.1
+  have hBs : B ^ s = x ^ s * A ^ s := by
+    rw [← Real.mul_rpow hx0 hA0.le, hx, div_mul_cancel₀ _ hA0.ne']
+  rw [hBs, show A ^ s - x ^ s * A ^ s = (1 - x ^ s) * A ^ s by ring, abs_mul,
+    abs_of_pos hAs, abs_sub_comm]
+  refine mul_le_mul_of_nonneg_right (hmvt.trans ?_) hAs.le
+  exact (mul_le_mul_of_nonneg_left hx1 hL0).trans_eq (by ring)
+
+/-- The variation of `1 - |z|²` between two pseudohyperbolically close points. -/
+private theorem abs_one_sub_sq_sub_le (hz : z ∈ disc) (hw : w ∈ disc) (h : rho z w ≤ 1 / 16) :
+    |(1 - ‖w‖ ^ 2) - (1 - ‖z‖ ^ 2)| ≤ 3 * rho z w * (1 - ‖z‖ ^ 2) := by
+  have hA0 := one_sub_sq_pos hz
+  have hρ0 := rho_nonneg z w
+  have h1 : |(1 - ‖w‖ ^ 2) - (1 - ‖z‖ ^ 2)| = |‖z‖ - ‖w‖| * (‖z‖ + ‖w‖) := by
+    rw [show (1 - ‖w‖ ^ 2) - (1 - ‖z‖ ^ 2) = (‖z‖ - ‖w‖) * (‖z‖ + ‖w‖) by ring, abs_mul,
+      abs_of_nonneg (by positivity : 0 ≤ ‖z‖ + ‖w‖)]
+  have h2 : |‖z‖ - ‖w‖| ≤ 16 / 15 * rho z w * (1 - ‖z‖ ^ 2) :=
+    (abs_norm_sub_norm_le z w).trans (norm_sub_rev z w ▸ norm_sub_le_of_rho_le hz hw h)
+  have h3 : ‖z‖ + ‖w‖ ≤ 2 := by linarith [norm_lt_of_mem hz, norm_lt_of_mem hw]
+  rw [h1]
+  refine (mul_le_mul h2 h3 (by positivity) (by positivity)).trans ?_
+  nlinarith [mul_nonneg hρ0 hA0.le]
+
+/-- The Lipschitz estimate of `S f` at short distance, in terms of a bound `Q` of `|S f|`. -/
+private theorem exists_norm_normalized_sub_le_of_small (hs0 : 0 < (α + 2) / p) {r : ℝ}
+    (hr : 0 < r) (hr1 : r < 1) : ∃ K : ℝ, 0 < K ∧ ∀ f, DifferentiableOn ℂ f disc →
+      ∀ z ∈ disc, ∀ w ∈ disc, rho z w ≤ r / 16 → ∀ Q : ℝ,
+        (∀ ζ ∈ disc, rho z ζ ≤ r / 2 → ‖normalized p α f ζ‖ ≤ Q) →
+          ‖normalized p α f z - normalized p α f w‖ ≤ K * rho z w * Q := by
+  set s := (α + 2) / p with hs
+  set q : ℝ := (1 - r) / (1 + r)
+  have hq0 : 0 < q := div_pos (by linarith) (by linarith)
+  set L : ℝ := s * max ((1 / 2) ^ (s - 1)) ((3 / 2) ^ (s - 1))
+  have hL0 : 0 ≤ L := mul_nonneg hs0.le (le_max_of_le_left (Real.rpow_nonneg (by norm_num) _))
+  have hqs : 0 < q ^ s := Real.rpow_pos_of_pos hq0 _
+  refine ⟨(q ^ s)⁻¹ * (32 / r + 3 * L), by positivity, fun f hf z hz w hw hsmall Q hbound ↦ ?_⟩
+  have hρ0 := rho_nonneg z w
+  have hρ16 : rho z w ≤ 1 / 16 := by linarith
+  have hA0 : 0 < 1 - ‖z‖ ^ 2 := one_sub_sq_pos hz
+  have hAs : 0 < (1 - ‖z‖ ^ 2) ^ s := Real.rpow_pos_of_pos hA0 _
+  -- the sup of `|f|` near `z`
+  set M := (q ^ s)⁻¹ * ((1 - ‖z‖ ^ 2) ^ s)⁻¹ * Q with hM
+  have hsup : ∀ ζ ∈ disc, rho z ζ ≤ r / 2 → ‖f ζ‖ ≤ M := by
+    intro ζ hζ hzζ
+    have h1 := hbound ζ hζ hzζ
+    rw [norm_normalized hζ, ← hs] at h1
+    have h2 : q * (1 - ‖z‖ ^ 2) ≤ 1 - ‖ζ‖ ^ 2 :=
+      mul_one_sub_norm_sq_le_of_pseudoHyperbolicExpr_le (norm_lt_of_mem hz)
+        (norm_lt_of_mem hζ) (by rw [← rho_eq]; linarith)
+    have h3 : q ^ s * (1 - ‖z‖ ^ 2) ^ s ≤ (1 - ‖ζ‖ ^ 2) ^ s := by
+      rw [← Real.mul_rpow hq0.le hA0.le]
+      exact Real.rpow_le_rpow (by positivity) h2 hs0.le
+    have h4 := (mul_le_mul_of_nonneg_right h3 (norm_nonneg (f ζ))).trans h1
+    rw [hM, ← mul_inv, inv_mul_eq_div, le_div_iff₀ (mul_pos hqs hAs), mul_comm]
+    exact h4
+  have hfw : ‖f w‖ ≤ M := hsup w hw (by linarith)
+  have hder := norm_sub_le_of_bound_rho hf hz hw hr hr1 hsmall hsup
+  have hpow : |(1 - ‖z‖ ^ 2) ^ s - (1 - ‖w‖ ^ 2) ^ s| ≤
+      3 * L * rho z w * (1 - ‖z‖ ^ 2) ^ s :=
+    abs_rpow_sub_rpow_le hs0 hA0 hρ16 (abs_one_sub_sq_sub_le hz hw hρ16)
+  have hsplit : normalized p α f z - normalized p α f w =
+      (((1 - ‖z‖ ^ 2) ^ s : ℝ) : ℂ) * (f z - f w) +
+        (((1 - ‖z‖ ^ 2) ^ s - (1 - ‖w‖ ^ 2) ^ s : ℝ) : ℂ) * f w := by
+    rw [normalized, normalized, ← hs]
+    push_cast
+    ring
+  calc ‖normalized p α f z - normalized p α f w‖
+      ≤ (1 - ‖z‖ ^ 2) ^ s * ‖f z - f w‖ +
+          |(1 - ‖z‖ ^ 2) ^ s - (1 - ‖w‖ ^ 2) ^ s| * ‖f w‖ := by
+        rw [hsplit]
+        refine (norm_add_le _ _).trans_eq ?_
+        rw [norm_mul, norm_mul, Complex.norm_real, Complex.norm_real,
+          Real.norm_of_nonneg hAs.le, Real.norm_eq_abs]
+    _ ≤ (1 - ‖z‖ ^ 2) ^ s * (32 / r * rho z w * M) +
+          3 * L * rho z w * (1 - ‖z‖ ^ 2) ^ s * M := by gcongr
+    _ = (q ^ s)⁻¹ * (32 / r + 3 * L) * rho z w * Q := by
+        rw [hM]
+        field_simp
+
+/-- The Lipschitz estimate of `S f` for `ρ(z,w) ≤ r / 2`, in terms of a bound `Q` of `|S f|`. -/
+private theorem exists_norm_normalized_sub_le (hs0 : 0 < (α + 2) / p) {r : ℝ}
+    (hr : 0 < r) (hr1 : r < 1) : ∃ K : ℝ, 0 < K ∧ ∀ f, DifferentiableOn ℂ f disc →
+      ∀ z ∈ disc, ∀ w ∈ disc, rho z w ≤ r / 2 → ∀ Q : ℝ,
+        (∀ ζ ∈ disc, rho z ζ ≤ r / 2 → ‖normalized p α f ζ‖ ≤ Q) →
+          ‖normalized p α f z - normalized p α f w‖ ≤ K * rho z w * Q := by
+  obtain ⟨K, hK0, hK⟩ := exists_norm_normalized_sub_le_of_small hs0 hr hr1
+  refine ⟨K + 32 / r, by positivity, fun f hf z hz w hw hρ Q hbound ↦ ?_⟩
+  have hρ0 := rho_nonneg z w
+  have h1 := hbound z hz (by rw [rho_self]; positivity)
+  have hQ0 : 0 ≤ Q := (norm_nonneg _).trans h1
+  rcases le_or_gt (rho z w) (r / 16) with hsmall | hbig
+  · refine (hK f hf z hz w hw hsmall Q hbound).trans ?_
+    gcongr
+    exact le_add_of_nonneg_right (by positivity)
+  have h2 := hbound w hw hρ
+  have h32 : 2 ≤ 32 / r * rho z w := by
+    rw [div_mul_eq_mul_div, le_div_iff₀ hr]
+    linarith
+  calc ‖normalized p α f z - normalized p α f w‖ ≤ Q + Q := (norm_sub_le _ _).trans
+        (add_le_add h1 h2)
+    _ = 2 * Q := (two_mul Q).symm
+    _ ≤ (32 / r * rho z w) * Q := by gcongr
+    _ ≤ (K + 32 / r) * rho z w * Q := by
+      gcongr
+      exact le_add_of_nonneg_left hK0.le
+
 /-- The local Lipschitz estimate, for `ρ(z,w) ≤ r / 2`. -/
 theorem exists_normalized_sub_rpow_le (hp : 1 ≤ p) (hα : -1 < α) {r : ℝ} (hr : 0 < r)
     (hr1 : r < 1) : ∃ C : ℝ≥0, ∀ f, DifferentiableOn ℂ f disc → ∀ z ∈ disc, ∀ w ∈ disc,
@@ -155,36 +342,18 @@ theorem exists_normalized_sub_rpow_le (hp : 1 ≤ p) (hα : -1 < α) {r : ℝ} (
           ∫⁻ ζ in {ζ ∈ disc | rho z ζ < r}, ‖f ζ‖ₑ ^ p ∂weight α := by
   have hp0 : 0 < p := by linarith
   obtain ⟨C₁, hC₁⟩ := exists_normalized_rpow_le hp (half_pos hr) (by linarith : r / 2 < 1)
-  set s := (α + 2) / p with hs
-  have hs0 : 0 < s := exponent_pos hp hα
-  set q : ℝ := (1 - r) / (1 + r)
-  have hq0 : 0 < q := div_pos (by linarith) (by linarith)
-  set L : ℝ := s * max ((1 / 2) ^ (s - 1)) ((3 / 2) ^ (s - 1))
-  have hL0 : 0 ≤ L := mul_nonneg hs0.le (le_max_of_le_left (Real.rpow_nonneg (by norm_num) _))
-  set K : ℝ := (q ^ s)⁻¹ * (32 / r + 3 * L) + 32 / r with hK
-  have hqs : 0 < q ^ s := Real.rpow_pos_of_pos hq0 _
-  have hK0 : 0 < K := by positivity
+  obtain ⟨K, hK0, hK⟩ := exists_norm_normalized_sub_le (exponent_pos hp hα) hr hr1
   -- the constant is `K ^ p * (C₁ + 1)`, which is not zero
   refine ⟨Real.toNNReal (K ^ p * (C₁ + 1)), fun f hf z hz w hw hρ ↦ ?_⟩
   set I := ∫⁻ ζ in {ζ ∈ disc | rho z ζ < r}, ‖f ζ‖ₑ ^ p ∂weight α with hI
-  have hρ0 : 0 ≤ rho z w := by
-    rw [rho]
-    positivity
-  set ρ := rho z w with hρdef
+  have hρ0 : 0 ≤ rho z w := rho_nonneg z w
   rcases hρ0.eq_or_lt with h0 | hρpos
-  · have hzw : z = w := by
-      have hD : 1 - conj z * w ≠ 0 := TauCeti.one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one
-        (norm_lt_of_mem hw).le (norm_lt_of_mem hz)
-      rw [hρdef, rho] at h0
-      rcases div_eq_zero_iff.1 h0.symm with h | h
-      · exact sub_eq_zero.1 (norm_eq_zero.1 h)
-      · exact absurd (norm_eq_zero.1 h) hD
-    simp [hzw, ENNReal.zero_rpow_of_pos hp0]
+  · simp [eq_of_rho_eq_zero hz hw h0.symm, rho_self, ENNReal.zero_rpow_of_pos hp0]
   have hC0 : (Real.toNNReal (K ^ p * (C₁ + 1)) : ℝ≥0∞) ≠ 0 := by
     have : 0 < K ^ p * (C₁ + 1) := mul_pos (Real.rpow_pos_of_pos hK0 _) (by positivity)
     exact ENNReal.coe_ne_zero.2 (Real.toNNReal_pos.2 this).ne'
   rcases eq_or_ne I ∞ with htop | htop
-  · have h1 : ENNReal.ofReal ρ ^ p ≠ 0 :=
+  · have h1 : ENNReal.ofReal (rho z w) ^ p ≠ 0 :=
       (ENNReal.rpow_pos (ENNReal.ofReal_pos.2 hρpos) ENNReal.ofReal_ne_top).ne'
     rw [htop, ENNReal.mul_top (mul_ne_zero hC0 h1)]
     exact le_top
@@ -195,136 +364,14 @@ theorem exists_normalized_sub_rpow_le (hp : 1 ≤ p) (hα : -1 < α) {r : ℝ} (
     intro ζ hζ hzζ
     have hsub : {v | v ∈ disc ∧ rho ζ v < r / 2} ⊆ {v | v ∈ disc ∧ rho z v < r} := by
       rintro v ⟨hv, h⟩
-      exact ⟨hv, (rho_triangle hz hv hζ).trans_lt (by linarith)⟩
+      exact ⟨hv, (rho_le_add hz hv hζ).trans_lt (by linarith)⟩
     have h := (hC₁ f hf ζ hζ).trans (mul_le_mul_right (lintegral_mono_set hsub) _)
     rw [← hI, ← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp0.le,
       ← ENNReal.ofReal_toReal htop, ← ENNReal.ofReal_coe_nnreal,
       ← ENNReal.ofReal_mul C₁.coe_nonneg, ENNReal.ofReal_le_ofReal_iff (by positivity)] at h
     exact (Real.le_rpow_inv_iff_of_pos (norm_nonneg _) (by positivity) hp0).2 h
-  have hmain : ‖normalized p α f z - normalized p α f w‖ ≤ K * ρ * Q := by
-    rcases le_or_gt ρ (r / 16) with hsmall | hbig
-    swap
-    · have h1 := hbound z hz (by rw [rho_self]; positivity)
-      have h2 := hbound w hw hρ
-      have h32 : 2 ≤ 32 / r * ρ := by
-        rw [div_mul_eq_mul_div, le_div_iff₀ hr]
-        linarith
-      calc ‖normalized p α f z - normalized p α f w‖ ≤ Q + Q := (norm_sub_le _ _).trans
-            (add_le_add h1 h2)
-        _ = 2 * Q := (two_mul Q).symm
-        _ ≤ (32 / r * ρ) * Q := by gcongr
-        _ ≤ K * ρ * Q := by
-          gcongr
-          rw [hK]
-          exact le_add_of_nonneg_left (by positivity)
-    set A := 1 - ‖z‖ ^ 2 with hA
-    have hA0 : 0 < A := one_sub_sq_pos hz
-    set B := 1 - ‖w‖ ^ 2 with hB
-    have hB0 : 0 < B := one_sub_sq_pos hw
-    have : ρ ≤ 1 / 16 := by linarith
-    have hdist : ‖w - z‖ ≤ 16 / 15 * ρ * A := by
-      have h := norm_sub_le_of_pseudoHyperbolicExpr_le (norm_lt_of_mem hz) (norm_lt_of_mem hw)
-        (by linarith : ρ < 1) (rho_eq z w ▸ hρdef).ge
-      refine h.trans ?_
-      rw [← hA, div_le_iff₀ (by linarith)]
-      nlinarith [mul_nonneg (mul_nonneg hρ0 hA0.le) (by linarith : (0 : ℝ) ≤ 1 / 16 - ρ)]
-    have hnear : ball z (r * A / 4) ⊆ {v | v ∈ disc ∧ rho z v < r / 2} := by
-      have h := ball_subset_setOf_pseudoHyperbolicExpr_lt (norm_lt_of_mem hz)
-        (by linarith : r / 2 ≤ 1)
-      rw [← hA, show r / 2 * A / 2 = r * A / 4 by ring] at h
-      simpa only [rho_eq] using h
-    -- the sup of `|f|` near `z`
-    set M := (q ^ s)⁻¹ * (A ^ s)⁻¹ * Q with hM
-    have hAs : 0 < A ^ s := Real.rpow_pos_of_pos hA0 _
-    have hsup : ∀ ζ ∈ disc, rho z ζ ≤ r / 2 → ‖f ζ‖ ≤ M := by
-      intro ζ hζ hzζ
-      have h1 := hbound ζ hζ hzζ
-      rw [norm_normalized hζ, ← hs] at h1
-      have h2 : q * A ≤ 1 - ‖ζ‖ ^ 2 :=
-        mul_one_sub_norm_sq_le_of_pseudoHyperbolicExpr_le (norm_lt_of_mem hz)
-          (norm_lt_of_mem hζ) (by rw [← rho_eq]; linarith)
-      have h3 : q ^ s * A ^ s ≤ (1 - ‖ζ‖ ^ 2) ^ s := by
-        rw [← Real.mul_rpow hq0.le hA0.le]
-        exact Real.rpow_le_rpow (by positivity) h2 hs0.le
-      have h4 := (mul_le_mul_of_nonneg_right h3 (norm_nonneg (f ζ))).trans h1
-      rw [hM, ← mul_inv, inv_mul_eq_div, le_div_iff₀ (mul_pos hqs hAs), mul_comm]
-      exact h4
-    have hfw : ‖f w‖ ≤ M := hsup w hw hρ
-    have hder : ‖f z - f w‖ ≤ 32 / r * ρ * M := by
-      have hrA : 0 < r * A := mul_pos hr hA0
-      have hR : closedBall z (3 * (r * A) / 16) ⊆ ball z (r * A / 4) :=
-        closedBall_subset_ball (by linarith)
-      have hRd : closedBall z (3 * (r * A) / 16) ⊆ disc := fun v hv ↦ (hnear (hR hv)).1
-      have hdc : DiffContOnCl ℂ f (ball z (3 * (r * A) / 16)) :=
-        (hf.mono (closure_ball_subset_closedBall.trans hRd)).diffContOnCl
-      have hwmem : w ∈ closedBall z (r * A / 8) := by
-        rw [mem_closedBall, dist_eq_norm]
-        refine hdist.trans ?_
-        nlinarith [mul_le_mul_of_nonneg_right hsmall hA0.le]
-      have h := norm_sub_le_of_norm_le_closedBall (by linarith : r * A / 8 < 3 * (r * A) / 16) hdc
-        (fun v hv ↦ hsup v (hRd hv) (hnear (hR hv)).2.le)
-        (mem_closedBall_self (by positivity)) hwmem
-      refine h.trans ?_
-      rw [norm_sub_rev, show 3 * (r * A) / 16 - r * A / 8 = r * A / 16 by ring]
-      calc M / (r * A / 16) * ‖w - z‖ ≤ M / (r * A / 16) * (16 / 15 * ρ * A) := by gcongr
-        _ = 16 * 16 / 15 / r * ρ * M := by field_simp
-        _ ≤ 32 / r * ρ * M := by gcongr; norm_num
-    have hpow : |A ^ s - B ^ s| ≤ 3 * L * ρ * A ^ s := by
-      have hAB : |B - A| ≤ 3 * ρ * A := by
-        have h1 : |B - A| = |‖z‖ - ‖w‖| * (‖z‖ + ‖w‖) := by
-          rw [show B - A = (‖z‖ - ‖w‖) * (‖z‖ + ‖w‖) by rw [hA, hB]; ring, abs_mul,
-            abs_of_nonneg (by positivity : 0 ≤ ‖z‖ + ‖w‖)]
-        have h2 : |‖z‖ - ‖w‖| ≤ 16 / 15 * ρ * A :=
-          (abs_norm_sub_norm_le z w).trans (norm_sub_rev z w ▸ hdist)
-        have h3 : ‖z‖ + ‖w‖ ≤ 2 := by linarith [norm_lt_of_mem hz, norm_lt_of_mem hw]
-        rw [h1]
-        refine (mul_le_mul h2 h3 (by positivity) (by positivity)).trans ?_
-        nlinarith [mul_nonneg hρ0 hA0.le]
-      set x := B / A with hx
-      have hx1 : |x - 1| ≤ 3 * ρ := by
-        rw [hx, div_sub_one hA0.ne', abs_div, abs_of_pos hA0, div_le_iff₀ hA0]
-        exact hAB
-      have hxmem : x ∈ Icc (1 / 2 : ℝ) (3 / 2) := by
-        have := abs_le.1 hx1
-        constructor <;> linarith [this.1, this.2]
-      have hmvt : ‖x ^ s - 1 ^ s‖ ≤ L * ‖x - 1‖ := by
-        refine (convex_Icc (1 / 2 : ℝ) (3 / 2)).norm_image_sub_le_of_norm_hasDerivWithin_le
-          (f := fun y : ℝ ↦ y ^ s) (f' := fun y ↦ s * y ^ (s - 1)) (fun y hy ↦ ?_)
-          (fun y hy ↦ ?_) (by norm_num) hxmem
-        · have hy0 : (0 : ℝ) < y := by linarith [hy.1]
-          exact (Real.hasDerivAt_rpow_const (Or.inl hy0.ne')).hasDerivWithinAt
-        · have hy0 : (0 : ℝ) < y := by linarith [hy.1]
-          rw [Real.norm_of_nonneg (mul_nonneg hs0.le (Real.rpow_nonneg hy0.le _))]
-          refine mul_le_mul_of_nonneg_left ?_ hs0.le
-          rcases le_or_gt 0 (s - 1) with h | h
-          · exact le_max_of_le_right (Real.rpow_le_rpow hy0.le hy.2 h)
-          · exact le_max_of_le_left (Real.rpow_le_rpow_of_nonpos (by norm_num) hy.1 h.le)
-      rw [Real.one_rpow, Real.norm_eq_abs, Real.norm_eq_abs] at hmvt
-      have hBs : B ^ s = x ^ s * A ^ s := by
-        rw [← Real.mul_rpow (by positivity) hA0.le, hx, div_mul_cancel₀ _ hA0.ne']
-      rw [hBs, show A ^ s - x ^ s * A ^ s = (1 - x ^ s) * A ^ s by ring, abs_mul,
-        abs_of_pos hAs, abs_sub_comm]
-      refine mul_le_mul_of_nonneg_right (hmvt.trans ?_) hAs.le
-      exact (mul_le_mul_of_nonneg_left hx1 hL0).trans_eq (by ring)
-    have hsplit : normalized p α f z - normalized p α f w =
-        ((A ^ s : ℝ) : ℂ) * (f z - f w) + ((A ^ s - B ^ s : ℝ) : ℂ) * f w := by
-      rw [normalized, normalized, ← hA, ← hB, ← hs]
-      push_cast
-      ring
-    calc ‖normalized p α f z - normalized p α f w‖
-        ≤ A ^ s * ‖f z - f w‖ + |A ^ s - B ^ s| * ‖f w‖ := by
-          rw [hsplit]
-          refine (norm_add_le _ _).trans_eq ?_
-          rw [norm_mul, norm_mul, Complex.norm_real, Complex.norm_real,
-            Real.norm_of_nonneg hAs.le, Real.norm_eq_abs]
-      _ ≤ A ^ s * (32 / r * ρ * M) + 3 * L * ρ * A ^ s * M := by gcongr
-      _ = (q ^ s)⁻¹ * (32 / r + 3 * L) * ρ * Q := by
-          rw [hM]
-          field_simp
-      _ ≤ K * ρ * Q := by
-          gcongr
-          rw [hK]
-          exact le_add_of_nonneg_right (by positivity)
+  have hmain := hK f hf z hz w hw hρ Q hbound
+  set ρ := rho z w
   have hQp : Q ^ p = C₁ * I.toReal := Real.rpow_inv_rpow (by positivity) hp0.ne'
   have hfin : ‖normalized p α f z - normalized p α f w‖ ^ p ≤
       K ^ p * (C₁ + 1) * ρ ^ p * I.toReal := by
@@ -341,15 +388,20 @@ theorem exists_normalized_sub_rpow_le (hp : 1 ≤ p) (hα : -1 < α) {r : ℝ} (
     ENNReal.ofReal_toReal htop, ENNReal.ofReal_rpow_of_nonneg hρ0 hp0.le]
   rfl
 
-private theorem lintegral_eq_bergmanNorm_rpow (hp : 1 ≤ p) (hf : DifferentiableOn ℂ f disc) :
-    ∫⁻ w, ‖f w‖ₑ ^ p ∂weight α = bergmanNorm p α f ^ p := by
+/-- A holomorphic function on the disc is a.e. strongly measurable for the weight. -/
+theorem aestronglyMeasurable_weight {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f disc) (α : ℝ) :
+    AEStronglyMeasurable f (weight α) :=
+  (hf.continuousOn.aestronglyMeasurable measurableSet_ball).mono_ac
+    (withDensity_absolutelyContinuous _ _)
+
+/-- The integral of `|f|^p` against the weight is the `p`-th power of the norm. -/
+theorem lintegral_enorm_rpow_eq (hp : 1 ≤ p) {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f disc) :
+    ∫⁻ z, ‖f z‖ₑ ^ p ∂weight α = bergmanNorm p α f ^ p := by
   have hp0 : 0 < p := by linarith
-  have hm : AEStronglyMeasurable f (weight α) :=
-    (hf.continuousOn.aestronglyMeasurable measurableSet_ball).mono_ac
-      (withDensity_absolutelyContinuous _ _)
-  rw [bergmanNorm, eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.2 hp0).ne'
-    ENNReal.ofReal_ne_top hm, ENNReal.toReal_ofReal hp0.le, ← ENNReal.rpow_mul,
-    one_div_mul_cancel hp0.ne', ENNReal.rpow_one]
+  rw [bergmanNorm, eLpNorm_eq_lintegral_rpow_eNorm_toReal
+    (ENNReal.ofReal_pos.2 hp0).ne' ENNReal.ofReal_ne_top (aestronglyMeasurable_weight hf α),
+    ENNReal.toReal_ofReal hp0.le,
+    ← ENNReal.rpow_mul, one_div_mul_cancel hp0.ne', ENNReal.rpow_one]
 
 /-- **Lemma 6.2.** -/
 theorem lemma6_2 (hp : 1 ≤ p) (hα : -1 < α) : ∃ K : ℝ, ∀ f, MemBergman p α f →
@@ -373,7 +425,7 @@ theorem lemma6_2 (hp : 1 ≤ p) (hα : -1 < α) : ∃ K : ℝ, ∀ f, MemBergman
   have hle : ∀ S : Set ℂ, ∫⁻ ζ in S, ‖f ζ‖ₑ ^ p ∂weight α ≤ ENNReal.ofReal (N ^ p) := by
     intro S
     refine (setLIntegral_le_lintegral _ _).trans_eq ?_
-    rw [lintegral_eq_bergmanNorm_rpow hp hf.1, ← ENNReal.ofReal_rpow_of_nonneg hN0 hp0.le,
+    rw [lintegral_enorm_rpow_eq hp hf.1, ← ENNReal.ofReal_rpow_of_nonneg hN0 hp0.le,
       ENNReal.ofReal_toReal hf.2.ne]
   have hroot : ∀ (x y : ℝ) (c : ℝ≥0), 0 ≤ x → 0 ≤ y → x ^ p ≤ c * y ^ p →
       x ≤ (c : ℝ) ^ p⁻¹ * y := by
@@ -418,12 +470,15 @@ private noncomputable def factor (p α : ℝ) (z w : ℂ) : ℂ :=
 private noncomputable def transform (p α : ℝ) (z : ℂ) (f : ℂ → ℂ) (w : ℂ) : ℂ :=
   factor p α z w * f (mobius z w)
 
-private theorem mobius_eq (z : ℂ) : mobius z = discInvolution z := rfl
+/-- `mobius z` is the involution `discInvolution z` of `AnalysisToolkit`. -/
+theorem mobius_eq_discInvolution (z : ℂ) : mobius z = discInvolution z := rfl
 
-private theorem mobius_mem (hz : z ∈ disc) (hw : w ∈ disc) : mobius z w ∈ disc :=
-  mapsTo_discInvolution (norm_lt_of_mem hz) hw
+/-- The automorphism `mobius z` maps the disc to itself. -/
+theorem mapsTo_mobius {z : ℂ} (hz : z ∈ disc) : MapsTo (mobius z) disc disc :=
+  mapsTo_discInvolution (norm_lt_of_mem hz)
 
-private theorem mobius_mobius (hz : z ∈ disc) (hw : w ∈ disc) : mobius z (mobius z w) = w :=
+/-- The automorphism `mobius z` is an involution of the disc. -/
+theorem mobius_mobius_disc (hz : z ∈ disc) (hw : w ∈ disc) : mobius z (mobius z w) = w :=
   discInvolution_discInvolution (norm_lt_of_mem hz) (norm_lt_of_mem hw).le
 
 private theorem den_ne_zero (hz : z ∈ disc) (hw : w ∈ disc) : 1 - conj z * w ≠ 0 :=
@@ -465,14 +520,14 @@ private theorem norm_factor_mul (hz : z ∈ disc) (hw : w ∈ disc) :
 
 private theorem norm_normalized_transform (hz : z ∈ disc) (hw : w ∈ disc) :
     ‖normalized p α (transform p α z f) w‖ = ‖normalized p α f (mobius z w)‖ := by
-  rw [norm_normalized hw, norm_normalized (mobius_mem hz hw), transform, norm_mul,
+  rw [norm_normalized hw, norm_normalized (mapsTo_mobius hz hw), transform, norm_mul,
     ← norm_factor_mul hz hw]
   ring
 
 private theorem differentiableOn_transform (hz : z ∈ disc) (hf : DifferentiableOn ℂ f disc) :
     DifferentiableOn ℂ (transform p α z f) disc := by
   refine DifferentiableOn.mul (DifferentiableOn.const_mul ?_ _)
-    (hf.comp (differentiableOn_discInvolution (norm_lt_of_mem hz)) fun w hw ↦ mobius_mem hz hw)
+    (hf.comp (differentiableOn_discInvolution (norm_lt_of_mem hz)) fun w hw ↦ mapsTo_mobius hz hw)
   exact DifferentiableOn.cpow (by fun_prop) (differentiableOn_const _)
     fun w hw ↦ mem_slitPlane hz hw
 
@@ -498,13 +553,13 @@ private theorem bergmanNorm_transform (hp : 1 ≤ p) (hz : z ∈ disc)
     bergmanNorm p α (transform p α z f) = bergmanNorm p α f := by
   have hp0 : 0 < p := by linarith
   refine ENNReal.rpow_left_injective hp0.ne' (?_ : _ ^ p = _ ^ p)
-  rw [← lintegral_eq_bergmanNorm_rpow hp (differentiableOn_transform hz hf),
-    ← lintegral_eq_bergmanNorm_rpow hp hf,
+  rw [← lintegral_enorm_rpow_eq hp (differentiableOn_transform hz hf),
+    ← lintegral_enorm_rpow_eq hp hf,
     lintegral_weight_eq_hyperbolicArea hp, lintegral_weight_eq_hyperbolicArea hp f,
     ← lintegral_hyperbolicArea_comp_discInvolution (norm_lt_of_mem hz)
       fun w ↦ ‖normalized p α f w‖ₑ ^ p]
   refine lintegral_congr_ae (ae_mem_ball_hyperbolicArea.mono fun w hw ↦ ?_)
-  simp only [← ofReal_norm, norm_normalized_transform hz hw, mobius_eq]
+  simp only [← ofReal_norm, norm_normalized_transform hz hw, mobius_eq_discInvolution]
 
 private theorem memBergman_transform (hp : 1 ≤ p) (hz : z ∈ disc) (hf : MemBergman p α f) :
     MemBergman p α (transform p α z f) :=
@@ -525,18 +580,18 @@ theorem InterpolatesWith.image_mobius (hp : 1 ≤ p) {z : ℂ} (hz : z ∈ disc)
   intro c hc
   set d : ℂ → ℂ := fun a ↦ c (mobius z a) / factor p α z (mobius z a) with hd
   have hinj : InjOn (mobius z) Γ := fun a ha b hb hab ↦ by
-    rw [← mobius_mobius hz (hΓ ha), hab, mobius_mobius hz (hΓ hb)]
+    rw [← mobius_mobius_disc hz (hΓ ha), hab, mobius_mobius_disc hz (hΓ hb)]
   have hseq : seqNorm p α Γ d = seqNorm p α (mobius z '' Γ) c := by
     rw [seqNorm, seqNorm, tsum_image
       (fun b ↦ ENNReal.ofReal (‖c b‖ ^ p * (1 - ‖b‖ ^ 2) ^ (α + 2))) hinj]
     congr 1
     refine tsum_congr fun a ↦ congrArg ENNReal.ofReal ?_
     have ha := hΓ a.property
-    have hw := mobius_mem hz ha
+    have hw := mapsTo_mobius hz ha
     have key : ‖normalized p α d a‖ = ‖normalized p α c (mobius z a)‖ := by
       rw [norm_normalized ha, norm_normalized hw]
       have h1 := norm_factor_mul (p := p) (α := α) hz hw
-      rw [mobius_mobius hz ha] at h1
+      rw [mobius_mobius_disc hz ha] at h1
       have h2 : ‖factor p α z (mobius z a)‖ ≠ 0 := norm_ne_zero_iff.2 (factor_ne_zero hz hw)
       rw [← h1, hd]
       simp only [norm_div]
@@ -547,8 +602,8 @@ theorem InterpolatesWith.image_mobius (hp : 1 ≤ p) {z : ℂ} (hz : z ∈ disc)
   obtain ⟨F, hF, hFd, hFn⟩ := h d (hseq ▸ hc)
   refine ⟨transform p α z F, memBergman_transform hp hz hF, ?_, ?_⟩
   · rintro _ ⟨a, ha, rfl⟩
-    have hw := mobius_mem hz (hΓ ha)
-    rw [transform, mobius_mobius hz (hΓ ha), hFd a ha, hd]
+    have hw := mapsTo_mobius hz (hΓ ha)
+    rw [transform, mobius_mobius_disc hz (hΓ ha), hFd a ha, hd]
     exact mul_div_cancel₀ _ (factor_ne_zero hz hw)
   · rwa [bergmanNorm_transform hp hz hF.1, ← hseq]
 

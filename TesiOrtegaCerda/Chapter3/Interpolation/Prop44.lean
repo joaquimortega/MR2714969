@@ -516,6 +516,92 @@ private lemma isWeakDbarSol_of_limit (hψc : Continuous ψ) {q : ℝ≥0∞} [Fa
   rw [h2] at h1
   exact h1
 
+/-- A sequence bounded in `L^q`, whose differences are controlled by a null sequence, converges
+in `L^q` to a function with the same bound. -/
+private lemma exists_limit_eLpNorm {q : ℝ≥0∞} [Fact (1 ≤ q)] {V : ℕ → ℂ → ℂ} {a : ℕ → ℝ≥0∞}
+    {B : ℝ≥0∞} {M : ℝ} (hB : B ≠ ∞) (hVq : ∀ n, MemLp (V n) q volume)
+    (hVb : ∀ n, eLpNorm (V n) q volume ≤ B)
+    (hVd : ∀ n m, eLpNorm (V n - V m) q volume ≤ ENNReal.ofReal M * (a n + a m))
+    (ha : Tendsto a atTop (𝓝 0)) :
+    ∃ L : ℂ → ℂ, MemLp L q volume ∧ Tendsto (fun n ↦ eLpNorm (V n - L) q volume) atTop (𝓝 0) ∧
+      eLpNorm L q volume ≤ B := by
+  set W : ℕ → Lp ℂ q (volume : Measure ℂ) := fun n ↦ (hVq n).toLp _
+  have hcau : CauchySeq W := by
+    rw [EMetric.cauchySeq_iff']
+    intro ε hε
+    have h0 : Tendsto (fun n ↦ ENNReal.ofReal M * (a n + a n)) atTop (𝓝 0) := by
+      simpa using ENNReal.Tendsto.const_mul (ha.add ha) (a := ENNReal.ofReal M)
+        (Or.inr ENNReal.ofReal_ne_top)
+    obtain ⟨N, hN⟩ := eventually_atTop.1 (h0.eventually_lt_const hε)
+    refine ⟨N, fun n hn ↦ ?_⟩
+    rw [Lp.edist_toLp_toLp]
+    refine (hVd n N).trans_lt ?_
+    have h1 := hN n hn
+    have h2 := hN N le_rfl
+    rw [← two_mul, ← mul_assoc, mul_comm _ (2 : ℝ≥0∞), mul_assoc] at h1 h2
+    have h3 := ENNReal.add_lt_add h1 h2
+    rw [← two_mul ε, ← mul_add] at h3
+    have h4 := (ENNReal.mul_lt_mul_iff_right two_ne_zero ENNReal.ofNat_ne_top).1 h3
+    rwa [mul_add]
+  obtain ⟨L, hL⟩ := cauchySeq_tendsto_of_complete hcau
+  refine ⟨L, Lp.memLp L, ?_, ?_⟩
+  · have h1 := (Lp.tendsto_Lp_iff_tendsto_eLpNorm' W L).1 hL
+    refine h1.congr fun n ↦ eLpNorm_congr_ae ?_
+    exact (hVq n).coeFn_toLp.sub .rfl
+  · have h2 : ‖L‖ ≤ B.toReal := by
+      refine le_of_tendsto' hL.norm fun n ↦ ?_
+      rw [Lp.norm_toLp]
+      exact ENNReal.toReal_mono hB (hVb n)
+    rw [Lp.norm_def] at h2
+    exact (ENNReal.toReal_le_toReal (Lp.eLpNorm_ne_top L) hB).1 h2
+
+/-- The datum `f` is recovered from any representative `F` of `e^{-ψ/2} f`. -/
+private lemma ae_eq_datum {f F : ℂ → ℂ} (hF : (fun z ↦ expw ψ z * f z) =ᵐ[volume] F) :
+    f =ᵐ[volume] datum ψ F := by
+  filter_upwards [hF] with z hz
+  have h1 : datum ψ (fun z ↦ expw ψ z * f z) z = f z := by
+    rw [datum, expw, ← mul_assoc, ← Complex.ofReal_mul, ← Real.exp_add,
+      show ψ z / 2 + -ψ z / 2 = 0 by ring, Real.exp_zero, Complex.ofReal_one, one_mul]
+  rw [← h1, datum, datum, hz]
+
+/-- A bounded function which vanishes outside a disc is in `L²`. -/
+private lemma memLp_two_of_bound_ball {G : ℂ → ℂ} (hG : AEStronglyMeasurable G volume) {R B : ℝ}
+    (hB : ∀ z, ‖G z‖ ≤ B) (hG0 : ∀ z, z ∉ ball (0 : ℂ) R → G z = 0) :
+    MemLp G 2 volume := by
+  have h1 : MemLp ((ball (0 : ℂ) R).indicator fun _ ↦ B) 2 volume :=
+    memLp_indicator_const 2 (measurableSet_ball (x := (0 : ℂ)) (ε := R)).nullMeasurableSet _
+      (Or.inr measure_ball_lt_top.ne)
+  refine h1.of_le hG (.of_forall fun z ↦ ?_)
+  by_cases hz : z ∈ ball (0 : ℂ) R
+  · rw [indicator_of_mem hz, Real.norm_of_nonneg ((norm_nonneg _).trans (hB z))]; exact hB z
+  · simp [hG0 z hz]
+
+/-- The `L^p` norm estimate for `e^{-ψ̃/2} u`, written with integrals. -/
+private lemma lintegral_supBall_le_of_eLpNorm_le {p M : ℝ} (hp0 : 0 < p) (hM : 0 ≤ M)
+    {u F L : ℂ → ℂ} (huL : ∀ z, expt ψ z * u z = L z)
+    (hL : AEStronglyMeasurable L volume) (hF : AEStronglyMeasurable F volume)
+    (h : eLpNorm L (ENNReal.ofReal p) volume ≤
+      ENNReal.ofReal M * eLpNorm F (ENNReal.ofReal p) volume) :
+    ∫⁻ z, ENNReal.ofReal (‖u z‖ ^ p * Real.exp (-(p / 2) * supBall ψ 1 z)) ≤
+      ENNReal.ofReal (M ^ p) * ∫⁻ z, ‖F z‖ₑ ^ p := by
+  have hq0 : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.2 hp0).ne'
+  have hnorm : ∀ H : ℂ → ℂ, AEStronglyMeasurable H volume →
+      eLpNorm H (ENNReal.ofReal p) volume = (∫⁻ z, ‖H z‖ₑ ^ p) ^ (1 / p) := fun H hH ↦ by
+    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 ENNReal.ofReal_ne_top hH,
+      ENNReal.toReal_ofReal hp0.le]
+  have h1 : ∀ z, ENNReal.ofReal (‖u z‖ ^ p * Real.exp (-(p / 2) * supBall ψ 1 z)) =
+      ‖L z‖ₑ ^ p := fun z ↦ by
+    have := ofReal_rpow_mul_exp (ψ := supBall ψ 1) hp0.le u z
+    rw [this]
+    congr 2
+    exact huL z
+  simp only [h1]
+  rw [hnorm L hL, hnorm F hF] at h
+  have h2 := ENNReal.rpow_le_rpow h hp0.le
+  rwa [ENNReal.mul_rpow_of_nonneg _ _ hp0.le, ← ENNReal.rpow_mul, ← ENNReal.rpow_mul,
+    one_div_mul_cancel hp0.ne', ENNReal.rpow_one, ENNReal.rpow_one,
+    ENNReal.ofReal_rpow_of_nonneg hM hp0.le] at h2
+
 variable {p : ℝ} in
 /-- **Proposition 4.4.** If `Δψ ≥ δ > 0` and `2 ≤ p < ∞`, then `∂̄u = f` has a solution with
 `∫ |u|^p e^{-p ψ̃ / 2} ≤ C ∫ |f|^p e^{-p ψ / 2}`, where `ψ̃(z) = sup_{|ζ - z| < 1} ψ(ζ)` and the
@@ -536,32 +622,23 @@ theorem proposition4_4 (hp : 2 ≤ p) {δ : ℝ} (hδ : 0 < δ) : ∃ C : ℝ, �
   have : Fact (1 ≤ q) := ⟨one_le_two.trans h2q⟩
   have hq0 : q ≠ 0 := (zero_lt_two.trans_le h2q).ne'
   have hqt : q ≠ ∞ := ENNReal.ofReal_ne_top
-  have hqr : q.toReal = p := ENNReal.toReal_ofReal hp0.le
   -- the weighted datum
   have hwf : AEStronglyMeasurable (fun z ↦ expw ψ z * f z) volume :=
     (continuous_expw hψc).aestronglyMeasurable.mul hf
   set F := hwf.mk _ with hFdef
   have hFm : StronglyMeasurable F := hwf.stronglyMeasurable_mk
   have hFae : (fun z ↦ expw ψ z * f z) =ᵐ[volume] F := hwf.ae_eq_mk
-  have hfF : f =ᵐ[volume] datum ψ F := by
-    filter_upwards [hFae] with z hz
-    have h1 : datum ψ (fun z ↦ expw ψ z * f z) z = f z := by
-      rw [datum, expw, ← mul_assoc, ← Complex.ofReal_mul, ← Real.exp_add,
-        show ψ z / 2 + -ψ z / 2 = 0 by ring, Real.exp_zero, Complex.ofReal_one, one_mul]
-    rw [← h1, datum, datum, hz]
+  have hfF : f =ᵐ[volume] datum ψ F := ae_eq_datum hFae
   have hRHS : ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ p * Real.exp (-(p / 2) * ψ z)) =
       ∫⁻ z, ‖F z‖ₑ ^ p := by
     refine lintegral_congr_ae ?_
     filter_upwards [hFae] with z hz
     rw [ofReal_rpow_mul_exp hp0.le, hz]
   rw [hRHS] at hfin ⊢
-  have hnorm : ∀ H : ℂ → ℂ, AEStronglyMeasurable H volume →
-      eLpNorm H q volume = (∫⁻ z, ‖H z‖ₑ ^ p) ^ (1 / p) := fun H hH ↦ by
-    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hqt hH, hqr]
   have hFp : MemLp F q volume := by
-    refine (memLp_iff_eLpNorm_of_ne_zero hq0).2 ?_
-    rw [hnorm F hFm.aestronglyMeasurable]
-    exact ENNReal.rpow_lt_top_of_nonneg (by positivity) hfin.ne
+    refine (memLp_iff_eLpNorm_of_ne_zero hq0).2
+      ((eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hq0 hqt hFm.aestronglyMeasurable).2 ?_)
+    rwa [ENNReal.toReal_ofReal hp0.le]
   -- the truncations
   set S : ℕ → Set ℂ := fun n ↦ ball 0 (n + 1) ∩ {z | ‖F z‖ ≤ n}
   have hS : ∀ n, MeasurableSet (S n) := fun n ↦
@@ -577,15 +654,9 @@ theorem proposition4_4 (hp : 2 ≤ p) {δ : ℝ} (hδ : 0 < δ) : ∃ C : ℝ, �
   have htr : Tendsto (fun n ↦ eLpNorm (Fn n - F) q volume) atTop (𝓝 0) :=
     tendsto_trunc hp0 hFm hfin
   -- the solutions
-  have hFn2 : ∀ n, MemLp (Fn n) 2 volume := fun n ↦ by
-    have h1 : MemLp ((ball (0 : ℂ) (n + 1)).indicator fun _ ↦ (n : ℝ)) 2 volume :=
-      memLp_indicator_const 2 (measurableSet_ball (x := (0 : ℂ))
-        (ε := (n : ℝ) + 1)).nullMeasurableSet _ (Or.inr measure_ball_lt_top.ne)
-    refine h1.of_le (hFnm n) (.of_forall fun z ↦ ?_)
-    by_cases hz : z ∈ ball (0 : ℂ) (n + 1)
-    · rw [indicator_of_mem hz, Real.norm_of_nonneg n.cast_nonneg]; exact hFnb n z
-    · have : z ∉ S n := fun h ↦ hz h.1
-      simp [Fn, this]
+  have hFn2 : ∀ n, MemLp (Fn n) 2 volume := fun n ↦
+    memLp_two_of_bound_ball (hFnm n) (hFnb n) (R := n + 1) fun z hz ↦
+      indicator_of_notMem (s := S n) (fun h : z ∈ S n ↦ hz h.1) F
   set v : ℕ → ℂ → ℂ := fun n ↦ canSol ψ (Fn n)
   have hv : ∀ n, IsCanonicalSol univ ψ (v n) (datum ψ (Fn n)) := fun n ↦
     canSol_spec hψ hδ hlap (hFn2 n)
@@ -623,59 +694,15 @@ theorem proposition4_4 (hp : 2 ≤ p) {δ : ℝ} (hδ : 0 < δ) : ∃ C : ℝ, �
     rw [h3]
     exact eLpNorm_sub_le Fact.out
   -- the limit
-  set W : ℕ → Lp ℂ q (volume : Measure ℂ) := fun n ↦ (hVq n).toLp _
-  have hcau : CauchySeq W := by
-    rw [EMetric.cauchySeq_iff']
-    intro ε hε
-    have h0 : Tendsto (fun n ↦ ENNReal.ofReal M * (eLpNorm (Fn n - F) q volume +
-        eLpNorm (Fn n - F) q volume)) atTop (𝓝 0) := by
-      simpa using ENNReal.Tendsto.const_mul (htr.add htr) (a := ENNReal.ofReal M)
-        (Or.inr ENNReal.ofReal_ne_top)
-    obtain ⟨N, hN⟩ := eventually_atTop.1 (h0.eventually_lt_const hε)
-    refine ⟨N, fun n hn ↦ ?_⟩
-    rw [Lp.edist_toLp_toLp]
-    refine (hVd n N).trans_lt ?_
-    have h1 := hN n hn
-    have h2 := hN N le_rfl
-    rw [← two_mul, ← mul_assoc, mul_comm _ (2 : ℝ≥0∞), mul_assoc] at h1 h2
-    have h3 := ENNReal.add_lt_add h1 h2
-    rw [← two_mul ε, ← mul_add] at h3
-    have h4 := (ENNReal.mul_lt_mul_iff_right two_ne_zero ENNReal.ofNat_ne_top).1 h3
-    rwa [mul_add]
-  obtain ⟨L, hL⟩ := cauchySeq_tendsto_of_complete hcau
-  have hLm : MemLp L q volume := Lp.memLp L
-  have hVL : Tendsto (fun n ↦ eLpNorm (V n - (L : ℂ → ℂ)) q volume) atTop (𝓝 0) := by
-    have h1 := (Lp.tendsto_Lp_iff_tendsto_eLpNorm' W L).1 hL
-    refine h1.congr fun n ↦ eLpNorm_congr_ae ?_
-    exact (hVq n).coeFn_toLp.sub .rfl
-  have hLb : eLpNorm L q volume ≤ ENNReal.ofReal M * eLpNorm F q volume := by
-    have h2 : ‖L‖ ≤ (ENNReal.ofReal M * eLpNorm F q volume).toReal := by
-      refine le_of_tendsto' hL.norm fun n ↦ ?_
-      rw [Lp.norm_toLp]
-      exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
-        hFp.eLpNorm_lt_top.ne) (hVb n)
-    rw [Lp.norm_def] at h2
-    exact (ENNReal.toReal_le_toReal (Lp.eLpNorm_ne_top L)
-      (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hFp.eLpNorm_lt_top.ne)).1 h2
+  obtain ⟨L, hLm, hVL, hLb⟩ := exists_limit_eLpNorm
+    (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hFp.eLpNorm_lt_top.ne) hVq hVb hVd htr
   set u : ℂ → ℂ := fun z ↦ (Real.exp (supBall ψ 1 z / 2) : ℂ) * L z with hudef
   have huL : ∀ z, expt ψ z * u z = L z := fun z ↦ by
     rw [hudef, expt, ← mul_assoc, ← Complex.ofReal_mul, ← Real.exp_add,
       show -supBall ψ 1 z / 2 + supBall ψ 1 z / 2 = 0 by ring, Real.exp_zero,
       Complex.ofReal_one, one_mul]
-  refine ⟨u, ?_, ?_⟩
-  swap
-  · have h1 : ∀ z, ENNReal.ofReal (‖u z‖ ^ p * Real.exp (-(p / 2) * supBall ψ 1 z)) =
-        ‖L z‖ₑ ^ p := fun z ↦ by
-      have := ofReal_rpow_mul_exp (ψ := supBall ψ 1) hp0.le u z
-      rw [this]
-      congr 2
-      exact huL z
-    simp only [h1]
-    rw [hnorm _ hLm.aestronglyMeasurable, hnorm F hFm.aestronglyMeasurable] at hLb
-    have h2 := ENNReal.rpow_le_rpow hLb hp0.le
-    rwa [ENNReal.mul_rpow_of_nonneg _ _ hp0.le, ← ENNReal.rpow_mul, ← ENNReal.rpow_mul,
-      one_div_mul_cancel hp0.ne', ENNReal.rpow_one, ENNReal.rpow_one,
-      ENNReal.ofReal_rpow_of_nonneg hM hp0.le] at h2
-  exact isWeakDbarSol_of_limit hψc hfF hFp hFnq htr hVq hLm hVL hv
+  exact ⟨u, isWeakDbarSol_of_limit hψc hfF hFp hFnq htr hVq hLm hVL hv,
+    lintegral_supBall_le_of_eLpNorm_le hp0 hM huL hLm.aestronglyMeasurable
+      hFm.aestronglyMeasurable hLb⟩
 
 end Tesi.Interpolation

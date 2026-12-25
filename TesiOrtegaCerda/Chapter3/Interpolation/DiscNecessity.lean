@@ -26,7 +26,7 @@ open scoped ENNReal NNReal ComplexConjugate
 
 namespace Tesi.Interpolation
 
-open Tesi.Bergman (disc rho normalized SeparatedBy mobius)
+open Tesi.Bergman (disc rho normalized SeparatedBy mobius mapsTo_mobius mobius_mobius_disc)
 
 variable {α : ℝ} {Γ : Set ℂ} {z a : ℂ}
 
@@ -53,7 +53,7 @@ private theorem exists_push (hz : z ∈ disc) (ha : a ∈ disc) {h : ℝ} (hh : 
   set u := mobius z a with hu
   set x := rho z a
   have hux : ‖u‖ = x := norm_div _ _
-  have hud : u ∈ disc := mobius_mem_disc hz ha
+  have hud : u ∈ disc := mapsTo_mobius hz ha
   have hx1 : x < 1 := hux ▸ mem_ball_zero_iff.1 hud
   have hx0 : 0 < x := by linarith
   have hden : 0 < 1 + h * x := by positivity
@@ -70,8 +70,8 @@ private theorem exists_push (hz : z ∈ disc) (ha : a ∈ disc) {h : ℝ} (hh : 
   have htu : ‖(t : ℂ) * u‖ = y := by
     rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (by linarith), hux, htx]
   have htud : (t : ℂ) * u ∈ disc := mem_ball_zero_iff.2 (htu ▸ hy1)
-  refine ⟨mobius z (t * u), mobius_mem_disc hz htud, ?_, ?_⟩
-  · have h1 := rho_mobius hz ha (mobius_mem_disc hz htud)
+  refine ⟨mobius z (t * u), mapsTo_mobius hz htud, ?_, ?_⟩
+  · have h1 := rho_mobius hz ha (mapsTo_mobius hz htud)
     rw [mobius_mobius_disc hz htud, ← hu] at h1
     have h2 : t * ‖u‖ ^ 2 < 1 := by
       rw [hux, sq, ← mul_assoc, htx]
@@ -288,6 +288,64 @@ private theorem lt_lowerDensityDisc {Λ : Set ℂ} (hα : 0 < α) {β C t₀ : �
     ← ENNReal.ofReal_mul (hα.trans h1).le]
   exact (ENNReal.ofReal_le_ofReal (by linarith)).trans (h t ht z hz)
 
+/-- All the points of `Λ` with `ρ(z,a) > 1/2` can be moved away from `z` at once. -/
+private theorem exists_push_map {Λ : Set ℂ} (hΛ : Λ ⊆ disc) (hz : z ∈ disc) {h : ℝ}
+    (hh : 0 ≤ h) (hh1 : h < 1) :
+    ∃ T : ℂ → ℂ, ∀ a, a ∈ Λ → T a ∈ disc ∧ rho a (T a) ≤ h ∧ (rho z a ≤ 1 / 2 → T a = a) ∧
+      (1 / 2 < rho z a → rho z (T a) = (rho z a + h) / (1 + h * rho z a)) := by
+  have hpush : ∀ a, ∃ b, a ∈ Λ → b ∈ disc ∧ rho a b ≤ h ∧ (rho z a ≤ 1 / 2 → b = a) ∧
+      (1 / 2 < rho z a → rho z b = (rho z a + h) / (1 + h * rho z a)) := by
+    intro a
+    by_cases ha : a ∈ Λ
+    swap
+    · exact ⟨a, fun h ↦ absurd h ha⟩
+    rcases le_or_gt (rho z a) (1 / 2) with hx | hx
+    · refine ⟨a, fun _ ↦ ⟨hΛ ha, ?_, fun _ ↦ rfl, fun h ↦ absurd hx h.not_ge⟩⟩
+      simp [rho, hh]
+    obtain ⟨b, hb, hab, hzb⟩ := exists_push hz (hΛ ha) hh hh1 hx
+    exact ⟨b, fun _ ↦ ⟨hb, hab.le, fun h ↦ absurd h hx.not_ge, fun _ ↦ hzb⟩⟩
+  choose T hT using hpush
+  exact ⟨T, hT⟩
+
+/-- A separated set of the disc is separated for the hyperbolic distance. -/
+private theorem sep_artanh_of_separatedBy {Λ : Set ℂ} (hΛ : Λ ⊆ disc) {δ : ℝ} (hδ : 0 < δ)
+    (hδ1 : δ < 1) (hsep : SeparatedBy δ Λ) : FRS.Disc.Sep (2 * Real.artanh δ) Λ := by
+  refine ⟨hΛ, fun a ha b hb hab ↦ ?_⟩
+  have h1 := hsep a ha b hb hab
+  rw [rho_eq_tanh_dd (hΛ ha) (hΛ hb), ← Real.tanh_artanh (x := δ) ⟨by linarith, hδ1⟩] at h1
+  linarith [Real.tanh_strictMono.le_iff_le.1 h1]
+
+/-- The bound for the logarithmic sum, written with `log (1 / (1 - t))`. -/
+private theorem ofReal_log_le_of_le_add {κ h C t : ℝ} (hκ : 0 ≤ κ) (hh : 0 < h) (hC : 0 ≤ C)
+    (ht : t ∈ Ioo (0 : ℝ) 1) {Q : ℝ≥0∞}
+    (htot : ENNReal.ofReal (κ * Real.log (1 / (1 - t ^ 2)) - κ / Real.pi) ≤
+      ENNReal.ofReal (1 / (2 * (1 + h))) * Q + ENNReal.ofReal C) :
+    ENNReal.ofReal (2 * (1 + h) * κ * Real.log (1 / (1 - t)) -
+      2 * (1 + h) * (κ * Real.log 2 + κ / Real.pi + C)) ≤ Q := by
+  rcases eq_or_ne Q ∞ with hQ | hQ
+  · rw [hQ]
+    exact le_top
+  rw [← ENNReal.ofReal_toReal hQ] at htot ⊢
+  have hQ0 : 0 ≤ Q.toReal := ENNReal.toReal_nonneg
+  rw [← ENNReal.ofReal_mul (by positivity),
+    ← ENNReal.ofReal_add (mul_nonneg (by positivity) hQ0) hC,
+    ENNReal.ofReal_le_ofReal_iff (add_nonneg (mul_nonneg (by positivity) hQ0) hC)] at htot
+  refine ENNReal.ofReal_le_ofReal ?_
+  have hlog : Real.log (1 / (1 - t)) - Real.log 2 ≤ Real.log (1 / (1 - t ^ 2)) := by
+    have h1 : 0 < 1 - t := sub_pos.2 ht.2
+    have h2 : 0 < 1 + t := by linarith [ht.1]
+    rw [show 1 - t ^ 2 = (1 - t) * (1 + t) by ring, one_div, one_div, Real.log_inv,
+      Real.log_inv, Real.log_mul h1.ne' h2.ne']
+    linarith [Real.log_le_log h2 (by linarith [ht.2] : 1 + t ≤ 2)]
+  have h3 := mul_le_mul_of_nonneg_left hlog hκ
+  have h4 : κ * Real.log (1 / (1 - t)) - (κ * Real.log 2 + κ / Real.pi + C) ≤
+      Q.toReal / (2 * (1 + h)) := by
+    rw [show Q.toReal / (2 * (1 + h)) = 1 / (2 * (1 + h)) * Q.toReal by ring]
+    linarith
+  rw [le_div_iff₀ (by positivity)] at h4
+  refine le_trans (le_of_eq ?_) h4
+  ring
+
 /-- **Step E5**: if every small perturbation of a separated sequence `Λ` keeps the lower
 inequality, then the lower density of `Λ` is larger than `α`. -/
 private theorem lt_lowerDensityDisc_of_stable (hα : 0 < α) {Λ : Set ℂ} (hΛ : Λ ⊆ disc)
@@ -337,33 +395,12 @@ private theorem lt_lowerDensityDisc_of_stable (hα : 0 < α) {Λ : Set ℂ} (hΛ
   have htanh : Real.tanh (Real.artanh t) = t :=
     Real.tanh_artanh ⟨by linarith [ht01.1], ht.2⟩
   -- the moved points
-  have hpush : ∀ a, ∃ b, a ∈ Λ → b ∈ disc ∧ rho a b ≤ h ∧ (rho z a ≤ 1 / 2 → b = a) ∧
-      (1 / 2 < rho z a → rho z b = (rho z a + h) / (1 + h * rho z a)) := by
-    intro a
-    by_cases ha : a ∈ Λ
-    swap
-    · exact ⟨a, fun h ↦ absurd h ha⟩
-    rcases le_or_gt (rho z a) (1 / 2) with hx | hx
-    · refine ⟨a, fun _ ↦ ⟨hΛ ha, ?_, fun _ ↦ rfl, fun h ↦ absurd hx h.not_ge⟩⟩
-      simp [rho, hh.le]
-    obtain ⟨b, hb, hab, hzb⟩ := exists_push hz (hΛ ha) hh.le (by linarith) hx
-    exact ⟨b, fun _ ↦ ⟨hb, hab.le, fun h ↦ absurd h hx.not_ge, fun _ ↦ hzb⟩⟩
-  choose T hT using hpush
+  obtain ⟨T, hT⟩ := exists_push_map hΛ hz hh.le (by linarith : h < 1)
   have hTd : ∀ a ∈ Λ, T a ∈ disc := fun a ha ↦ (hT a ha).1
-  have hsepT : ∀ a ∈ Λ, ∀ b ∈ Λ, a ≠ b → h₁ / 2 ≤ rho (T a) (T b) := by
-    intro a ha b hb hab
-    have h1 := hsep a ha b hb hab
-    have h2 := Tesi.Bergman.rho_le_add (hΛ ha) (hΛ hb) (hTd a ha)
-    have h3 := Tesi.Bergman.rho_le_add (hTd a ha) (hΛ hb) (hTd b hb)
-    rw [Tesi.Bergman.rho_comm (T b) b] at h3
-    linarith [(hT a ha).2.1, (hT b hb).2.1]
-  have hinj : InjOn T Λ := by
-    intro a ha b hb hab
-    by_contra hne
-    have := hsepT a ha b hb hne
-    rw [hab] at this
-    simp [rho] at this
-    linarith
+  have hmove : ∀ a ∈ Λ, T a ∈ disc ∧ rho a (T a) ≤ h := fun a ha ↦ ⟨hTd a ha, (hT a ha).2.1⟩
+  have hsepT : ∀ a ∈ Λ, ∀ b ∈ Λ, a ≠ b → h₁ / 2 ≤ rho (T a) (T b) := fun a ha b hb hab ↦
+    le_trans (by linarith) (hsep.sub_le_rho_map hΛ hmove ha hb hab)
+  have hinj : InjOn T Λ := hsep.injOn_map hΛ hmove (by linarith)
   have hTdisc : T '' Λ ⊆ disc := image_subset_iff.2 hTd
   have hTsep : SeparatedBy (h₁ / 2) (T '' Λ) := by
     rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hab
@@ -371,15 +408,11 @@ private theorem lt_lowerDensityDisc_of_stable (hα : 0 < α) {Λ : Set ℂ} (hΛ
   have hTlow : LowerIneq α (T '' Λ) A := by
     intro f hf hfin
     rw [tsum_image (fun b ↦ sqVal α f b) hinj]
-    exact hstab T (fun a ha ↦ ⟨hTd a ha, (hT a ha).2.1⟩) f hf hfin
+    exact hstab T hmove f hf hfin
   -- the necessary condition for the uniform norm
   have hρ1 : h₁ / 2 < 1 := by linarith
-  have hFsep : FRS.Disc.Sep (2 * Real.artanh (h₁ / 2)) (T '' Λ) := by
-    refine ⟨hTdisc, fun a ha b hb hab ↦ ?_⟩
-    have h1 := hTsep a ha b hb hab
-    rw [rho_eq_tanh_dd (hTdisc ha) (hTdisc hb),
-      ← Real.tanh_artanh (x := h₁ / 2) ⟨by linarith, hρ1⟩] at h1
-    linarith [Real.tanh_strictMono.le_iff_le.1 h1]
+  have hFsep : FRS.Disc.Sep (2 * Real.artanh (h₁ / 2)) (T '' Λ) :=
+    sep_artanh_of_separatedBy hTdisc (half_pos h₁0) hρ1 hTsep
   have hloc : FRS.Disc.LocFin (T '' Λ) :=
     FRS.Disc.Sep.locFin (mul_pos two_pos (Real.artanh_pos ⟨half_pos h₁0, hρ1⟩)) hFsep
   have hR : 1 ≤ 2 * Real.artanh t := by
@@ -410,28 +443,8 @@ private theorem lt_lowerDensityDisc_of_stable (hα : 0 < α) {Λ : Set ℂ} (hΛ
     rw [hC₁, ENNReal.ofReal_add (mul_nonneg (Nat.cast_nonneg N) hc₀0) (by positivity),
       ENNReal.ofReal_mul (Nat.cast_nonneg N), ENNReal.ofReal_natCast]
     ring
-  rcases eq_or_ne Q ∞ with hQ | hQ
-  · rw [hQ]
-    exact le_top
-  rw [← ENNReal.ofReal_toReal hQ] at htot ⊢
-  have hQ0 : 0 ≤ Q.toReal := ENNReal.toReal_nonneg
-  rw [← ENNReal.ofReal_mul (by positivity),
-    ← ENNReal.ofReal_add (mul_nonneg (by positivity) hQ0) hC₁0,
-    ENNReal.ofReal_le_ofReal_iff (add_nonneg (mul_nonneg (by positivity) hQ0) hC₁0)] at htot
-  refine ENNReal.ofReal_le_ofReal ?_
-  have hlog : Real.log (1 / (1 - t)) - Real.log 2 ≤ Real.log (1 / (1 - t ^ 2)) := by
-    have h1 : 0 < 1 - t := sub_pos.2 ht.2
-    have h2 : 0 < 1 + t := by linarith [ht01.1]
-    rw [show 1 - t ^ 2 = (1 - t) * (1 + t) by ring, one_div, one_div, Real.log_inv,
-      Real.log_inv, Real.log_mul h1.ne' h2.ne']
-    linarith [Real.log_le_log h2 (by linarith [ht.2] : 1 + t ≤ 2)]
-  have h3 := mul_le_mul_of_nonneg_left hlog hκ0.le
-  have h4 : κ * Real.log (1 / (1 - t)) - (κ * Real.log 2 + κ / Real.pi + C₁) ≤
-      Q.toReal / (2 * (1 + h)) := by
-    rw [show Q.toReal / (2 * (1 + h)) = 1 / (2 * (1 + h)) * Q.toReal by ring]
-    linarith
-  rw [le_div_iff₀ (by positivity)] at h4
-  refine le_trans (le_of_eq ?_) h4
+  refine le_trans (ENNReal.ofReal_le_ofReal (le_of_eq ?_))
+    (ofReal_log_le_of_le_add hκ0.le hh hC₁0 ht01 htot)
   rw [hκ]
   ring
 

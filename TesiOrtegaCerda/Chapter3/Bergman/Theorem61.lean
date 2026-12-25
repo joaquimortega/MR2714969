@@ -34,7 +34,6 @@ Chapter 3, §6 of the thesis: Lemma 6.6 and Theorem 6.1, that an interpolating s
 @[expose] public section
 
 open MeasureTheory Metric Set Filter Topology
-open AnalysisToolkit (discInvolution)
 open scoped ENNReal NNReal ComplexConjugate
 
 namespace Tesi.Bergman
@@ -160,17 +159,71 @@ theorem weight_univ_lt_top (hα : -1 < α) : weight α univ < ∞ := by
 
 /-! ### Lemma 6.6 -/
 
-theorem mobius_eq_discInvolution (z : ℂ) : mobius z = discInvolution z := rfl
-
 theorem norm_mobius (z a : ℂ) : ‖mobius z a‖ = rho z a := norm_div _ _
 
 theorem rho_zero_left (a : ℂ) : rho 0 a = ‖a‖ := by simp [rho]
 
-theorem mapsTo_mobius {z : ℂ} (hz : z ∈ disc) : MapsTo (mobius z) disc disc :=
-  AnalysisToolkit.mapsTo_discInvolution (mem_ball_zero_iff.1 hz)
-
 theorem injOn_mobius {z : ℂ} (hz : z ∈ disc) : InjOn (mobius z) disc :=
   (AnalysisToolkit.bijOn_discInvolution (mem_ball_zero_iff.1 hz)).injOn
+
+/-- The `ℓ^p` norm of the data `1 / a` on a sequence which stays away from the origin. -/
+private theorem seqNorm_inv_le (hp : 1 ≤ p) {Γ : Set ℂ} (hΓ : Γ ⊆ disc) {δ : ℝ} (hδ : 0 < δ)
+    (hfar : ∀ a ∈ Γ, δ ≤ ‖a‖) {S : ℝ≥0∞}
+    (hS : ∑' a : Γ, ENNReal.ofReal ((1 - ‖(a : ℂ)‖ ^ 2) ^ (1 + (α + 1))) ≤ S) :
+    seqNorm p α Γ (fun a ↦ a⁻¹) ≤ ENNReal.ofReal δ⁻¹ * S ^ (1 / p) := by
+  have hp0 : 0 < p := by linarith
+  have hsum : ∑' a : Γ, ENNReal.ofReal
+      (‖(a : ℂ)⁻¹‖ ^ p * (1 - ‖(a : ℂ)‖ ^ 2) ^ (α + 2)) ≤ ENNReal.ofReal δ⁻¹ ^ p * S := by
+    have hterm : ∀ a : Γ, ENNReal.ofReal
+        (‖(a : ℂ)⁻¹‖ ^ p * (1 - ‖(a : ℂ)‖ ^ 2) ^ (α + 2)) ≤
+        ENNReal.ofReal δ⁻¹ ^ p * ENNReal.ofReal ((1 - ‖(a : ℂ)‖ ^ 2) ^ (1 + (α + 1))) := by
+      intro a
+      rw [ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 hδ.le) hp0.le,
+        ← ENNReal.ofReal_mul (Real.rpow_nonneg (inv_nonneg.2 hδ.le) _),
+        show 1 + (α + 1) = α + 2 by ring]
+      refine ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right ?_ (Real.rpow_nonneg ?_ _))
+      · refine Real.rpow_le_rpow (norm_nonneg _) ?_ hp0.le
+        rw [norm_inv]
+        exact inv_anti₀ hδ (hfar a a.property)
+      · have := mem_ball_zero_iff.1 (hΓ a.property)
+        nlinarith [norm_nonneg (a : ℂ)]
+    refine (_root_.tsum_le_tsum hterm).trans ?_
+    rw [ENNReal.tsum_mul_left]
+    gcongr
+  refine (ENNReal.rpow_le_rpow hsum (one_div_nonneg.2 hp0.le)).trans_eq ?_
+  rw [ENNReal.mul_rpow_of_nonneg _ _ (one_div_nonneg.2 hp0.le), ← ENNReal.rpow_mul,
+    mul_one_div_cancel hp0.ne', ENNReal.rpow_one]
+
+/-- The norm of `1 - w f(w)` is at most the norm of `1` plus the norm of `f`. -/
+private theorem bergmanNorm_one_sub_mul_le (hp : 1 ≤ p) {f : ℂ → ℂ}
+    (hf : DifferentiableOn ℂ f disc) :
+    bergmanNorm p α (fun w ↦ 1 - w * f w) ≤
+      bergmanNorm p α (fun _ ↦ 1) + bergmanNorm p α f := by
+  have hwfd : DifferentiableOn ℂ (fun w ↦ w * f w) disc := differentiableOn_id.mul hf
+  have hwfn : bergmanNorm p α (fun w ↦ w * f w) ≤ bergmanNorm p α f := by
+    refine eLpNorm_mono_ae (aestronglyMeasurable_weight hwfd α) ?_
+    refine (withDensity_absolutelyContinuous _ _).ae_le ?_
+    filter_upwards [ae_restrict_mem measurableSet_ball] with w hw
+    rw [norm_mul]
+    exact mul_le_of_le_one_left (norm_nonneg _) (mem_ball_zero_iff.1 hw).le
+  exact (eLpNorm_sub_le (f := fun _ ↦ 1) (g := fun w ↦ w * f w)
+    (ENNReal.one_le_ofReal.2 hp)).trans (add_le_add le_rfl hwfn)
+
+/-- Dividing by a bound of the norm gives a function of the unit ball. -/
+private theorem bergmanNorm_inv_mul_le_one {f : ℂ → ℂ} {A : ℝ} (hA : 0 < A)
+    (hf : bergmanNorm p α f ≤ ENNReal.ofReal A) :
+    bergmanNorm p α (fun w ↦ (A⁻¹ : ℂ) * f w) ≤ 1 := by
+  have hsmul : (fun w ↦ (A⁻¹ : ℂ) * f w) = (A⁻¹ : ℂ) • f := by
+    funext w
+    simp only [Pi.smul_apply, smul_eq_mul]
+  have h2 : bergmanNorm p α (fun w ↦ (A⁻¹ : ℂ) * f w) = ‖(A⁻¹ : ℂ)‖ₑ * bergmanNorm p α f := by
+    rw [hsmul]
+    exact eLpNorm_const_smul _ _ _ _
+  have h3 : ‖(A⁻¹ : ℂ)‖ₑ = ENNReal.ofReal A⁻¹ := by
+    rw [← ofReal_norm, norm_inv, Complex.norm_real, Real.norm_of_nonneg hA.le]
+  rw [h2, h3]
+  refine (mul_le_mul_right hf _).trans_eq ?_
+  rw [← ENNReal.ofReal_mul (inv_nonneg.2 hA.le), inv_mul_cancel₀ hA.ne', ENNReal.ofReal_one]
 
 /-- **Lemma 6.6.** -/
 theorem lemma6_6 (hp : 1 ≤ p) (hα : -1 < α) {δ : ℝ} (hδ : 0 < δ) (l : ℝ≥0) : ∃ c : ℝ, 0 < c ∧
@@ -199,12 +252,7 @@ theorem lemma6_6 (hp : 1 ≤ p) (hα : -1 < α) {δ : ℝ} (hδ : 0 < δ) (l : �
   -- the sequence moved by the automorphism
   set Γ' := mobius z '' Γ
   have hΓ'd : Γ' ⊆ disc := image_subset_iff.2 fun a ha ↦ mapsTo_mobius hz (hΓ ha)
-  have hhL : InterpolatesWith p α Γ L := by
-    intro c hc
-    obtain ⟨f, hf, hfc, hfn⟩ := h c hc
-    refine ⟨f, hf, hfc, hfn.trans ?_⟩
-    gcongr
-    exact le_max_left _ _
+  have hhL : InterpolatesWith p α Γ L := h.mono (le_max_left _ _)
   have h' : InterpolatesWith p α Γ' L := hhL.image_mobius hp hz hΓ
   have hsep : SeparatedBy δs Γ' := fun a ha b hb hab ↦
     (min_le_left _ _).trans (hK Γ' hΓ'd L hL0 h' a ha b hb hab)
@@ -213,61 +261,21 @@ theorem lemma6_6 (hp : 1 ≤ p) (hα : -1 < α) {δ : ℝ} (hδ : 0 < δ) (l : �
     rw [norm_mobius]
     exact hfar a ha
   -- the data `1 / a`
-  have hN : seqNorm p α Γ' (fun a ↦ a⁻¹) ≤ B := by
-    have hsum : ∑' a : Γ', ENNReal.ofReal
-        (‖(a : ℂ)⁻¹‖ ^ p * (1 - ‖(a : ℂ)‖ ^ 2) ^ (α + 2)) ≤ ENNReal.ofReal δ⁻¹ ^ p * S := by
-      have hterm : ∀ a : Γ', ENNReal.ofReal
-          (‖(a : ℂ)⁻¹‖ ^ p * (1 - ‖(a : ℂ)‖ ^ 2) ^ (α + 2)) ≤
-          ENNReal.ofReal δ⁻¹ ^ p * ENNReal.ofReal ((1 - ‖(a : ℂ)‖ ^ 2) ^ (1 + (α + 1))) := by
-        intro a
-        rw [ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 hδ.le) hp0.le,
-          ← ENNReal.ofReal_mul (Real.rpow_nonneg (inv_nonneg.2 hδ.le) _),
-          show 1 + (α + 1) = α + 2 by ring]
-        refine ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right ?_ (Real.rpow_nonneg ?_ _))
-        · refine Real.rpow_le_rpow (norm_nonneg _) ?_ hp0.le
-          rw [norm_inv]
-          exact inv_anti₀ hδ (hfar' a a.property)
-        · have := mem_ball_zero_iff.1 (hΓ'd a.property)
-          nlinarith [norm_nonneg (a : ℂ)]
-      refine (_root_.tsum_le_tsum hterm).trans ?_
-      rw [ENNReal.tsum_mul_left]
-      gcongr
-      exact hC Γ' hΓ'd hsep (α + 1) (by linarith)
-    refine (ENNReal.rpow_le_rpow hsum (one_div_nonneg.2 hp0.le)).trans_eq ?_
-    rw [ENNReal.mul_rpow_of_nonneg _ _ (one_div_nonneg.2 hp0.le), ← ENNReal.rpow_mul,
-      mul_one_div_cancel hp0.ne', ENNReal.rpow_one]
+  have hN : seqNorm p α Γ' (fun a ↦ a⁻¹) ≤ B :=
+    seqNorm_inv_le hp hΓ'd hδ hfar' (hC Γ' hΓ'd hsep (α + 1) (by linarith))
   obtain ⟨f, hf, hfb, hfn⟩ := h' _ (hN.trans_lt hBt)
   -- the function `1 - w f(w)`
   set wf : ℂ → ℂ := fun w ↦ w * f w with hwf
   have hwfd : DifferentiableOn ℂ wf disc := differentiableOn_id.mul hf.1
-  have hwfn : bergmanNorm p α wf ≤ bergmanNorm p α f := by
-    refine eLpNorm_mono_ae (aestronglyMeasurable_weight hwfd α) ?_
-    refine (withDensity_absolutelyContinuous _ _).ae_le ?_
-    filter_upwards [ae_restrict_mem measurableSet_ball] with w hw
-    rw [hwf, norm_mul]
-    exact mul_le_of_le_one_left (norm_nonneg _) (mem_ball_zero_iff.1 hw).le
   set g : ℂ → ℂ := fun w ↦ (A'⁻¹ : ℂ) * (1 - wf w) with hg
   have hgd : DifferentiableOn ℂ g disc := ((differentiableOn_const 1).sub hwfd).const_mul _
   have hgn : bergmanNorm p α g ≤ 1 := by
-    have h1 : bergmanNorm p α ((fun _ ↦ 1) - wf) ≤ A := by
-      refine (eLpNorm_sub_le (ENNReal.one_le_ofReal.2 hp)).trans ?_
-      refine add_le_add le_rfl (hwfn.trans (hfn.trans ?_))
-      gcongr
-    have h2 : bergmanNorm p α g = ‖(A'⁻¹ : ℂ)‖ₑ * bergmanNorm p α ((fun _ ↦ 1) - wf) := by
-      have : g = (A'⁻¹ : ℂ) • ((fun _ ↦ 1) - wf) := by
-        funext w
-        simp only [hg, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
-      rw [this]
-      exact eLpNorm_const_smul _ _ _ _
-    have h3 : ‖(A'⁻¹ : ℂ)‖ₑ = ENNReal.ofReal A'⁻¹ := by
-      rw [← ofReal_norm, norm_inv, Complex.norm_real, Real.norm_of_nonneg hA'0.le]
+    refine bergmanNorm_inv_mul_le_one hA'0 ?_
     have h4 : A ≤ ENNReal.ofReal A' := by
       rw [← ENNReal.ofReal_toReal hAt]
       exact ENNReal.ofReal_le_ofReal (le_max_left _ _)
-    rw [h2, h3]
-    refine (mul_le_mul_right (h1.trans h4) _).trans_eq ?_
-    rw [← ENNReal.ofReal_mul (inv_nonneg.2 hA'0.le), inv_mul_cancel₀ hA'0.ne',
-      ENNReal.ofReal_one]
+    refine le_trans ((bergmanNorm_one_sub_mul_le hp hf.1).trans ?_) h4
+    exact add_le_add le_rfl (hfn.trans (mul_le_mul_right hN _))
   have hgmem : MemBergman p α g := ⟨hgd, hgn.trans_lt ENNReal.one_lt_top⟩
   -- back to `Γ`
   obtain ⟨G, hG, hGn, hGv⟩ := exists_transform hp hz hgmem
@@ -576,11 +584,7 @@ theorem exists_sum_log_le (hp : 1 ≤ p) (hα : -1 < α) (M : ℝ≥0) {δ : ℝ
     have h1 := hK Γ₁ (hΓ₁s.trans hΓ) (fun a ha b hb ↦ hsep a ha.1 b hb.1) M
       (hM.subset hΓ₁s hp) (pull d) d hd0.le (by linarith)
       fun a ha ↦ ⟨hed a ha, (hspec a ha).2.2.2.le⟩
-    intro b hb
-    obtain ⟨f, hf, hfb, hfn⟩ := h1 b hb
-    refine ⟨f, hf, hfb, hfn.trans ?_⟩
-    gcongr
-    refine Real.toNNReal_le_iff_le_coe.2 ?_
+    refine h1.mono (Real.toNNReal_le_iff_le_coe.2 ?_)
     rw [NNReal.coe_mul, NNReal.coe_ofNat, div_le_iff₀ (by linarith)]
     have := mul_le_mul_of_nonneg_left hq (mul_nonneg zero_le_two (NNReal.coe_nonneg M))
     have := NNReal.coe_nonneg M
@@ -593,16 +597,9 @@ theorem exists_sum_log_le (hp : 1 ≤ p) (hα : -1 < α) (M : ℝ≥0) {δ : ℝ
   simp only [norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, sub_zero,
     Real.one_rpow, one_mul] at hg0
   have hFΓ : ∀ a ∈ F, a ∈ Γ₁ := fun a ha ↦ ⟨(hF a ha).1, (hF a ha).2.1⟩
-  have hinj : InjOn (pull d) F := by
-    intro a ha b hb hab
-    by_contra hne
-    have ha' := hFΓ a ha
-    have hb' := hFΓ b hb
-    have h1 := rho_le_add (hΓ ha'.1) (hΓ hb'.1) (hed a ha')
-    have h2 := (hspec b hb').2.2.2
-    rw [← hab, rho_comm b] at h2
-    have h3 := hsep a ha'.1 b hb'.1 hne
-    linarith [(hspec a ha').2.2.2]
+  have hinj : InjOn (pull d) F :=
+    (SeparatedBy.injOn_map (h := d) (Γ := Γ₁) (fun a ha b hb ↦ hsep a ha.1 b hb.1)
+      (hΓ₁s.trans hΓ) (fun a ha ↦ ⟨hed a ha, (hspec a ha).2.2.2.le⟩) (by linarith)).mono hFΓ
   have hJ := hCJ g hg.1 hgn hg0 r ⟨hr0, hr.2⟩ (F.image (pull d)) (by
     intro u hu
     obtain ⟨a, ha, rfl⟩ := Finset.mem_image.1 hu
@@ -659,12 +656,7 @@ theorem theorem6_1 (hp : 1 ≤ p) (hα : -1 < α) {Γ : Set ℂ} (hΓ : Γ ⊆ d
   obtain ⟨M₀, hM₀⟩ := exists_interpolatesWith hp hΓ h
   set M : ℝ≥0 := max M₀ 1
   have hM0 : 0 < M := lt_of_lt_of_le one_pos (le_max_right _ _)
-  have hM : InterpolatesWith p α Γ M := by
-    intro c hc
-    obtain ⟨f, hf, hfc, hfn⟩ := hM₀ c hc
-    refine ⟨f, hf, hfc, hfn.trans ?_⟩
-    gcongr
-    exact le_max_left _ _
+  have hM : InterpolatesWith p α Γ M := hM₀.mono (le_max_left _ _)
   obtain ⟨K, hK0, hK⟩ := proposition6_3 hp hα
   set δ : ℝ := K / M
   have hδ : 0 < δ := div_pos hK0 hM0

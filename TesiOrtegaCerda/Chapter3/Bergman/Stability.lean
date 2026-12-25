@@ -8,7 +8,6 @@ module
 public import TesiOrtegaCerda.Chapter3.Bergman.Counting
 public import TesiOrtegaCerda.Chapter3.Bergman.Local
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
-public import TauCeti.Analysis.Complex.Conformal.Hyperbolic.Triangle
 
 /-!
 # Constant of interpolation, separation and stability in `B^p_α` (M36)
@@ -47,17 +46,6 @@ theorem rho_comm (z w : ℂ) : rho z w = rho w z := by
   unfold rho
   rw [norm_sub_rev, ← Complex.norm_conj (1 - conj z * w)]
   simp [mul_comm]
-
-theorem rho_eq_pseudoHyperbolicExpr (z w : ℂ) : rho z w = TauCeti.pseudoHyperbolicExpr z w := by
-  rw [TauCeti.pseudoHyperbolicExpr_comm, TauCeti.pseudoHyperbolicExpr_def, norm_div,
-    norm_sub_rev]
-  rfl
-
-theorem rho_le_add {z w u : ℂ} (hz : z ∈ disc) (hw : w ∈ disc) (hu : u ∈ disc) :
-    rho z w ≤ rho z u + rho u w := by
-  simp only [rho_eq_pseudoHyperbolicExpr]
-  exact TauCeti.pseudoHyperbolicExpr_triangle (mem_ball_zero_iff.1 hz)
-    (mem_ball_zero_iff.1 hw) (mem_ball_zero_iff.1 hu)
 
 /-! ### Norms -/
 
@@ -101,19 +89,6 @@ theorem exists_normalized_eq {Γ : Set ℂ} (hΓ : Γ ⊆ disc) (u : Γ → ℂ)
 theorem eq_of_normalized_eq {z : ℂ} (hz : z ∈ disc) {f g : ℂ → ℂ}
     (h : normalized p α f z = normalized p α g z) : f z = g z :=
   mul_left_cancel₀ (Complex.ofReal_ne_zero.2 (weightFactor_pos hz p α).ne') h
-
-theorem aestronglyMeasurable_weight {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f disc) (α : ℝ) :
-    AEStronglyMeasurable f (weight α) :=
-  (hf.continuousOn.aestronglyMeasurable measurableSet_ball).mono_ac
-    (withDensity_absolutelyContinuous _ _)
-
-theorem lintegral_enorm_rpow_eq (hp : 1 ≤ p) {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f disc) :
-    ∫⁻ z, ‖f z‖ₑ ^ p ∂weight α = bergmanNorm p α f ^ p := by
-  have hp0 : 0 < p := by linarith
-  rw [bergmanNorm, eLpNorm_eq_lintegral_rpow_eNorm_toReal
-    (ENNReal.ofReal_pos.2 hp0).ne' ENNReal.ofReal_ne_top (aestronglyMeasurable_weight hf α),
-    ENNReal.toReal_ofReal hp0.le,
-    ← ENNReal.rpow_mul, one_div_mul_cancel hp0.ne', ENNReal.rpow_one]
 
 /-! ### Compactness -/
 
@@ -179,41 +154,73 @@ theorem exists_subseq_tendsto (hp : 1 ≤ p) {B : ℝ≥0∞} (hB : B ≠ ∞) {
 
 /-! ### The constant of interpolation -/
 
+/-- A constant of interpolation can be enlarged. -/
+theorem InterpolatesWith.mono {Γ : Set ℂ} {M M' : ℝ≥0} (h : InterpolatesWith p α Γ M)
+    (hM : M ≤ M') : InterpolatesWith p α Γ M' := by
+  intro c hc
+  obtain ⟨f, hf, hfc, hfn⟩ := h c hc
+  refine ⟨f, hf, hfc, hfn.trans ?_⟩
+  gcongr
+
+/-- The norm `lpNormE` of an element of `ℓ^p` is its norm. -/
+private theorem lpNormE_coe_lp {ι : Type*} (hp : 1 ≤ p)
+    (v : lp (fun _ : ι ↦ ℂ) (ENNReal.ofReal p)) :
+    lpNormE p (fun a ↦ v a) = ENNReal.ofReal ‖v‖ := by
+  have hp0 : 0 < p := by linarith
+  have htr : (ENNReal.ofReal p).toReal = p := ENNReal.toReal_ofReal hp0.le
+  have hs : Summable fun a : ι ↦ ‖v a‖ ^ p := by
+    have := (lp.memℓp v).summable (p := ENNReal.ofReal p) (htr.symm ▸ hp0)
+    rwa [htr] at this
+  have hs0 : 0 ≤ ∑' a : ι, ‖v a‖ ^ p := tsum_nonneg fun a ↦ by positivity
+  rw [lp.norm_eq_tsum_rpow (htr.symm ▸ hp0), htr,
+    ← ENNReal.ofReal_rpow_of_nonneg hs0 (one_div_nonneg.2 hp0.le),
+    ENNReal.ofReal_tsum_of_nonneg (fun a ↦ by positivity) hs, lpNormE]
+  congr 1
+  exact tsum_congr fun a ↦ by
+    rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp0.le]
+
+/-- A family with finite `lpNormE` belongs to `ℓ^p`. -/
+private theorem memℓp_of_lpNormE_lt_top {ι : Type*} (hp : 1 ≤ p) {u : ι → ℂ}
+    (hu : lpNormE p u < ∞) : Memℓp u (ENNReal.ofReal p) := by
+  have hp0 : 0 < p := by linarith
+  refine memℓp_gen ?_
+  rw [ENNReal.toReal_ofReal hp0.le]
+  have hne : ∑' a, ‖u a‖ₑ ^ p ≠ ∞ := by
+    intro htop
+    rw [lpNormE, htop, ENNReal.top_rpow_of_pos (one_div_pos.2 hp0)] at hu
+    exact lt_irrefl _ hu
+  refine (ENNReal.summable_toReal hne).congr fun a ↦ ?_
+  rw [← ENNReal.toReal_rpow, toReal_eNorm]
+
+/-- The data in `ℓ^p(Γ)` solved by a function of norm at most `n` form a closed set. -/
+private theorem isClosed_setOf_solvable (hp : 1 ≤ p) {Γ : Set ℂ} (hΓ : Γ ⊆ disc)
+    [Fact (1 ≤ ENNReal.ofReal p)] (n : ℕ) :
+    IsClosed {v : lp (fun _ : Γ ↦ ℂ) (ENNReal.ofReal p) | ∃ f : ℂ → ℂ,
+      DifferentiableOn ℂ f disc ∧ bergmanNorm p α f ≤ n ∧
+        ∀ a : Γ, normalized p α f a = v a} := by
+  have heval : ∀ a : Γ, Continuous fun v : lp (fun _ : Γ ↦ ℂ) (ENNReal.ofReal p) ↦ v a :=
+    fun a ↦
+      (continuous_apply a).comp (lp.uniformContinuous_coe (p := ENNReal.ofReal p)).continuous
+  refine isSeqClosed_iff_isClosed.1 fun u v hu huv ↦ ?_
+  choose f hfd hfn hfu using hu
+  obtain ⟨φ, g, hφ, hg, hpt, hgn⟩ :=
+    exists_subseq_tendsto hp (ENNReal.natCast_ne_top n) hfd hfn
+  refine ⟨g, hg, hgn, fun a ↦ ?_⟩
+  have h1 : Tendsto (fun k ↦ normalized p α (f (φ k)) a) atTop (𝓝 (normalized p α g a)) :=
+    (hpt a (hΓ a.property)).const_mul _
+  have h2 : Tendsto (fun k ↦ u (φ k) a) atTop (𝓝 (v a)) :=
+    ((heval a).tendsto v).comp (huv.comp hφ.tendsto_atTop)
+  exact tendsto_nhds_unique h1 (h2.congr fun k ↦ (hfu (φ k) a).symm)
+
 /-- An interpolating sequence has a constant of interpolation (Baire's theorem). -/
 theorem exists_interpolatesWith (hp : 1 ≤ p) {Γ : Set ℂ} (hΓ : Γ ⊆ disc)
     (h : IsInterpolating p α Γ) : ∃ M : ℝ≥0, InterpolatesWith p α Γ M := by
-  have hp0 : 0 < p := by linarith
   have : Fact (1 ≤ ENNReal.ofReal p) := ⟨ENNReal.one_le_ofReal.2 hp⟩
-  have htr : (ENNReal.ofReal p).toReal = p := ENNReal.toReal_ofReal hp0.le
   let Y := lp (fun _ : Γ ↦ ℂ) (ENNReal.ofReal p)
-  have hY : ∀ v : Y, lpNormE p (fun a ↦ v a) = ENNReal.ofReal ‖v‖ := by
-    intro v
-    have hs : Summable fun a : Γ ↦ ‖v a‖ ^ p := by
-      have := (lp.memℓp v).summable (p := ENNReal.ofReal p) (htr.symm ▸ hp0)
-      rwa [htr] at this
-    have hs0 : 0 ≤ ∑' a : Γ, ‖v a‖ ^ p := tsum_nonneg fun a ↦ by positivity
-    rw [lp.norm_eq_tsum_rpow (htr.symm ▸ hp0), htr,
-      ← ENNReal.ofReal_rpow_of_nonneg hs0 (one_div_nonneg.2 hp0.le),
-      ENNReal.ofReal_tsum_of_nonneg (fun a ↦ by positivity) hs, lpNormE]
-    congr 1
-    exact tsum_congr fun a ↦ by
-      rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp0.le]
+  have hY : ∀ v : Y, lpNormE p (fun a ↦ v a) = ENNReal.ofReal ‖v‖ := lpNormE_coe_lp hp
   let S : ℕ → Set Y := fun n ↦ {v | ∃ f : ℂ → ℂ, DifferentiableOn ℂ f disc ∧
     bergmanNorm p α f ≤ n ∧ ∀ a : Γ, normalized p α f a = v a}
-  have heval : ∀ a : Γ, Continuous fun v : Y ↦ v a := fun a ↦
-    (continuous_apply a).comp (lp.uniformContinuous_coe (p := ENNReal.ofReal p)).continuous
-  have hclosed : ∀ n, IsClosed (S n) := by
-    intro n
-    refine isSeqClosed_iff_isClosed.1 fun u v hu huv ↦ ?_
-    choose f hfd hfn hfu using hu
-    obtain ⟨φ, g, hφ, hg, hpt, hgn⟩ :=
-      exists_subseq_tendsto hp (ENNReal.natCast_ne_top n) hfd hfn
-    refine ⟨g, hg, hgn, fun a ↦ ?_⟩
-    have h1 : Tendsto (fun k ↦ normalized p α (f (φ k)) a) atTop (𝓝 (normalized p α g a)) :=
-      (hpt a (hΓ a.property)).const_mul _
-    have h2 : Tendsto (fun k ↦ u (φ k) a) atTop (𝓝 (v a)) :=
-      ((heval a).tendsto v).comp (huv.comp hφ.tendsto_atTop)
-    exact tendsto_nhds_unique h1 (h2.congr fun k ↦ (hfu (φ k) a).symm)
+  have hclosed : ∀ n, IsClosed (S n) := isClosed_setOf_solvable hp hΓ
   have hunion : ⋃ n, S n = univ := by
     refine eq_univ_of_forall fun v ↦ ?_
     obtain ⟨c, hc⟩ := exists_normalized_eq (p := p) (α := α) hΓ (fun a ↦ v a)
@@ -228,17 +235,9 @@ theorem exists_interpolatesWith (hp : 1 ≤ p) {Γ : Set ℂ} (hΓ : Γ ⊆ disc
   obtain ⟨n, u₀, hu₀⟩ := nonempty_interior_of_iUnion_of_closed hclosed hunion
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 isOpen_interior u₀ hu₀
   refine ⟨(4 * n / r).toNNReal, fun c hc ↦ ?_⟩
-  set u : Γ → ℂ := fun a ↦ normalized p α c a with hu
+  set u : Γ → ℂ := fun a ↦ normalized p α c a
   have hcu : seqNorm p α Γ c = lpNormE p u := seqNorm_eq_lpNormE hp hΓ c
-  have hmem : Memℓp u (ENNReal.ofReal p) := by
-    refine memℓp_gen ?_
-    rw [htr]
-    have hne : ∑' a : Γ, ‖u a‖ₑ ^ p ≠ ∞ := by
-      intro htop
-      rw [hcu, lpNormE, htop, ENNReal.top_rpow_of_pos (one_div_pos.2 hp0)] at hc
-      exact lt_irrefl _ hc
-    refine (ENNReal.summable_toReal hne).congr fun a ↦ ?_
-    rw [← ENNReal.toReal_rpow, toReal_eNorm]
+  have hmem : Memℓp u (ENNReal.ofReal p) := memℓp_of_lpNormE_lt_top hp (hcu ▸ hc)
   let v : Y := ⟨u, hmem⟩
   have hcv : seqNorm p α Γ c = ENNReal.ofReal ‖v‖ := by rw [hcu, ← hY v]
   rcases eq_or_ne ‖v‖ 0 with hv0 | hv0
@@ -393,23 +392,75 @@ theorem exists_lpNormE_sub_le (hp : 1 ≤ p) (hα : -1 < α) {δ : ℝ} (hδ : 0
   rw [← ENNReal.ofReal_coe_nnreal, NNReal.coe_rpow]
   exact ENNReal.ofReal_le_ofReal (by rw [hK]; linarith)
 
+/-- Moving the points of a separated set by at most `h` loses at most `2h` of separation. -/
+theorem SeparatedBy.sub_le_rho_map {δ h : ℝ} {Γ : Set ℂ} (hsep : SeparatedBy δ Γ)
+    (hΓ : Γ ⊆ disc) {e : ℂ → ℂ} (he : ∀ a ∈ Γ, e a ∈ disc ∧ rho a (e a) ≤ h) {a b : ℂ}
+    (ha : a ∈ Γ) (hb : b ∈ Γ) (hab : a ≠ b) : δ - 2 * h ≤ rho (e a) (e b) := by
+  have h1 := rho_le_add (hΓ ha) (hΓ hb) (he a ha).1
+  have h2 := rho_le_add (he a ha).1 (hΓ hb) (he b hb).1
+  rw [rho_comm (e b) b] at h2
+  linarith [hsep a ha b hb hab, (he a ha).2, (he b hb).2]
+
+/-- Moving the points of a separated set by less than half the separation is injective. -/
+theorem SeparatedBy.injOn_map {δ h : ℝ} {Γ : Set ℂ} (hsep : SeparatedBy δ Γ)
+    (hΓ : Γ ⊆ disc) {e : ℂ → ℂ} (he : ∀ a ∈ Γ, e a ∈ disc ∧ rho a (e a) ≤ h)
+    (hh : 2 * h < δ) : InjOn e Γ := by
+  intro a ha b hb hab
+  by_contra hne
+  have h1 := hsep.sub_le_rho_map hΓ he ha hb hne
+  have h2 : rho (e b) (e b) = 0 := by simp [rho]
+  rw [hab, h2] at h1
+  linarith
+
+/-- The norm of `ℓ^p` bounds each value. -/
+private theorem enorm_le_lpNormE {ι : Type*} (hp : 1 ≤ p) (u : ι → ℂ) (a : ι) :
+    ‖u a‖ₑ ≤ lpNormE p u := by
+  have hp0 : 0 < p := by linarith
+  have h := ENNReal.rpow_le_rpow (_root_.le_tsum (fun x ↦ ‖u x‖ₑ ^ p) a)
+    (one_div_nonneg.2 hp0.le)
+  rwa [← ENNReal.rpow_mul, mul_one_div_cancel hp0.ne', ENNReal.rpow_one] at h
+
+/-- A constant of interpolation solves the data given by normalized values in `ℓ^p`. -/
+private theorem InterpolatesWith.exists_normalized_solution (hp : 1 ≤ p) {Γ : Set ℂ}
+    (hΓ : Γ ⊆ disc) {M : ℝ≥0} (hM : InterpolatesWith p α Γ M) {u : Γ → ℂ}
+    (hu : lpNormE p u < ∞) : ∃ f : ℂ → ℂ, DifferentiableOn ℂ f disc ∧
+      (∀ a : Γ, normalized p α f a = u a) ∧ bergmanNorm p α f ≤ M * lpNormE p u := by
+  obtain ⟨d, hd⟩ := exists_normalized_eq (p := p) (α := α) hΓ u
+  have hdn : seqNorm p α Γ d = lpNormE p u := by
+    rw [seqNorm_eq_lpNormE hp hΓ, funext hd]
+  obtain ⟨f, hf, hfd, hfn⟩ := hM d (hdn ▸ hu)
+  refine ⟨f, hf.1, fun a ↦ ?_, hdn ▸ hfn⟩
+  rw [← hd a]
+  simp only [normalized, hfd a a.property]
+
+/-- A sequence bounded by a convergent geometric progression tends to zero. -/
+private theorem tendsto_zero_of_enorm_le_geometric {x : ℕ → ℂ} {q N : ℝ≥0∞} (hq : q < 1)
+    (hN : N ≠ ∞) (h : ∀ n, ‖x n‖ₑ ≤ q ^ n * N) : Tendsto x atTop (𝓝 0) := by
+  rw [tendsto_zero_iff_eNorm_tendsto_zero]
+  have h5 : Tendsto (fun n ↦ q ^ n * N) atTop (𝓝 (0 * N)) :=
+    ENNReal.Tendsto.mul_const (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one hq) (Or.inr hN)
+  rw [zero_mul] at h5
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h5 (fun _ ↦ zero_le) h
+
+/-- The sum of the geometric series of the iteration, as a constant of interpolation. -/
+private theorem mul_inv_one_sub_ofReal (M : ℝ≥0) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t < 1)
+    (N : ℝ≥0∞) : M * N * (1 - ENNReal.ofReal t)⁻¹ = (Real.toNNReal (M / (1 - t)) : ℝ≥0∞) * N := by
+  have h1 : 0 < 1 - t := by linarith
+  change _ = ENNReal.ofReal (M / (1 - t)) * N
+  rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_sub _ ht0, div_eq_mul_inv,
+    ENNReal.ofReal_mul (NNReal.coe_nonneg M), ENNReal.ofReal_inv_of_pos h1,
+    ENNReal.ofReal_coe_nnreal]
+  ring
+
 /-- Auxiliary form of `lemma6_4`, for `δ ≤ 1` and `h ≤ δ / 4`. -/
 private theorem lemma6_4_aux (hp : 1 ≤ p) (hα : -1 < α) {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
     ∃ K : ℝ, 0 < K ∧
     ∀ Γ ⊆ disc, SeparatedBy δ Γ → ∀ M : ℝ≥0, InterpolatesWith p α Γ M → ∀ (e : ℂ → ℂ) (h : ℝ),
       0 ≤ h → h ≤ δ / 4 → M * K * h < 1 → (∀ a ∈ Γ, e a ∈ disc ∧ rho a (e a) ≤ h) →
         InterpolatesWith p α (e '' Γ) (Real.toNNReal (M / (1 - M * K * h))) := by
-  have hp0 : 0 < p := by linarith
   obtain ⟨K, hK0, hK⟩ := exists_lpNormE_sub_le hp hα hδ hδ1
   refine ⟨K, hK0, fun Γ hΓ hsep M hM e h h0 hh hq he c hc ↦ ?_⟩
-  have hinj : InjOn e Γ := by
-    intro a ha b hb hab
-    by_contra hne
-    have h1 := rho_le_add (hΓ ha) (hΓ hb) (he a ha).1
-    have h2 := (he b hb).2
-    rw [← hab, rho_comm b] at h2
-    have h3 := hsep a ha b hb hne
-    linarith [(he a ha).2]
+  have hinj : InjOn e Γ := hsep.injOn_map hΓ he (by linarith)
   have hΓ' : e '' Γ ⊆ disc := image_subset_iff.2 fun a ha ↦ (he a ha).1
   set β : Γ → ℂ := fun a ↦ normalized p α c (e a)
   set N : ℝ≥0∞ := seqNorm p α (e '' Γ) c with hN
@@ -422,13 +473,8 @@ private theorem lemma6_4_aux (hp : 1 ≤ p) (hα : -1 < α) {δ : ℝ} (hδ : 0 
     by_cases hu : lpNormE p u < ∞
     swap
     · exact ⟨0, fun h ↦ absurd h hu⟩
-    obtain ⟨d, hd⟩ := exists_normalized_eq (p := p) (α := α) hΓ u
-    have hdn : seqNorm p α Γ d = lpNormE p u := by
-      rw [seqNorm_eq_lpNormE hp hΓ, funext hd]
-    obtain ⟨f, hf, hfd, hfn⟩ := hM d (hdn ▸ hu)
-    refine ⟨f, fun _ ↦ ⟨hf.1, fun a ↦ ?_, hdn ▸ hfn⟩⟩
-    rw [← hd a]
-    simp only [normalized, hfd a a.property]
+    obtain ⟨f, hf⟩ := hM.exists_normalized_solution hp hΓ hu
+    exact ⟨f, fun _ ↦ hf⟩
   choose F hF using hsolve
   let u : ℕ → Γ → ℂ := fun n ↦ Nat.rec β
     (fun _ v a ↦ normalized p α (F v) a - normalized p α (F v) (e a)) n
@@ -488,31 +534,16 @@ private theorem lemma6_4_aux (hp : 1 ≤ p) (hα : -1 < α) {δ : ℝ} (hδ : 0 
     exact mul_le_mul_right (_root_.sum_le_tsum _) _
   obtain ⟨φ, g, hφ, hg, hpt, hgn⟩ := exists_subseq_tendsto hp hBt hGd hGn
   have hBC : B = (Real.toNNReal (M / (1 - M * K * h)) : ℝ≥0∞) * N := by
-    have h1 : 0 < 1 - M * K * h := by linarith
-    change B = ENNReal.ofReal (M / (1 - M * K * h)) * N
-    rw [hB, hqr, ← ENNReal.ofReal_one, ← ENNReal.ofReal_sub _ hMK, div_eq_mul_inv,
-      ENNReal.ofReal_mul (NNReal.coe_nonneg M),
-      ENNReal.ofReal_inv_of_pos h1, ENNReal.ofReal_coe_nnreal]
-    ring
+    rw [hB, hqr]
+    exact mul_inv_one_sub_ofReal M hMK hq N
   refine ⟨g, ⟨hg, hgn.trans_lt hBt.lt_top⟩, ?_, hBC ▸ hgn⟩
   rintro _ ⟨a, ha, rfl⟩
   refine eq_of_normalized_eq (p := p) (α := α) (he a ha).1 ?_
   have h1 : Tendsto (fun k ↦ normalized p α (G (φ k)) (e a)) atTop
       (𝓝 (normalized p α g (e a))) := (hpt _ (he a ha).1).const_mul _
-  have h2 : Tendsto (fun n ↦ u n ⟨a, ha⟩) atTop (𝓝 0) := by
-    rw [tendsto_zero_iff_eNorm_tendsto_zero]
-    have h3 : ∀ n, ‖u n ⟨a, ha⟩‖ₑ ≤ q ^ n * N := by
-      intro n
-      refine le_trans ?_ (hdec n)
-      have h4 := ENNReal.rpow_le_rpow (_root_.le_tsum (fun x : Γ ↦ ‖u n x‖ₑ ^ p)
-        ⟨a, ha⟩) (one_div_nonneg.2 hp0.le)
-      rwa [← ENNReal.rpow_mul, mul_one_div_cancel hp0.ne', ENNReal.rpow_one] at h4
-    have h5 : Tendsto (fun n ↦ q ^ n * N) atTop (𝓝 (0 * N)) :=
-      ENNReal.Tendsto.mul_const (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one hq1)
-        (Or.inr hc.ne)
-    rw [zero_mul] at h5
-    exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h5
-      (fun _ ↦ zero_le) h3
+  have h2 : Tendsto (fun n ↦ u n ⟨a, ha⟩) atTop (𝓝 0) :=
+    tendsto_zero_of_enorm_le_geometric hq1 hc.ne fun n ↦
+      (enorm_le_lpNormE hp (u n) ⟨a, ha⟩).trans (hdec n)
   have h6 : Tendsto (fun k ↦ normalized p α (G (φ k)) (e a)) atTop (𝓝 (β ⟨a, ha⟩ - 0)) :=
     (tendsto_const_nhds.sub (h2.comp hφ.tendsto_atTop)).congr fun k ↦ (hGv (φ k) ⟨a, ha⟩).symm
   rw [sub_zero] at h6

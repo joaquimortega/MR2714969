@@ -408,6 +408,115 @@ private lemma exists_solutions {δ : ℝ} (hδ : 0 < δ) {ψ : ℂ → ℝ} (hψ
     · exact congrArg (· * dbar α z) (hUV (hs hz))
     · simp [dbar_eq_zero_of_notMem_tsupport hz]
 
+/-- The square root of the weight is measurable in the disc. -/
+private lemma aestronglyMeasurable_rootWeight {ψ : ℂ → ℝ} (hψ : LocallyIntegrableOn ψ 𝔻) :
+    AEStronglyMeasurable (fun z ↦ (rootWeight ψ z : ℂ)) (volume.restrict 𝔻) := by
+  have h1 : AEMeasurable (rootWeight ψ) (volume.restrict 𝔻) :=
+    (hψ.aestronglyMeasurable.aemeasurable.exp.mul
+      (continuous_const.sub (continuous_norm.pow 2)).aemeasurable).sqrt
+  exact (Complex.measurable_ofReal.comp_aemeasurable h1).aestronglyMeasurable
+
+/-- The constants of the discs of radius `radius n` tend to the constant of the theorem. -/
+private lemma tendsto_sqrt_ohsawa_constant {δ : ℝ} (hδ : 0 < δ) (a : ℝ) :
+    Tendsto (fun n : ℕ ↦ Real.sqrt ((2 / (δ / (1 + (1 / 2) ^ n) ^ 2) +
+        4 / (δ / (1 + (1 / 2) ^ n) ^ 2) ^ 2) * a)) atTop
+      (𝓝 (Real.sqrt ((2 / δ + 4 / δ ^ 2) * a))) := by
+  have hdl : Tendsto (fun n : ℕ ↦ δ / (1 + (1 / 2) ^ n) ^ 2) atTop (𝓝 δ) := by
+    have h1 := ((tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2)
+      (by norm_num)).const_add 1).pow 2
+    have h2 := h1.inv₀ (by norm_num)
+    have h3 := h2.const_mul δ
+    simpa [div_eq_mul_inv] using h3
+  have h4 := (tendsto_const_nhds (x := (2 : ℝ))).div hdl hδ.ne'
+  have h5 := (tendsto_const_nhds (x := (4 : ℝ))).div (hdl.pow 2) (pow_ne_zero 2 hδ.ne')
+  exact ((h4.add h5).mul_const _).sqrt
+
+/-- A function of `L²` times the square root of the weight is locally integrable in the disc. -/
+private lemma locallyIntegrableOn_mul_rootWeight {δ : ℝ} (hδ : 0 ≤ δ) {ψ : ℂ → ℝ}
+    (hψ : HasInvLapGE ψ δ) {X : ℂ → ℂ} (hX : MemLp X 2 volume) :
+    LocallyIntegrableOn (fun z ↦ X z * (rootWeight ψ z : ℂ)) 𝔻 := by
+  have hqm := aestronglyMeasurable_rootWeight hψ.locallyIntegrableOn
+  rw [locallyIntegrableOn_iff isOpen_ball.isLocallyClosed]
+  intro K hKD hK
+  obtain ⟨m, hm⟩ := exists_radius hK hKD
+  have : IsFiniteMeasure (volume.restrict K) := ⟨by
+    rw [Measure.restrict_apply_univ]; exact hK.measure_lt_top⟩
+  have hsm := (contDiff_smoothWeight hψ.locallyIntegrableOn m).continuous
+  obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn
+    (continuous_rootWeight hsm).continuousOn
+  have hXK : IntegrableOn X K := (hX.restrict K).integrable one_le_two
+  refine Integrable.mul_bdd (c := B) hXK (hqm.mono_set hKD) ?_
+  rw [ae_restrict_iff' hK.measurableSet]
+  filter_upwards [ae_le_smoothWeight hδ hψ m] with z hz hzK
+  rw [Complex.norm_real]
+  refine le_trans ?_ (hB z hzK)
+  have h1 := rootWeight_mono (v := ψ) (hKD hzK) (hz (hm hzK))
+  have h0 : 0 ≤ rootWeight ψ z := Real.sqrt_nonneg _
+  rw [Real.norm_of_nonneg h0, Real.norm_of_nonneg (h0.trans h1)]
+  exact h1
+
+/-- The weak limit of the solutions on the discs solves the equation in the unit disc. -/
+private lemma integral_weakLimit_mul_dbar {δ : ℝ} (hδ : 0 ≤ δ) {ψ : ℂ → ℝ}
+    (hψ : HasInvLapGE ψ δ) {g : ℂ → ℂ} {V : ℕ → ℂ → ℂ} (hVmem : ∀ n, MemLp (V n) 2 volume)
+    (hVs : ∀ n, IsWeakDbarSol (ball 0 (radius n))
+      (fun z ↦ V n z * (rootWeight (smoothWeight ψ n) z : ℂ)) g)
+    (X : Lp ℂ 2 (volume : Measure ℂ))
+    (hXw : ∀ (y : ℕ → Lp ℂ 2 (volume : Measure ℂ)) Y, Tendsto y atTop (𝓝 Y) →
+      Tendsto (fun n ↦ ⟪(hVmem n).toLp _, y n⟫_ℂ) (Ultrafilter.of atTop : Ultrafilter ℕ)
+        (𝓝 ⟪X, Y⟫_ℂ))
+    {α : ℂ → ℂ} (hα : ContDiff ℝ (⊤ : ℕ∞) α) (hc : HasCompactSupport α) (hs : tsupport α ⊆ 𝔻) :
+    ∫ z, X z * (rootWeight ψ z : ℂ) * dbar α z = -∫ z, g z * α z := by
+  have hqm := aestronglyMeasurable_rootWeight hψ.locallyIntegrableOn
+  set x : ℕ → Lp ℂ 2 (volume : Measure ℂ) := fun n ↦ (hVmem n).toLp _
+  obtain ⟨m, hm⟩ := exists_radius hc hs
+  set β : ℂ → ℂ := fun z ↦ conj (dbar α z) with hβdef
+  have hα2 : ContDiff ℝ 2 α := hα.of_le (WithTop.coe_le_coe.2 le_top)
+  have hβ : Continuous β := Complex.continuous_conj.comp (contDiff_dbar hα2).continuous
+  have hβ0 : ∀ z ∉ tsupport α, β z = 0 := fun z hz ↦ by
+    simp [hβdef, dbar_eq_zero_of_notMem_tsupport hz]
+  have hβs : tsupport β ⊆ tsupport α :=
+    closure_minimal (fun z hz ↦ by_contra fun h ↦ hz (hβ0 z h)) (isClosed_tsupport α)
+  have hβc : HasCompactSupport β := hc.of_isClosed_subset (isClosed_tsupport β) hβs
+  have hmem : ∀ n, MemLp (fun z ↦ β z * (rootWeight (smoothWeight ψ n) z : ℂ)) 2 volume :=
+    fun n ↦ (hβ.mul (Complex.continuous_ofReal.comp (continuous_rootWeight
+      (contDiff_smoothWeight hψ.locallyIntegrableOn n).continuous))).memLp_of_hasCompactSupport
+      hβc.mul_right
+  have hW : AEStronglyMeasurable (fun z ↦ β z * (rootWeight ψ z : ℂ)) volume := by
+    have h1 : AEStronglyMeasurable (fun z ↦ β z * (rootWeight ψ z : ℂ))
+        (volume.restrict 𝔻) := hβ.aestronglyMeasurable.mul hqm
+    have h2 : (𝔻.indicator fun z ↦ β z * (rootWeight ψ z : ℂ)) =
+        fun z ↦ β z * (rootWeight ψ z : ℂ) := by
+      refine indicator_eq_self.2 fun z hz ↦ ?_
+      by_contra h
+      exact hz (by simp only [hβ0 z fun h' ↦ h (hs h'), zero_mul])
+    rw [← h2, aestronglyMeasurable_indicator_iff measurableSet_ball]
+    exact h1
+  obtain ⟨hWmem, hlim⟩ := tendsto_test hδ hψ (hβs.trans hm) hmem hW
+  have hlim' := hXw _ _ hlim
+  have hinner : ∀ (v : Lp ℂ 2 (volume : Measure ℂ)) (w : ℂ → ℂ) (hw : MemLp w 2 volume),
+      conj ⟪v, hw.toLp w⟫_ℂ = ∫ z, v z * conj (w z) := fun v w hw ↦ by
+    rw [L2.inner_def, ← integral_conj]
+    refine integral_congr_ae ?_
+    filter_upwards [hw.coeFn_toLp] with z hz
+    rw [hz, RCLike.inner_apply, map_mul, Complex.conj_conj, mul_comm]
+  have hprod : ∀ (v : ℂ → ℂ) (q : ℝ) (z : ℂ),
+      v z * conj (β z * (q : ℂ)) = v z * (q : ℂ) * dbar α z := fun v q z ↦ by
+    simp only [hβdef, map_mul, Complex.conj_conj, Complex.conj_ofReal]
+    ring
+  have hev : ∀ᶠ n in atTop, conj ⟪x n, (hmem n).toLp _⟫_ℂ = -∫ z, g z * α z := by
+    filter_upwards [eventually_ge_atTop m] with n hn
+    rw [hinner _ _ (hmem n), ← (hVs n).2.2 α hα hc
+      (hm.trans (ball_subset_ball (radius_mono hn)))]
+    refine integral_congr_ae ?_
+    filter_upwards [(hVmem n).coeFn_toLp] with z hz
+    rw [show x n z = V n z from hz]
+    exact hprod (V n) _ z
+  have h1 : conj ⟪X, hWmem.toLp _⟫_ℂ = -∫ z, g z * α z :=
+    tendsto_nhds_unique ((Complex.continuous_conj.tendsto _).comp hlim')
+      (tendsto_const_nhds.congr' (EventuallyEq.symm (hev.filter_mono (Ultrafilter.of_le _))))
+  rw [← h1, hinner _ _ hWmem]
+  exact integral_congr_ae (Eventually.of_forall fun z ↦ (hprod X _ z).symm)
+
 /-- **Theorem 3.5** (Ohsawa), for every subharmonic weight. -/
 theorem theorem3_5 {δ : ℝ} (hδ : 0 < δ) {ψ : ℂ → ℝ} (hψ : HasInvLapGE ψ δ) {g : ℂ → ℂ}
     (hg : AEStronglyMeasurable g (volume.restrict 𝔻))
@@ -442,45 +551,12 @@ theorem theorem3_5 {δ : ℝ} (hδ : 0 < δ) {ψ : ℂ → ℝ} (hψ : HasInvLap
     rw [← ENNReal.ofReal_rpow_of_nonneg h0 (by norm_num)]
     exact ENNReal.rpow_le_rpow (hb n) (by norm_num)
   have hblim : Tendsto (fun n ↦ Real.sqrt (C (d n) * A.toReal)) atTop
-      (𝓝 (Real.sqrt (C δ * A.toReal))) := by
-    have hdl : Tendsto d atTop (𝓝 δ) := by
-      have h1 := ((tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2)
-        (by norm_num)).const_add 1).pow 2
-      have h2 := h1.inv₀ (by norm_num)
-      have h3 := h2.const_mul δ
-      simpa [hd, div_eq_mul_inv] using h3
-    have h4 := (tendsto_const_nhds (x := (2 : ℝ))).div hdl hδ.ne'
-    have h5 := (tendsto_const_nhds (x := (4 : ℝ))).div (hdl.pow 2) (pow_ne_zero 2 hδ.ne')
-    exact ((h4.add h5).mul_const _).sqrt
+      (𝓝 (Real.sqrt (C δ * A.toReal))) := tendsto_sqrt_ohsawa_constant hδ _
   obtain ⟨X, hXn, hXw⟩ := exists_weak_limit_of_tendsto x hx hblim
   have hXm : AEStronglyMeasurable (X : ℂ → ℂ) volume := Lp.aestronglyMeasurable X
-  have hψm : AEStronglyMeasurable ψ (volume.restrict 𝔻) :=
-    hψ.locallyIntegrableOn.aestronglyMeasurable
-  have hqm : AEStronglyMeasurable (fun z ↦ (rootWeight ψ z : ℂ)) (volume.restrict 𝔻) := by
-    have h1 : AEMeasurable (rootWeight ψ) (volume.restrict 𝔻) :=
-      (hψm.aemeasurable.exp.mul
-        (continuous_const.sub (continuous_norm.pow 2)).aemeasurable).sqrt
-    exact (Complex.measurable_ofReal.comp_aemeasurable h1).aestronglyMeasurable
   set U : ℂ → ℂ := fun z ↦ X z * (rootWeight ψ z : ℂ)
-  have hUloc : LocallyIntegrableOn U 𝔻 := by
-    rw [locallyIntegrableOn_iff isOpen_ball.isLocallyClosed]
-    intro K hKD hK
-    obtain ⟨m, hm⟩ := exists_radius hK hKD
-    have : IsFiniteMeasure (volume.restrict K) := ⟨by
-      rw [Measure.restrict_apply_univ]; exact hK.measure_lt_top⟩
-    have hsm := (contDiff_smoothWeight hψ.locallyIntegrableOn m).continuous
-    obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn
-      (continuous_rootWeight hsm).continuousOn
-    have hXK : IntegrableOn (X : ℂ → ℂ) K := ((Lp.memLp X).restrict K).integrable one_le_two
-    refine Integrable.mul_bdd (c := B) hXK (hqm.mono_set hKD) ?_
-    rw [ae_restrict_iff' hK.measurableSet]
-    filter_upwards [ae_le_smoothWeight hδ.le hψ m] with z hz hzK
-    rw [Complex.norm_real]
-    refine le_trans ?_ (hB z hzK)
-    have h1 := rootWeight_mono (v := ψ) (hKD hzK) (hz (hm hzK))
-    have h0 : 0 ≤ rootWeight ψ z := Real.sqrt_nonneg _
-    rw [Real.norm_of_nonneg h0, Real.norm_of_nonneg (h0.trans h1)]
-    exact h1
+  have hUloc : LocallyIntegrableOn U 𝔻 :=
+    locallyIntegrableOn_mul_rootWeight hδ.le hψ (Lp.memLp X)
   have hgloc : LocallyIntegrableOn g 𝔻 := by
     rw [locallyIntegrableOn_iff isOpen_ball.isLocallyClosed]
     intro K hKD hK
@@ -502,53 +578,6 @@ theorem theorem3_5 {δ : ℝ} (hδ : 0 < δ) {ψ : ℂ → ℝ} (hψ : HasInvLap
     refine setLIntegral_congr_fun measurableSet_ball fun z hz ↦ ?_
     rw [enorm_rpow_two]
     exact congrArg _ (norm_sq_eq_weighted ψ hz (X z)).symm
-  · obtain ⟨m, hm⟩ := exists_radius hc hs
-    set β : ℂ → ℂ := fun z ↦ conj (dbar α z) with hβdef
-    have hα2 : ContDiff ℝ 2 α := hα.of_le (WithTop.coe_le_coe.2 le_top)
-    have hβ : Continuous β := Complex.continuous_conj.comp (contDiff_dbar hα2).continuous
-    have hβ0 : ∀ z ∉ tsupport α, β z = 0 := fun z hz ↦ by
-      simp [hβdef, dbar_eq_zero_of_notMem_tsupport hz]
-    have hβs : tsupport β ⊆ tsupport α :=
-      closure_minimal (fun z hz ↦ by_contra fun h ↦ hz (hβ0 z h)) (isClosed_tsupport α)
-    have hβc : HasCompactSupport β := hc.of_isClosed_subset (isClosed_tsupport β) hβs
-    have hmem : ∀ n, MemLp (fun z ↦ β z * (rootWeight (smoothWeight ψ n) z : ℂ)) 2 volume :=
-      fun n ↦ (hβ.mul (Complex.continuous_ofReal.comp (continuous_rootWeight
-        (contDiff_smoothWeight hψ.locallyIntegrableOn n).continuous))).memLp_of_hasCompactSupport
-        hβc.mul_right
-    have hW : AEStronglyMeasurable (fun z ↦ β z * (rootWeight ψ z : ℂ)) volume := by
-      have h1 : AEStronglyMeasurable (fun z ↦ β z * (rootWeight ψ z : ℂ))
-          (volume.restrict 𝔻) := hβ.aestronglyMeasurable.mul hqm
-      have h2 : (𝔻.indicator fun z ↦ β z * (rootWeight ψ z : ℂ)) =
-          fun z ↦ β z * (rootWeight ψ z : ℂ) := by
-        refine indicator_eq_self.2 fun z hz ↦ ?_
-        by_contra h
-        exact hz (by simp only [hβ0 z fun h' ↦ h (hs h'), zero_mul])
-      rw [← h2, aestronglyMeasurable_indicator_iff measurableSet_ball]
-      exact h1
-    obtain ⟨hWmem, hlim⟩ := tendsto_test hδ.le hψ (hβs.trans hm) hmem hW
-    have hlim' := hXw _ _ hlim
-    have hinner : ∀ (v : Lp ℂ 2 (volume : Measure ℂ)) (w : ℂ → ℂ) (hw : MemLp w 2 volume),
-        conj ⟪v, hw.toLp w⟫_ℂ = ∫ z, v z * conj (w z) := fun v w hw ↦ by
-      rw [L2.inner_def, ← integral_conj]
-      refine integral_congr_ae ?_
-      filter_upwards [hw.coeFn_toLp] with z hz
-      rw [hz, RCLike.inner_apply, map_mul, Complex.conj_conj, mul_comm]
-    have hprod : ∀ (v : ℂ → ℂ) (q : ℝ) (z : ℂ),
-        v z * conj (β z * (q : ℂ)) = v z * (q : ℂ) * dbar α z := fun v q z ↦ by
-      simp only [hβdef, map_mul, Complex.conj_conj, Complex.conj_ofReal]
-      ring
-    have hev : ∀ᶠ n in atTop, conj ⟪x n, (hmem n).toLp _⟫_ℂ = -∫ z, g z * α z := by
-      filter_upwards [eventually_ge_atTop m] with n hn
-      rw [hinner _ _ (hmem n), ← (hVs n).2.2 α hα hc
-        (hm.trans (ball_subset_ball (radius_mono hn)))]
-      refine integral_congr_ae ?_
-      filter_upwards [(hVmem n).coeFn_toLp] with z hz
-      rw [show x n z = V n z from hz]
-      exact hprod (V n) _ z
-    have h1 : conj ⟪X, hWmem.toLp _⟫_ℂ = -∫ z, g z * α z :=
-      tendsto_nhds_unique ((Complex.continuous_conj.tendsto _).comp hlim')
-        (tendsto_const_nhds.congr' (EventuallyEq.symm (hev.filter_mono (Ultrafilter.of_le _))))
-    rw [← h1, hinner _ _ hWmem]
-    exact integral_congr_ae (Eventually.of_forall fun z ↦ (hprod X _ z).symm)
+  · exact integral_weakLimit_mul_dbar hδ.le hψ hVmem (fun n ↦ (hVs n)) X hXw hα hc hs
 
 end Tesi.Chapter3

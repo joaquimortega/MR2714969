@@ -19,7 +19,7 @@ open scoped ENNReal NNReal
 
 namespace Tesi.Interpolation
 
-open Tesi.Bergman (disc rho normalized SeparatedBy mobius)
+open Tesi.Bergman (disc rho normalized SeparatedBy mobius mapsTo_mobius mobius_mobius_disc)
 
 variable {α ε : ℝ} {z a b : ℂ}
 
@@ -31,17 +31,10 @@ theorem rho_eq_tanh_dd (ha : a ∈ disc) (hb : b ∈ disc) :
   rw [← h]
   exact (norm_div _ _).symm
 
-theorem mobius_mem_disc (hz : z ∈ disc) (ha : a ∈ disc) : mobius z a ∈ disc :=
-  AnalysisToolkit.mapsTo_discInvolution (mem_ball_zero_iff.1 hz) ha
-
-theorem mobius_mobius_disc (hz : z ∈ disc) (ha : a ∈ disc) : mobius z (mobius z a) = a :=
-  AnalysisToolkit.discInvolution_discInvolution (mem_ball_zero_iff.1 hz)
-    (mem_ball_zero_iff.1 ha).le
-
 /-- The automorphisms preserve the pseudohyperbolic distance. -/
 theorem rho_mobius (hz : z ∈ disc) (ha : a ∈ disc) (hb : b ∈ disc) :
     rho (mobius z a) (mobius z b) = rho a b := by
-  rw [rho_eq_tanh_dd (mobius_mem_disc hz ha) (mobius_mem_disc hz hb), rho_eq_tanh_dd ha hb]
+  rw [rho_eq_tanh_dd (mapsTo_mobius hz ha) (mapsTo_mobius hz hb), rho_eq_tanh_dd ha hb]
   exact congrArg (fun d ↦ Real.tanh (d / 2)) (FRS.Disc.dd_map hz ha hb)
 
 /-- The sum of `(1 - ρ(ζ,a)²)^{1+ε}` over a separated sequence is bounded uniformly in `ζ`. -/
@@ -53,7 +46,7 @@ theorem exists_tsum_rho_le {δ : ℝ} (hδ : 0 < δ) (hε : 0 < ε) : ∃ S : �
   have hinj : InjOn (mobius ζ) Λ := fun a ha b hb hab ↦ by
     rw [← mobius_mobius_disc hζ (hΛ ha), hab, mobius_mobius_disc hζ (hΛ hb)]
   have himg : mobius ζ '' Λ ⊆ disc :=
-    image_subset_iff.2 fun a ha ↦ mobius_mem_disc hζ (hΛ ha)
+    image_subset_iff.2 fun a ha ↦ mapsTo_mobius hζ (hΛ ha)
   have hsep' : SeparatedBy δ (mobius ζ '' Λ) := by
     rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hab
     rw [rho_mobius hζ (hΛ ha) (hΛ hb)]
