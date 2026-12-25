@@ -6,11 +6,11 @@ Mathlib `v4.37.0-rc2`.
 
 | Library here | Sibling repository | Commit | Files taken | Modified in the port |
 |---|---|---|---|---|
-| `BrunaOrtegaCerda` | https://github.com/joaquimortega/MR1612330 | `2c01c60` | the whole library: 51 files and the root file | 11 |
-| `CharpentierOrtegaCerda` | https://github.com/joaquimortega/MR1405591 | `70df5e7` | the whole library: 33 files and the root file | 1 |
-| `BerndtssonOrtegaCerda` | https://github.com/joaquimortega/MR1340337 | `2d0a020` | the whole library: 40 files and the root file | 2 |
+| `BrunaOrtegaCerda` | https://github.com/joaquimortega/MR1612330 | `2c01c60` | the whole library: 51 files and the root file | 14 |
+| `CharpentierOrtegaCerda` | https://github.com/joaquimortega/MR1405591 | `70df5e7` | the whole library: 33 files and the root file | 3 |
+| `BerndtssonOrtegaCerda` | https://github.com/joaquimortega/MR1340337 | `2d0a020` | the whole library: 40 files and the root file | 4 |
 | `OrtegaCerdaMultipliers` | https://github.com/joaquimortega/MR2439653 and MR1340337 | `d15366b`, `2d0a020` | see below: 44 + 12 files | see below |
-| `BeurlingDensity` | https://github.com/joaquimortega/MR1655834 | `bfc86e0` | the whole library: 52 files and the root file | 4 |
+| `BeurlingDensity` | https://github.com/joaquimortega/MR1655834 | `bfc86e0` | the whole library: 52 files and the root file | 13 |
 | `FiniteRiemannSurfaces` | https://github.com/joaquimortega/MR2439653 | `d15366b` | `Disc/*.lean` and their imports inside the library: 45 files | 2, and a new root file |
 | `ZeroSetsBidisk` | https://github.com/joaquimortega/MR1611181 | `cb24cf6` | the whole library: 40 files and the root file | 0 (already v4.37) |
 
@@ -63,6 +63,9 @@ differs from the old one at the exponent `p = 0` (it asks for a support of finit
 
 * `BrunaOrtegaCerda/Harmonic/{LayerCake,Maximal,Tent}` are now `module`s: the challenge file of the comparator needs it for
   the definition of the cone integral. Nothing else changed in them.
+
+* Names deprecated in the Mathlib used here were replaced by the new ones, in the places that gave a warning, in
+  `BrunaOrtegaCerda`, `CharpentierOrtegaCerda`, `BerndtssonOrtegaCerda` and `BeurlingDensity`. No statement changed.
 
 ## Single files
 

@@ -148,7 +148,7 @@ theorem eq_zero_of_exp_eq_zpow {g : ℂ → ℂ} {ρ : ℝ} (hρ : 0 < ρ) {k : 
   have hab : ∀ θ ∈ (univ : Set ℝ), exp (a θ) = exp (b θ) := by
     intro θ _
     simp only [a, b]
-    rw [h _ (hmem θ), exp_int_mul, exp_add, ← ofReal_exp, Real.exp_log hρ, circleMap_zero]
+    rw [h _ (hmem θ), exp_intCast_mul, exp_add, ← ofReal_exp, Real.exp_log hρ, circleMap_zero]
   obtain ⟨n, hn⟩ := exists_int_of_exp_eq isPreconnected_univ ha.continuousOn hb.continuousOn hab
   have h0 := hn 0 trivial
   have h2 := hn (2 * π) trivial
@@ -420,7 +420,7 @@ theorem exists_log_prod_annulus {H : ℂ × ℂ → ℂ} {r₁ r₂ : ℝ} (hr�
   simp only [hK, exp_log hz1, exp_log hz2, Prod.mk.eta] at h1
   have h2 : exp (Ψt (log z.1, log z.2)) = H z * (z.1 ^ m)⁻¹ * (z.2 ^ n)⁻¹ := by
     simp only [hΨt]
-    rw [exp_sub, exp_sub, h1, exp_int_mul, exp_int_mul, exp_log hz1, exp_log hz2,
+    rw [exp_sub, exp_sub, h1, exp_intCast_mul, exp_intCast_mul, exp_log hz1, exp_log hz2,
       div_eq_mul_inv, div_eq_mul_inv]
   rw [h2]
   have : z.1 ^ m ≠ 0 := zpow_ne_zero _ hz1

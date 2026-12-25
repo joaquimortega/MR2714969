@@ -278,7 +278,7 @@ theorem sigmaFinite_of_null_compl [ProperSpace E] (hΩ : IsOpen Ω) {ν : Measur
     · refine eq_univ_of_forall fun x => ?_
       obtain ⟨k, hk⟩ := exists_nat_gt (dist x 0)
       exact mem_sUnion.2 ⟨_, ⟨k, rfl⟩, mem_closedBall.2 hk.le⟩
-  · have hne : Ωᶜ.Nonempty := nonempty_iff_ne_empty.2 hc
+  · have hne : Ωᶜ.Nonempty := ne_empty_iff_nonempty.1 hc
     let K : ℕ → Set E := fun k => closedBall (0 : E) k ∩ {x | ((k : ℝ) + 1)⁻¹ ≤ infDist x Ωᶜ}
     have hKc : ∀ k, IsCompact (K k) := fun k =>
       (isCompact_closedBall _ _).inter_right

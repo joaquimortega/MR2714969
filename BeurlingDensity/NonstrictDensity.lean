@@ -450,8 +450,8 @@ private lemma prop4_pointwise_cs {Γ : Set ℂ} {φ_ε : ℂ → ℝ} {ε C₀ :
       rw [Finset.mul_sum]
       refine Finset.sum_le_sum fun γ _ ↦ ?_
       dsimp [v]
-      rw [mul_pow, Real.sq_sqrt (norm_nonneg _), mul_pow, mul_pow, ← Real.exp_nat_mul,
-        ← Real.exp_nat_mul, norm_sub_rev (γ : ℂ) z]
+      rw [mul_pow, Real.sq_sqrt (norm_nonneg _), mul_pow, mul_pow, ← Real.exp_natCast_mul,
+        ← Real.exp_natCast_mul, norm_sub_rev (γ : ℂ) z]
       have heq : ‖f γ‖ ^ 2 * Real.exp (((2 : ℕ) : ℝ) * -φ_ε γ) *
             Real.exp (((2 : ℕ) : ℝ) * (-ε * ‖z - (γ : ℂ)‖ ^ 2)) =
           ‖f γ‖ ^ 2 * Real.exp (-2 * φ_ε γ) * Real.exp (-2 * ε * ‖z - (γ : ℂ)‖ ^ 2) := by
@@ -484,7 +484,7 @@ private lemma prop4_pointwise_cs {Γ : Set ℂ} {φ_ε : ℂ → ℝ} {ε C₀ :
   have hfz_sq := pow_le_pow_left₀ zero_le (hfz_enn.trans htsum_le) 2
   rw [← ENNReal.rpow_two (RHS ^ (1 / 2 : ℝ)), ← ENNReal.rpow_mul,
     one_div_mul_cancel (by norm_num), ENNReal.rpow_one,
-    ← ENNReal.ofReal_pow (by positivity), mul_pow, ← Real.exp_nat_mul] at hfz_sq
+    ← ENNReal.ofReal_pow (by positivity), mul_pow, ← Real.exp_natCast_mul] at hfz_sq
   simpa only [show ((2 : ℕ) : ℝ) * (-φ_ε z) = -2 * φ_ε z by ring] using hfz_sq
 
 private lemma isSampling_two_of_pp_and_lower {φ : ℂ → ℝ} {Γ : Set ℂ} {C_PP K : ℝ≥0}

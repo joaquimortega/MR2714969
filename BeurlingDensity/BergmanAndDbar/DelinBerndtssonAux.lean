@@ -48,7 +48,7 @@ lemma eNorm_mul_exp_sq {u : ℂ → ℂ} {φ : ℂ → ℝ} (z : ℂ) :
   rw [← ofReal_norm, ENNReal.rpow_two, ← ENNReal.ofReal_pow (norm_nonneg _)]
   congr 1
   rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le,
-    mul_pow, ← Real.exp_nat_mul]
+    mul_pow, ← Real.exp_natCast_mul]
   ring_nf
 
 lemma eLpNorm_two_sq_eq_lintegral {φ : ℂ → ℝ} (hφ : Continuous φ) {u : ℂ → ℂ}
@@ -885,7 +885,7 @@ private lemma twisted_rhs_pointwise_bound {m ε : ℝ} (hm : 0 < m) (hε : 0 < �
   have hterm1 : ‖a‖ ^ 2 * Real.exp (-(2 * φ z + 2 * ε * ρ z)) =
       ‖g z‖ ^ 2 * Real.exp (-2 * φ z + 2 * ε * ρ z) := by
     rw [ha, norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, mul_pow,
-      mul_assoc, ← Real.exp_nat_mul, ← Real.exp_add]
+      mul_assoc, ← Real.exp_natCast_mul, ← Real.exp_add]
     congr 2; ring
   have hterm2 : ‖b‖ ^ 2 * Real.exp (-(2 * φ z + 2 * ε * ρ z)) ≤
       ε ^ 2 * (‖u z‖ ^ 2 * Real.exp (-2 * φ z + 2 * ε * ρ z)) := by
@@ -901,7 +901,7 @@ private lemma twisted_rhs_pointwise_bound {m ε : ℝ} (hm : 0 < m) (hε : 0 < �
       _ ≤ ε ^ 2 * (‖u z‖ ^ 2 * (Real.exp (2 * ε * ρ z) ^ 2 *
             Real.exp (-(2 * φ z + 2 * ε * ρ z)))) := by gcongr
       _ = ε ^ 2 * (‖u z‖ ^ 2 * Real.exp (-2 * φ z + 2 * ε * ρ z)) := by
-          congr 2; rw [← Real.exp_nat_mul, ← Real.exp_add]; congr 1; ring
+          congr 2; rw [← Real.exp_natCast_mul, ← Real.exp_add]; congr 1; ring
   calc ‖a + b‖ ^ 2 * Real.exp (-(2 * φ z + 2 * ε * ρ z)) / m
       ≤ (2 * ‖a‖ ^ 2 + 2 * ‖b‖ ^ 2) * Real.exp (-(2 * φ z + 2 * ε * ρ z)) / m := by gcongr
     _ = 2 / m * (‖a‖ ^ 2 * Real.exp (-(2 * φ z + 2 * ε * ρ z))) +
@@ -944,7 +944,7 @@ private lemma lintegral_mul_exp_two_mul_lt_top {ε M₀ : ℝ} {φ ρ : ℂ → 
       fun z ↦ ENNReal.ofReal (‖u z‖ ^ 2 * Real.exp (-2 * φ z + 4 * ε * ρ z)) := by
     ext z; congr 1
     simp only [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le,
-      mul_pow, ← Real.exp_nat_mul]
+      mul_pow, ← Real.exp_natCast_mul]
     rw [mul_assoc, ← Real.exp_add]
     congr 2; ring
   rw [heq]

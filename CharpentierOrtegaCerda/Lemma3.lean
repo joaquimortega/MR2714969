@@ -117,7 +117,7 @@ theorem re_lminus₁_eq_finsum {H Φ : ℂ × ℂ → ℂ} {R s ρ : ℝ} {m n :
     (fun w h1 h2 ↦ hne _ h1 h2 (by rw [hz2]; linarith) (by rw [hz2]; linarith))
     (hcont.add continuousOn_const)
     (fun w hw ↦ by
-      rw [hHΦ (w, z.2) ⟨hsph hw, hz2A⟩, exp_add, exp_int_mul, exp_log hz20]; ring) hz1
+      rw [hHΦ (w, z.2) ⟨hsph hw, hz2A⟩, exp_add, exp_intCast_mul, exp_log hz20]; ring) hz1
   rw [← key, lminus_add (by linarith) hcont continuousOn_const (by rw [hz1]; linarith),
     lminus_eq_zero (r := R) (by linarith) (by linarith) (differentiableOn_const _)
       (by rw [hz1]; linarith), add_zero]
@@ -151,7 +151,7 @@ theorem re_lminus₂_eq_finsum {H Φ : ℂ × ℂ → ℂ} {R s ρ : ℝ} {m n :
     (fun w h1 h2 ↦ hne _ (by rw [hz1]; linarith) (by rw [hz1]; linarith) h1 h2)
     (hcont.add continuousOn_const)
     (fun w hw ↦ by
-      rw [hHΦ (z.1, w) ⟨hz1A, hsph hw⟩, exp_add, exp_int_mul, exp_log hz10]; ring) hz2
+      rw [hHΦ (z.1, w) ⟨hz1A, hsph hw⟩, exp_add, exp_intCast_mul, exp_log hz10]; ring) hz2
   rw [← key, lminus_add (by linarith) hcont continuousOn_const (by rw [hz2]; linarith),
     lminus_eq_zero (r := R) (by linarith) (by linarith) (differentiableOn_const _)
       (by rw [hz2]; linarith), add_zero]

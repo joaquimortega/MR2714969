@@ -325,7 +325,7 @@ lemma exists_subseq_phiTrans_closedBall {φ : ℂ → ℝ} {μ : Measure ℂ} {m
     ∃ (τ : ℕ → ℕ) (g : C(closedBall (0 : ℂ) (N + 1), ℝ)), StrictMono τ ∧
       Tendsto (fun j ↦ BoundedContinuousFunction.mkOfCompact
         ⟨fun z : closedBall (0 : ℂ) (N + 1) ↦ phiTrans μ (b (τ j)) z.1,
-          (continuous_phiTrans hφ (b (τ j))).comp continuous_subtype_val⟩)
+          (continuous_phiTrans hφ (b (τ j))).comp continuous_subtypeVal⟩)
         atTop (𝓝 (BoundedContinuousFunction.mkOfCompact g)) := by
   let K : Set ℂ := closedBall (0 : ℂ) (N + 1 : ℝ)
   have : CompactSpace K := isCompact_iff_compactSpace.mp (isCompact_closedBall 0 (N + 1 : ℝ))
@@ -342,7 +342,7 @@ lemma exists_subseq_phiTrans_closedBall {φ : ℂ → ℝ} {μ : Measure ℂ} {m
     dsimp [B]
     gcongr
   let F : ℕ → BoundedContinuousFunction K ℝ := fun j ↦ BoundedContinuousFunction.mkOfCompact
-    ⟨fun z : K ↦ phiTrans μ (b j) z.1, (continuous_phiTrans hφ (b j)).comp continuous_subtype_val⟩
+    ⟨fun z : K ↦ phiTrans μ (b j) z.1, (continuous_phiTrans hφ (b j)).comp continuous_subtypeVal⟩
   let A : Set (BoundedContinuousFunction K ℝ) := Set.range F
   have h_in_s : ∀ (f : BoundedContinuousFunction K ℝ) (x : K), f ∈ A → f x ∈ Icc (-B) B := by
     rintro _ x ⟨j, rfl⟩
@@ -372,7 +372,7 @@ noncomputable def phiTransClosedBallStep {φ : ℂ → ℝ} {μ : Measure ℂ} {
     Σ' (τ : ℕ → ℕ) (g : C(closedBall (0 : ℂ) (N + 1), ℝ)),
       StrictMono τ ∧ Tendsto (fun j ↦ BoundedContinuousFunction.mkOfCompact
         ⟨fun z : closedBall (0 : ℂ) (N + 1) ↦ phiTrans μ (b (τ j)) z.1,
-          (continuous_phiTrans hφ (b (τ j))).comp continuous_subtype_val⟩)
+          (continuous_phiTrans hφ (b (τ j))).comp continuous_subtypeVal⟩)
         atTop (𝓝 (BoundedContinuousFunction.mkOfCompact g)) :=
   ⟨Classical.choose (exists_subseq_phiTrans_closedBall hφ N b),
     Classical.choose (Classical.choose_spec (exists_subseq_phiTrans_closedBall hφ N b)),
@@ -384,7 +384,7 @@ noncomputable def phiTransDiagBuild {φ : ℂ → ℝ} {μ : Measure ℂ} {m M :
     ∀ N : ℕ, Σ' (σ : ℕ → ℕ) (g : C(closedBall (0 : ℂ) (N + 1), ℝ)),
       StrictMono σ ∧ Tendsto (fun j ↦ BoundedContinuousFunction.mkOfCompact
         ⟨fun z : closedBall (0 : ℂ) (N + 1) ↦ phiTrans μ (a (σ j)) z.1,
-          (continuous_phiTrans hφ (a (σ j))).comp continuous_subtype_val⟩)
+          (continuous_phiTrans hφ (a (σ j))).comp continuous_subtypeVal⟩)
         atTop (𝓝 (BoundedContinuousFunction.mkOfCompact g))
   | 0 => phiTransClosedBallStep hφ 0 a
   | N + 1 =>

@@ -252,7 +252,7 @@ lemma lintegral_sq_mul_exp_le_of_bound {φ : ℂ → ℝ} {c : ℂ} {D : ℝ} {g
   have h := lintegral_sq_mul_exp_le_of_ball (φ := φ) (c := c) (r := 3) (D := D ^ 2)
     (by norm_num) hg_supp fun z _ ↦ by
       rw [show ‖g z‖ ^ 2 * Real.exp (-2 * φ z) = (‖g z‖ * Real.exp (-φ z)) ^ 2 by
-        rw [mul_pow, ← Real.exp_nat_mul]; ring_nf]
+        rw [mul_pow, ← Real.exp_natCast_mul]; ring_nf]
       exact pow_le_pow_left₀ (by positivity) (hg_bd z) 2
   convert h using 3; ring
 

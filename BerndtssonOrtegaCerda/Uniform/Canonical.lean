@@ -455,7 +455,7 @@ theorem IsCanonicalSol.twist {Ω : Set ℂ} (hΩ : IsOpen Ω) {ψ : ℂ → ℝ}
   -- the norm identity `|e^{-P}|² e^{-(ψ - 2 Re P)} = e^{-ψ}`
   have hnorm : ∀ z, ‖E z‖ ^ 2 * Real.exp (-(ψ z - 2 * (P z).re)) = Real.exp (-ψ z) := by
     intro z
-    rw [hEdef, Complex.norm_exp, Complex.neg_re, ← Real.exp_nat_mul, ← Real.exp_add]
+    rw [hEdef, Complex.norm_exp, Complex.neg_re, ← Real.exp_natCast_mul, ← Real.exp_add]
     congr 1; push_cast; ring
   refine ⟨?_, ?_, ?_, ?_⟩
   · -- the weak equation
@@ -496,7 +496,7 @@ theorem IsCanonicalSol.twist {Ω : Set ℂ} (hΩ : IsOpen Ω) {ψ : ℂ → ℝ}
       calc (∫⁻ z in Ω, ENNReal.ofReal (‖H' z‖ ^ 2 * Real.exp (-ψ z)))
           = ∫⁻ z in Ω, ENNReal.ofReal (‖H z‖ ^ 2 * Real.exp (-(ψ z - 2 * (P z).re))) := by
             congr 1; ext z
-            rw [hH'def, norm_mul, Complex.norm_exp, mul_pow, mul_assoc, ← Real.exp_nat_mul,
+            rw [hH'def, norm_mul, Complex.norm_exp, mul_pow, mul_assoc, ← Real.exp_natCast_mul,
               ← Real.exp_add]
             congr 3; push_cast; ring
         _ < ∞ := hHfin

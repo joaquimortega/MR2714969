@@ -67,7 +67,7 @@ theorem measurableSet_arcSet (k j : ℕ) : MeasurableSet (arcSet k j) := by
 theorem arg02pi_ofReal_mul_exp {ρ : ℝ} (hρ : 0 < ρ) (θ : ℝ) :
     arg02pi ((ρ : ℂ) * exp (θ * I)) = toIocMod Real.two_pi_pos 0 θ := by
   unfold arg02pi
-  rw [Complex.arg_real_mul _ hρ, Complex.arg_exp_mul_I, toIocMod_toIocMod]
+  rw [Complex.arg_ofReal_mul hρ, Complex.arg_exp_mul_I, toIocMod_toIocMod]
 
 /-- `ρ e^{iθ} ∈ T_{kj}` iff `ρ` is in the `k`-th annulus and `θ` in the `j`-th arc. -/
 theorem ofReal_mul_exp_mem_dyadicRegion_iff {ρ : ℝ} (hρ : 0 ≤ ρ) (θ : ℝ) (k j : ℕ) :

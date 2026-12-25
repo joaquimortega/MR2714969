@@ -245,7 +245,7 @@ lemma exists_functional_factor {E V : Type*} [AddCommGroup E] [Module ℂ E]
   let Λ₀ : LinearMap.range R →ₗ[ℂ] ℂ :=
     (LinearMap.ker R).liftQ e hker ∘ₗ R.quotKerEquivRange.symm.toLinearMap
   have hΛ₀_eq : ∀ x : E, Λ₀ ⟨R x, LinearMap.mem_range_self R x⟩ = e x := fun x ↦ by
-    simp only [Λ₀, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+    simp only [Λ₀, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
       LinearMap.quotKerEquivRange_symm_apply_image, Submodule.mkQ_apply, Submodule.liftQ_apply]
   have hΛ₀_bd : ∀ v : LinearMap.range R, ‖Λ₀ v‖ ≤ C * ‖v‖ := by
     rintro ⟨_, x, rfl⟩; rw [hΛ₀_eq x]; exact hbd x

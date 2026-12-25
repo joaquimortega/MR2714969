@@ -177,14 +177,14 @@ theorem memLp_discSolution_restrict_closedBall {μ : Measure ℂ}
       ((measurable_discKernel.comp (measurable_const.prodMk measurable_id)).eNorm.aemeasurable)
     simp only [ENNReal.rpow_two, show (2 : ℝ) - 1 = 1 by norm_num, ENNReal.rpow_one] at h2
     calc ‖discSolution ν z‖ₑ ^ 2 ≤ (∫⁻ ζ in disc, ‖discKernel z ζ‖ₑ ∂ν) ^ 2 :=
-          pow_le_pow_left' h1 2
+          pow_le_pow_left h1 2
       _ ≤ _ := h2
   have hinner : ∀ ζ ∈ disc, ∫⁻ z in disc, ‖discKernel z ζ‖ₑ ^ 2 ≤ ENNReal.ofReal C ^ 2 := by
     intro ζ hζ
     have hm : AEStronglyMeasurable (fun z ↦ discKernel z ζ) (volume.restrict disc) :=
       (measurable_discKernel.comp (measurable_id.prodMk measurable_const)).aestronglyMeasurable
     rw [lintegral_enorm_sq_eq hm]
-    exact pow_le_pow_left' (hC ζ hζ) 2
+    exact pow_le_pow_left (hC ζ hζ) 2
   calc ∫⁻ z in disc, ‖discSolution ν z‖ₑ ^ 2
       ≤ ∫⁻ z in disc, ν disc * ∫⁻ ζ in disc, ‖discKernel z ζ‖ₑ ^ 2 ∂ν := lintegral_mono hpt
     _ = ν disc * ∫⁻ ζ in disc, ∫⁻ z in disc, ‖discKernel z ζ‖ₑ ^ 2 ∂volume ∂ν := by
@@ -219,7 +219,7 @@ theorem memLp_discKernel_prod {ν : Measure ℂ} [IsFiniteMeasure ν] (hνd : ν
         have hm' : AEStronglyMeasurable (fun z ↦ discKernel z η) (volume.restrict disc) :=
           (measurable_discKernel.comp (measurable_id.prodMk measurable_const)).aestronglyMeasurable
         rw [lintegral_enorm_sq_eq hm']
-        exact pow_le_pow_left' (hC η hη) 2
+        exact pow_le_pow_left (hC η hη) 2
     _ < ∞ := by
         rw [lintegral_const]
         exact ENNReal.mul_lt_top (ENNReal.pow_lt_top ENNReal.ofReal_lt_top) (measure_lt_top _ _)

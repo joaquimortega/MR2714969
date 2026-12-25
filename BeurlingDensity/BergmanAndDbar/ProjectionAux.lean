@@ -550,7 +550,7 @@ private lemma proj_piece_local_L2_bound {φ : ℂ → ℝ} {ε₀ ε₁ C_root R
       (Real.exp (ε₀ * (2 + ‖z₀‖ - R)) * (C_root * (1 / R))) ^ 2 := by
     calc Real.exp (2 * ε₀ * (2 + ‖z₀‖ - R)) * (C_root * (1 / R)) ^ 2
         = Real.exp (ε₀ * (2 + ‖z₀‖ - R)) ^ 2 * (C_root * (1 / R)) ^ 2 := by
-          rw [← Real.exp_nat_mul]; congr 2; ring
+          rw [← Real.exp_natCast_mul]; congr 2; ring
       _ = _ := (mul_pow _ _ 2).symm
   have hsq_le : ∫⁻ w in ball z₀ 1, ‖u w * (Real.exp (-φ w) : ℂ)‖ₑ ^ (2 : ℝ) ≤
       ENNReal.ofReal ((Real.exp (ε₀ * (2 + ‖z₀‖ - R)) * (C_root * (1 / R))) ^ 2) := by
@@ -635,7 +635,7 @@ private lemma lintegral_sq_decay_factor_le {φ : ℂ → ℝ} {ε₀ ε₁ C_roo
     refine (lintegral_mono fun w ↦ ?_).trans hu_dec
     rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num), Real.rpow_two]
     refine ENNReal.ofReal_le_ofReal ?_
-    rw [mul_pow, ← Real.exp_nat_mul, Nat.cast_ofNat]
+    rw [mul_pow, ← Real.exp_natCast_mul, Nat.cast_ofNat]
     have hd : 0 ≤ dist w (projSqC k) := dist_nonneg
     gcongr; nlinarith [hε₀ε₁]
   have hr := ENNReal.rpow_le_rpow hle (by norm_num : (0 : ℝ) ≤ 1 / 2)

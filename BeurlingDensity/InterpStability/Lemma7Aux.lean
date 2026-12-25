@@ -153,7 +153,7 @@ lemma mul_exp_neg_mul_sq_le {ε : ℝ} (hε : 0 < ε) {t : ℝ} (ht : 0 ≤ t) :
   have h1 : 2 * ε * t ^ 2 ≤ Real.exp (2 * ε * t ^ 2) := by
     linarith [Real.add_one_le_exp (2 * ε * t ^ 2)]
   have hsq : (Real.sqrt (2 * ε) * t) ^ 2 ≤ (Real.exp (ε * t ^ 2)) ^ 2 := by
-    rw [mul_pow, Real.sq_sqrt (by positivity), ← Real.exp_nat_mul]
+    rw [mul_pow, Real.sq_sqrt (by positivity), ← Real.exp_natCast_mul]
     simpa [mul_assoc] using h1
   have hle1 : Real.sqrt (2 * ε) * t ≤ Real.exp (ε * t ^ 2) := by
     nlinarith [Real.sqrt_nonneg (2 * ε), Real.exp_pos (ε * t ^ 2)]

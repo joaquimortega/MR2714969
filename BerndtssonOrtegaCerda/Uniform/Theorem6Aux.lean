@@ -38,7 +38,7 @@ namespace BOC
 /-! ## Elementary helpers -/
 
 theorem t6_mul_exp_half_sq (x ψ : ℝ) : (x * Real.exp (-ψ / 2)) ^ 2 = x ^ 2 * Real.exp (-ψ) := by
-  rw [mul_pow, ← Real.exp_nat_mul]
+  rw [mul_pow, ← Real.exp_natCast_mul]
   congr 2
   push_cast
   ring
@@ -541,7 +541,7 @@ theorem t6_glue_bound (hΓD : Γ ⊆ 𝔻) (hε₀ : 0 < ε₀)
   · obtain ⟨w, hw, hzw⟩ := h
     refine t6_mul_exp_half_le_of_sq_le (norm_nonneg _) (by positivity) ?_
     refine (t3a_glue_bound hΓD hsep hχ0 hχb hGb hw hz hzw).trans ?_
-    rw [mul_pow, ← Real.exp_nat_mul]
+    rw [mul_pow, ← Real.exp_natCast_mul]
     have : (↑(2 : ℕ) : ℝ) * (K / 2) = K := by push_cast; ring
     rw [this]
     exact mul_le_mul_of_nonneg_left (hD w hw) (Real.exp_pos K).le
@@ -593,7 +593,7 @@ theorem t6_dbar_glue_bound (hΓD : Γ ⊆ 𝔻)
     exact Real.exp_le_exp.2 (by linarith)
   have e : (Cχ * Real.exp ((K + C₂) / 2) * D / (1 - ‖z‖ ^ 2)) ^ 2 =
       Real.exp C₂ * (Cχ ^ 2 * Real.exp K * D ^ 2 / (1 - ‖z‖ ^ 2) ^ 2) := by
-    rw [div_pow, mul_pow, mul_pow, ← Real.exp_nat_mul]
+    rw [div_pow, mul_pow, mul_pow, ← Real.exp_natCast_mul]
     have : (↑(2 : ℕ) : ℝ) * ((K + C₂) / 2) = K + C₂ := by push_cast; ring
     rw [this, Real.exp_add]
     ring

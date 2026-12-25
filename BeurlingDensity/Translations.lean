@@ -372,7 +372,7 @@ theorem exists_subseq_phiTrans_tendsto {φ : ℂ → ℝ} {μ : Measure ℂ} {m 
     have hdist : dist
         (BoundedContinuousFunction.mkOfCompact
           ⟨fun w : closedBall (0 : ℂ) (N + 1) ↦ phiTrans μ (a ((build N).1 (idx N k))) w.1,
-            (continuous_phiTrans hφ (a ((build N).1 (idx N k)))).comp continuous_subtype_val⟩)
+            (continuous_phiTrans hφ (a ((build N).1 (idx N k)))).comp continuous_subtypeVal⟩)
         (BoundedContinuousFunction.mkOfCompact (build N).2.1) < ε := hM₀ k hMk
     have hpt := (BoundedContinuousFunction.dist_coe_le_dist ⟨z, hz⟩).trans_lt hdist
     simp only [BoundedContinuousFunction.mkOfCompact_apply, ContinuousMap.coe_mk] at hpt

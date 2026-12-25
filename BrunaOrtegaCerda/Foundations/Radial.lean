@@ -93,7 +93,7 @@ theorem lintegral_comp_norm [Nontrivial E] {f : ℝ → ℝ≥0∞} (hf : Measur
       ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal (r ^ (finrank ℝ E - 1)) * f r := by
     have hm : Measurable fun r : Ioi (0 : ℝ) => ENNReal.ofReal ((r : ℝ) ^ (finrank ℝ E - 1)) := by
       fun_prop
-    have hfm : Measurable fun r : Ioi (0 : ℝ) => f r := hf.comp measurable_subtype_coe
+    have hfm : Measurable fun r : Ioi (0 : ℝ) => f r := hf.comp measurable_subtypeVal
     rw [Measure.volumeIoiPow,
       lintegral_withDensity_eq_lintegral_mul₀ hm.aemeasurable hfm.aemeasurable]
     rw [← lintegral_subtype_comap (μ := volume) measurableSet_Ioi
@@ -245,7 +245,7 @@ private theorem integrand_change {r p : ℝ} (hr : 0 < r) (n : ℕ) (hn : 1 ≤ 
     ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul hpos.le]
   congr 1
   have : (r * Real.exp (-t)) ^ (n - 1) * (r * Real.exp (-t)) = r ^ n * Real.exp (-(n * t)) := by
-    rw [← pow_succ, Nat.sub_add_cancel hn, mul_pow, ← Real.exp_nat_mul]
+    rw [← pow_succ, Nat.sub_add_cancel hn, mul_pow, ← Real.exp_natCast_mul]
     congr 2
     ring
   calc _ = ((r * Real.exp (-t)) ^ (n - 1) * (r * Real.exp (-t))) * t ^ p := by ring

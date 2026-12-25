@@ -1281,7 +1281,7 @@ private theorem exists_subseq_tendstoUniformlyOn_closedBall {fs : ℕ → ℂ �
   let α := ↥(closedBall (0 : ℂ) n)
   have : CompactSpace α := isCompact_iff_compactSpace.mp (isCompact_closedBall 0 n)
   let seq : ℕ → BoundedContinuousFunction α ℂ := fun j ↦
-    ⟨⟨fun x ↦ fs (τ j) x.1, (hfs (τ j)).continuous.comp continuous_subtype_val⟩,
+    ⟨⟨fun x ↦ fs (τ j) x.1, (hfs (τ j)).continuous.comp continuous_subtypeVal⟩,
       2 * M, fun x y ↦ by
         rw [dist_eq_norm]
         calc ‖fs (τ j) x.1 - fs (τ j) y.1‖ ≤ ‖fs (τ j) x.1‖ + ‖fs (τ j) y.1‖ := norm_sub_le _ _

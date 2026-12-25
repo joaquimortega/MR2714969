@@ -856,7 +856,7 @@ private lemma exp_dist_tail_summable_and_le {S : Set ℂ} (hsep : IsSeparated S)
         have hn_le : (n : ℝ) ≤ dist s.1.1 i - r₀ := by
           rw [← hfl]; exact Nat.floor_le (sub_nonneg.mpr s.2)
         have h_exp : Real.exp (-ε_B * (r₀ + n)) = Real.exp (-ε_B * r₀) * Real.exp (-ε_B) ^ n := by
-          rw [mul_add, Real.exp_add, ← Real.exp_nat_mul]; ring_nf
+          rw [mul_add, Real.exp_add, ← Real.exp_natCast_mul]; ring_nf
         rw [← h_exp]
         exact Real.exp_le_exp.mpr (by nlinarith)
       have hcard : (Fn.card : ℝ) ≤ C₂ * (r₀ ^ 2 + 1) * ((n : ℝ) ^ 2 + 1) := by

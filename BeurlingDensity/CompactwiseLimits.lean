@@ -378,7 +378,7 @@ private lemma exists_subseq_tendstoUniformlyOn_closedBall {K_bd L_bd : ℝ → �
   have : CompactSpace K := isCompact_iff_compactSpace.mp (isCompact_closedBall 0 _)
   obtain ⟨B₀, hB₀⟩ := exists_abs_le_of_growth_lip hgrowth hlip n
   let F : ℕ → BoundedContinuousFunction K ℝ := fun j ↦ BoundedContinuousFunction.mkOfCompact
-    ⟨fun z : K ↦ ψs (τ j) z.1, (hψc (τ j)).comp continuous_subtype_val⟩
+    ⟨fun z : K ↦ ψs (τ j) z.1, (hψc (τ j)).comp continuous_subtypeVal⟩
   have h_in : ∀ (f : BoundedContinuousFunction K ℝ) (x : K),
       f ∈ Set.range F → f x ∈ Icc (-B₀) B₀ := by
     rintro _ x ⟨j, rfl⟩; exact abs_le.mp (hB₀.2 (τ j) x.1 x.2)
