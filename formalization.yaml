@@ -1,0 +1,914 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# formalization.yaml (v0.4): repo-root metadata for this formalization project.
+
+version: "v0.4"
+
+project:
+  name: "Varietats de zeros i successions d'interpolació (Ortega Cerdà, thesis, 1995)"
+  description: >-
+    A Lean 4 / Mathlib / Tau Ceti formalization of J. Ortega Cerdà, "Varietats de zeros i successions
+    d'interpolació", doctoral thesis, Universitat Autònoma de Barcelona, 1995, in Catalan (MR2714969).
+
+    Chapter 0: Cousin problems, positive closed currents, the Lelong–Poincaré equation in the bidisc.
+    Chapter 1: the equation Δu = μ in L^p of the disc, of ℝⁿ and of bounded C² domains; zero sequences
+    of functions with log|f| or log⁺|f| in L^p; Toeplitz operators. Chapter 2: zeros of holomorphic
+    functions of the bidisc with log|f| in L^p, bounded, or of polynomial growth. Chapter 3:
+    interpolation and sampling in weighted Fock and Bergman spaces, estimates for ∂̄, and a necessary
+    condition for interpolation in Bergman spaces.
+
+    The parts of the thesis published in five papers use the libraries of the formalizations of those
+    papers (VENDORED.md). The rest of the thesis, and most of the theorems that it quotes from the
+    literature, are proved here.
+
+    The formalization was directed by the author of the thesis. NOTEBOOK.md records the errors, gaps
+    and simplifications found; a corrected version of the thesis is fixed/tesi_corregida.pdf.
+  authors:
+    - "Claude Opus 5.6 and Claude Sonnet 5.6 (Anthropic), multi-agent run in Claude Code"
+    - "Joaquim Ortega-Cerdà (direction)"
+  responsible_maintainers:
+    - "Joaquim Ortega-Cerdà"
+  license: "Apache-2.0"
+
+repository:
+  role: "substantive-development"
+
+sources:
+  - title: "Varietats de zeros i successions d'interpolació"
+    authors: ["Joaquim Ortega Cerdà"]
+    id: "Doctoral thesis, Universitat Autònoma de Barcelona, 1995; MR2714969"
+    type: "other"
+    location: "the whole thesis"
+    relationship: "formalizes"
+    note: >-
+      The numbers of the results are those of the PDF of the thesis. The statements that are false as
+      printed are listed in README.md and NOTEBOOK.md, with their corrections.
+    author_endorsement: "participated"
+
+related_formalizations:
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+    note: "Lake dependency (commit b1f62893)."
+  - id: "https://github.com/joaquimortega/AnalysisToolkit"
+    relationship: "builds-on"
+    note: "Lake dependency (v0.4.0, private repository)."
+  - id: "https://github.com/joaquimortega/MR1612330"
+    relationship: "builds-on"
+    note: "Its library is copied here; so are those of MR1405591, MR1340337, MR1655834, MR2439653 and MR1611181 (VENDORED.md)."
+
+classification:
+  arxiv: ["math.CV"]
+  msc2020: ["32A60", "30E05", "31A05", "32W05", "30H20"]
+
+status:
+  scope: >-
+    The numbered results of the thesis and the precise claims of its text. Restricted: chapter 0,
+    Theorem 1.2 for a general domain of holomorphy has the solvability of ∂̄ as a hypothesis (it is
+    unconditional in open sets of ℂ and in the bidisc), and Theorem 1.3 is for the bidisc; chapter 3,
+    Theorem 4.2 is in one variable with finitely many logarithmic poles. Not formalized: chapter 3,
+    Theorem 4.6, a quotation that needs boundary regularity of the Dirichlet problem; Theorem 4.5, for
+    which the thesis uses it, is proved without it. About 38300 lines in TesiOrtegaCerda/ (120 files), without the copied
+    libraries; no sorry, axiom or native_decide; 132 main theorems checked by lake comparator.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "Tesi.Alexander.exists_coprime_factorization"
+      file: "TesiOrtegaCerda/Chapter2/Alexander/Gluing.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Alexander.theorem2_3"
+      file: "TesiOrtegaCerda/Chapter2/Alexander/Theorem23.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Andersson.pluriharmonicPart_isProjection"
+      file: "TesiOrtegaCerda/Chapter2/Andersson/Orthogonal.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Andersson.pluriharmonicPart_orthogonal"
+      file: "TesiOrtegaCerda/Chapter2/Andersson/Orthogonal.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Andersson.theorem1_4"
+      file: "TesiOrtegaCerda/Chapter2/Andersson/Theorem14.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Bergman.exists_interpolatesWith"
+      file: "TesiOrtegaCerda/Chapter3/Bergman/Stability.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Bergman.lemma6_2"
+      file: "TesiOrtegaCerda/Chapter3/Bergman/Local.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Bergman.lemma6_4"
+      file: "TesiOrtegaCerda/Chapter3/Bergman/Stability.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Bergman.lemma6_5_count"
+      file: "TesiOrtegaCerda/Chapter3/Bergman/Counting.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Bergman.lemma6_5_sum"
+      file: "TesiOrtegaCerda/Chapter3/Bergman/Counting.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Bergman.lemma6_6"
+      file: "TesiOrtegaCerda/Chapter3/Bergman/Theorem61.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Bergman.proposition6_3"
+      file: "TesiOrtegaCerda/Chapter3/Bergman/Stability.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Bergman.theorem6_1"
+      file: "TesiOrtegaCerda/Chapter3/Bergman/Theorem61.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Bounded.lemma2_4_blaschke"
+      file: "TesiOrtegaCerda/Chapter2/Bounded/Lemma24.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Bounded.lemma2_4_slices"
+      file: "TesiOrtegaCerda/Chapter2/Bounded/Lemma24Slices.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Bounded.lemma2_5"
+      file: "TesiOrtegaCerda/Chapter2/Bounded/Lemma25Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Bounded.lemma2_6"
+      file: "TesiOrtegaCerda/Chapter2/Bounded/Lemma26.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Bounded.lemma2_7"
+      file: "TesiOrtegaCerda/Chapter2/Bounded/Lemma27.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Bounded.theorem2_1_prime"
+      file: "TesiOrtegaCerda/Chapter2/Bounded/Theorem21Prime.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter1.beller_classes_one"
+      file: "TesiOrtegaCerda/Chapter1/Remarks.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter1.beller_example"
+      file: "TesiOrtegaCerda/Chapter1/Remarks.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter1.beller_inclusions"
+      file: "TesiOrtegaCerda/Chapter1/Remarks.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter1.beller_strict"
+      file: "TesiOrtegaCerda/Chapter1/BellerStrict.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter1.corollary5_1"
+      file: "TesiOrtegaCerda/Chapter1/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter1.corollary7_2_necessity"
+      file: "TesiOrtegaCerda/Chapter1/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter1.corollary7_2_sufficiency"
+      file: "TesiOrtegaCerda/Chapter1/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter1.corollary8_3"
+      file: "TesiOrtegaCerda/Chapter1/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter1.dyadic_form"
+      file: "TesiOrtegaCerda/Chapter1/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter1.lemma1_3"
+      file: "TesiOrtegaCerda/Chapter1/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter1.lemma1_3_lintegral"
+      file: "TesiOrtegaCerda/Chapter1/Remarks.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter1.lemma9_2"
+      file: "TesiOrtegaCerda/Chapter1/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter1.lemma9_3"
+      file: "TesiOrtegaCerda/Chapter1/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter1.lemma9_8"
+      file: "TesiOrtegaCerda/Chapter1/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter1.proposition1_2"
+      file: "TesiOrtegaCerda/Chapter1/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter1.proposition2_2"
+      file: "TesiOrtegaCerda/Chapter1/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter1.proposition8_1"
+      file: "TesiOrtegaCerda/Chapter1/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter1.proposition8_1_iff"
+      file: "TesiOrtegaCerda/Chapter1/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter1.remark_theorem1_1"
+      file: "TesiOrtegaCerda/Chapter1/Remarks.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter1.theorem1_1"
+      file: "TesiOrtegaCerda/Chapter1/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter1.theorem2_1"
+      file: "TesiOrtegaCerda/Chapter1/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter1.theorem5_2"
+      file: "TesiOrtegaCerda/Chapter1/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter1.theorem6_1_necessity"
+      file: "TesiOrtegaCerda/Chapter1/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter1.theorem6_1_sufficiency"
+      file: "TesiOrtegaCerda/Chapter1/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter1.theorem7_1"
+      file: "TesiOrtegaCerda/Chapter1/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter1.theorem7_3"
+      file: "TesiOrtegaCerda/Chapter1/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter1.theorem8_2"
+      file: "TesiOrtegaCerda/Chapter1/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter1.theorem9_1"
+      file: "TesiOrtegaCerda/Chapter1/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter1.theorem9_7"
+      file: "TesiOrtegaCerda/Chapter1/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter1.zeros_subsequence"
+      file: "TesiOrtegaCerda/Chapter1/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter1.zeros_subsequence_memW"
+      file: "TesiOrtegaCerda/Chapter1/Remarks.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter2.corollary1_2"
+      file: "TesiOrtegaCerda/Chapter2/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter2.example_amar_bounded"
+      file: "TesiOrtegaCerda/Chapter2/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter2.example_amar_not_zeroSet"
+      file: "TesiOrtegaCerda/Chapter2/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter2.example_finiteArea"
+      file: "TesiOrtegaCerda/Chapter2/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter2.example_finiteArea_area"
+      file: "TesiOrtegaCerda/Chapter2/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter2.example_finiteArea_exists"
+      file: "TesiOrtegaCerda/Chapter2/Complements/FiniteArea.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter2.example_finiteArea_summable_iff"
+      file: "TesiOrtegaCerda/Chapter2/Complements/FiniteArea.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter2.example_finiteArea_vanishing"
+      file: "TesiOrtegaCerda/Chapter2/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter2.example_infiniteArea"
+      file: "TesiOrtegaCerda/Chapter2/Complements/InfiniteArea.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter2.exists_amar_example"
+      file: "TesiOrtegaCerda/Chapter2/Complements/AmarFunction.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter2.exists_amar_function"
+      file: "TesiOrtegaCerda/Chapter2/Complements/AmarFunction.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter2.exists_innerFunction_not_finiteBlaschke"
+      file: "TesiOrtegaCerda/Chapter2/Complements/InfiniteArea.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter2.lemma1_7"
+      file: "TesiOrtegaCerda/Chapter2/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter2.proposition1_5"
+      file: "TesiOrtegaCerda/Chapter2/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter2.proposition1_6"
+      file: "TesiOrtegaCerda/Chapter2/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter2.theorem1_1"
+      file: "TesiOrtegaCerda/Chapter2/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter2.theorem1_1_slices"
+      file: "TesiOrtegaCerda/Chapter2/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter2.theorem1_3"
+      file: "TesiOrtegaCerda/Chapter2/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter2.theorem1_3_remark"
+      file: "TesiOrtegaCerda/Chapter2/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter2.theorem2_1"
+      file: "TesiOrtegaCerda/Chapter2/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter2.theorem2_1_chee"
+      file: "TesiOrtegaCerda/Chapter2/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter2.theorem2_1_rudin"
+      file: "TesiOrtegaCerda/Chapter2/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter2.theorem2_8"
+      file: "TesiOrtegaCerda/Chapter2/Complements/Gauss.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter2.theorem2_8_log"
+      file: "TesiOrtegaCerda/Chapter2/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter2.theorem2_8_measure"
+      file: "TesiOrtegaCerda/Chapter2/Complements/GaussMeasure.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter3.hasInvLapGE_of_contDiffOn"
+      file: "TesiOrtegaCerda/Chapter3/Ohsawa.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter3.theorem3_3a"
+      file: "TesiOrtegaCerda/Chapter3/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter3.theorem3_3b"
+      file: "TesiOrtegaCerda/Chapter3/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter3.theorem3_4a"
+      file: "TesiOrtegaCerda/Chapter3/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter3.theorem3_4b"
+      file: "TesiOrtegaCerda/Chapter3/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter3.theorem3_5"
+      file: "TesiOrtegaCerda/Chapter3/Ohsawa.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter3.theorem4_2"
+      file: "TesiOrtegaCerda/Chapter3/Theorem42.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter3.theorem4_5"
+      file: "TesiOrtegaCerda/Chapter3/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter3.theorem4_5_printed_false"
+      file: "TesiOrtegaCerda/Chapter3/Results.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Chapter3.xiConst_div_log_tendsto"
+      file: "TesiOrtegaCerda/Chapter3/Remarks.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Cousin.existsUnique_isDivisorCurrent"
+      file: "TesiOrtegaCerda/Chapter0/Currents.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Cousin.theorem1_1"
+      file: "TesiOrtegaCerda/Chapter0/Principal.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Cousin.theorem1_2"
+      file: "TesiOrtegaCerda/Chapter0/CousinOne.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: ["solvability of the ∂̄ equation in the domain (Hörmander), an explicit hypothesis"]
+    - declaration: "Tesi.Cousin.theorem1_2_bidisc"
+      file: "TesiOrtegaCerda/Chapter0/CousinOne.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Cousin.theorem1_2_plane"
+      file: "TesiOrtegaCerda/Chapter0/CousinOne.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Cousin.theorem1_3_bidisc"
+      file: "TesiOrtegaCerda/Chapter0/CousinTwo.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Cousin.theorem3_1"
+      file: "TesiOrtegaCerda/Chapter0/Currents.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Cousin.theorem3_1_inequality"
+      file: "TesiOrtegaCerda/Chapter0/Currents.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Cousin.theorem3_1_positive"
+      file: "TesiOrtegaCerda/Chapter0/Currents.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Cousin.theorem3_2"
+      file: "TesiOrtegaCerda/Chapter0/Currents.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Growth.corollary3_5"
+      file: "TesiOrtegaCerda/Chapter2/Growth/Corollary35.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Growth.example3_graph"
+      file: "TesiOrtegaCerda/Chapter2/Growth/Example.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Growth.example3_mixed_eq"
+      file: "TesiOrtegaCerda/Chapter2/Growth/Example.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Growth.exists_not_integrable_deriv"
+      file: "TesiOrtegaCerda/Chapter2/Growth/RudinShapiro.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Growth.exists_solution_average_le"
+      file: "TesiOrtegaCerda/Chapter2/Growth/SymmetricSolution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Growth.lemma3_3"
+      file: "TesiOrtegaCerda/Chapter2/Growth/Graph.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Growth.proposition3_1"
+      file: "TesiOrtegaCerda/Chapter2/Growth/Prop31.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Growth.proposition3_2"
+      file: "TesiOrtegaCerda/Chapter2/Growth/Prop32.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Growth.theorem3_4"
+      file: "TesiOrtegaCerda/Chapter2/Growth/Theorem34.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Interpolation.bergman_isInterpolating_iff"
+      file: "TesiOrtegaCerda/Chapter3/Interpolation/DiscSufficiency.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Interpolation.proposition4_4"
+      file: "TesiOrtegaCerda/Chapter3/Interpolation/Prop44.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Interpolation.theorem2_1"
+      file: "TesiOrtegaCerda/Chapter3/Interpolation/SeipWallsten.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Interpolation.theorem2_2"
+      file: "TesiOrtegaCerda/Chapter3/Interpolation/SeipWallsten.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Interpolation.theorem2_3a"
+      file: "TesiOrtegaCerda/Chapter3/Interpolation/Plane.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Interpolation.theorem2_3b"
+      file: "TesiOrtegaCerda/Chapter3/Interpolation/Plane.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Interpolation.theorem2_4a"
+      file: "TesiOrtegaCerda/Chapter3/Interpolation/Plane.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Interpolation.theorem2_4b"
+      file: "TesiOrtegaCerda/Chapter3/Interpolation/Plane.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Interpolation.theorem3_1"
+      file: "TesiOrtegaCerda/Chapter3/Interpolation/DiscSufficiency.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Interpolation.theorem3_2"
+      file: "TesiOrtegaCerda/Chapter3/Interpolation/Theorem32.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Interpolation.theorem4_1"
+      file: "TesiOrtegaCerda/Chapter3/Interpolation/Plane.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Interpolation.theorem4_3"
+      file: "TesiOrtegaCerda/Chapter3/Interpolation/PlaneDensity.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Interpolation.theorem4_3_avg"
+      file: "TesiOrtegaCerda/Chapter3/Interpolation/PlaneDensity.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Toeplitz.theorem4_1"
+      file: "TesiOrtegaCerda/Chapter1/Toeplitz/Theorem41.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Toeplitz.theorem4_1_berezin"
+      file: "TesiOrtegaCerda/Chapter1/Toeplitz/Theorem41.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Toeplitz.theorem4_1_five_one"
+      file: "TesiOrtegaCerda/Chapter1/Toeplitz/Theorem41.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Toeplitz.theorem4_1_four_five"
+      file: "TesiOrtegaCerda/Chapter1/Toeplitz/Theorem41.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Toeplitz.theorem4_1_four_one"
+      file: "TesiOrtegaCerda/Chapter1/Toeplitz/Theorem41.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Toeplitz.theorem4_1_one_four_false"
+      file: "TesiOrtegaCerda/Chapter1/Toeplitz/Theorem41.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Toeplitz.theorem4_1_pseudoDisc"
+      file: "TesiOrtegaCerda/Chapter1/Toeplitz/PseudoDisc.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Toeplitz.theorem4_1_schatten"
+      file: "TesiOrtegaCerda/Chapter1/Toeplitz/Theorem41.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Torus.proposition2_2"
+      file: "TesiOrtegaCerda/Chapter2/Torus/Proposition22.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Torus.proposition2_2_nhds"
+      file: "TesiOrtegaCerda/Chapter2/Torus/Proposition22.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Torus.rudin_polydisc"
+      file: "TesiOrtegaCerda/Chapter2/Torus/Proposition22.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.Torus.rudin_polydisc_nhds"
+      file: "TesiOrtegaCerda/Chapter2/Torus/Proposition22.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.proposition9_5"
+      file: "TesiOrtegaCerda/Chapter1/Quoted/RieszTransform.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.proposition9_6"
+      file: "TesiOrtegaCerda/Chapter1/Quoted/Triebel.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Tesi.theorem9_4"
+      file: "TesiOrtegaCerda/Chapter1/Quoted/CoifmanMeyerStein.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["claude-opus-5-6"]
+      framework: "Claude Code"
+      tool_setup: >-
+        Coordinator sessions: design, definitions, statements, a proof document per module, joins, the
+        corrected thesis. Independent agents reviewed the documents, the statements and the corrected text;
+        a script compared the final statements with the reviewed ones.
+      cost:
+        wall_time: "one day (25 December 2026)"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only; Lean builds on one Linux workstation"
+    - method: "agent"
+      models: ["claude-sonnet-5-6"]
+      framework: "Claude Code"
+      tool_setup: "Implementers of the reviewed modules, and reviewers."
+      cost:
+        wall_time: "included above"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only"
+  spend_usd: "subscription-based usage"
+
+fidelity:
+  divergences: >-
+    Divisors of the bidisc are given by a holomorphic function; closed positive (1,1)-currents by their
+    coefficients; Δu = μ and i∂∂̄u = Θ are in the sense of distributions. Statements that are false as
+    printed are formalized in the corrected form, some with a proof that the printed form is false.
+    Several quoted theorems have proofs that differ from those of the references. NOTEBOOK.md and the
+    headers of the files list the changes.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Independent Claude referee agents (reviews/)"
+    - "Joaquim Ortega-Cerdà (author of the source; direction)"
+  notes: >-
+    Statements and proof documents were reviewed by agents that had not written them. The main
+    statements are checked by lake comparator against the self-contained TesiOrtegaCerdaChallenge.lean.
+
+alignment:
+  namespace: "Tesi"
+  note: "Correspondence with the thesis: README.md and blueprint/TABLE.md."
+
+acknowledgements: >-
+  Mathlib; Tau Ceti (TauCetiProject); leanprover/comparator; the formalization.yaml schema of the
+  mathlib-initiative.
