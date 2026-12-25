@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import Mathlib
+public import ZeroSetsBidisk.Defs
 
 /-!
 # Divisors and the Cousin problems
@@ -14,8 +15,8 @@ The definitions of §1 of chapter 0, for an open set `Ω` of a complex normed sp
 the second Cousin problem, Cousin data, and principal divisors.
 -/
 
-open Set Complex
-open scoped ContDiff
+open Set Complex MeasureTheory
+open scoped ContDiff Distributions
 
 @[expose] public noncomputable section
 
@@ -83,5 +84,13 @@ def DbarSolvable (Ω : Set E) : Prop :=
       fderiv ℝ η z w v + I * fderiv ℝ η z (I • w) v) →
     ∃ u : E → ℂ, ContDiffOn ℝ ∞ u Ω ∧
       ∀ z ∈ Ω, ∀ v, (fderiv ℝ u z v + I * fderiv ℝ u z (I • v)) / 2 = η z v
+
+/-- `Θ` is the **current of the divisor** of the Cousin datum `(U_i, f_i)` of the bidisc:
+`Θ = i∂∂̄ log|f_i|` in `U_i`, that is, `θ_jk = ∂_j ∂̄_k log|f_i|` as distributions in `U_i`. -/
+def IsDivisorCurrent {ι : Type v} (U : ι → Set (ℂ × ℂ)) (f : ι → ℂ × ℂ → ℂ)
+    (Θ : ZB.ClosedPositiveCurrent) : Prop :=
+  ∀ (i : ι) (φ : 𝓓(ZB.bidisc, ℂ)), tsupport φ ⊆ U i → ∀ j k : Fin 2,
+    Θ.coeff j k φ = ∫ z in (ZB.bidisc : Set (ℂ × ℂ)),
+      (Real.log ‖f i z‖ : ℂ) * ZB.dz j (ZB.dzbar k φ) z
 
 end Tesi.Cousin

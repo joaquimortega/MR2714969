@@ -3,6 +3,13 @@
 Numbers are those of the PDF of the thesis. "Error" is a false statement or step, "gap" a missing argument, "misprint" the rest.
 The details and the corrected arguments are in the documents of `blueprint/`. The list grows with the work.
 
+## Chapter 0
+- **Definition 1.1. Misprint:** "Ω ⊂ X" must be `X ⊂ Ω`.
+- **Theorem 1.2, proof. Sign:** `g_i = ∑ρ_k f_{ki}` gives `g_i - g_j = -f_{ij}`; it must be `∑ρ_k f_{ik}`.
+- **§3. Misprints:** `∂∂̄|f_i/f_j| = 0` must be `∂∂̄ log|f_i/f_j| = 0`; the current of the bidisc is written without the factor `i`.
+- **Theorem 3.2, proof. Misprint:** `μ` is pluriharmonic, not only plurisubharmonic; `u` must be real.
+- **Theorem 1.3. Restriction and new proof:** formalized in the bidisc, the only case used, for divisors given by a Cousin datum, with Cousin's original method.
+
 ## Chapter 1
 - **Theorem 4.1, item 4. Error.** With the area measure it is false: for `μ = dm` the operator is `T_μ = π Id`, not compact, and item 1 holds for every `p`. It is true with the invariant measure `(1-|z|²)⁻² dm` in items 1 and 5. As printed, (4) still implies the other items.
 - **Theorem 4.1, item 5. Error** for `p = 1`: (1) does not imply (5) (counterexample formalized in MR1612330). It is true for `p > 1`.
@@ -22,7 +29,7 @@ The details and the corrected arguments are in the documents of `blueprint/`. Th
 - **Lemma 2.7. Misprints** in the proof: a factor 4, `D_t × D_t`, the inner integral.
 - **Theorem 2.1'. Clarification:** `Θⁿ` must be the pull-back.
 - **Proposition 2.2. New proof** in `Dⁿ`, with Hankel determinants and the Laurent projection; it also gives the theorem of Rudin that the thesis quotes.
-- **Theorem 2.3. Gap:** the argument with "curve, not a point" must be changed; `h ≢ 0` is needed.
+- **Theorem 2.3. Clarification:** `h ≢ 0` and `r ≥ 0` are tacit. The proof is correct; the formal proof uses a factorization without common factors instead of irreducible components.
 - **Example of a divisor of finite area. Error:** false as worded.
 - **Proposition 3.1. Error in the proof:** `ρ₁ρ₂ ≃ min` is false; the argument works with the exponent `4/α`.
 - **Proposition 3.2. Error:** the right sides must be `log(e/(1-|z|))`.

@@ -33,7 +33,8 @@ theorem exists_coprime_factorization {F h : ℂ × ℂ → ℂ} (hF : Differenti
 /-- **Theorem 2.3 of chapter 2**: let `h ≢ 0` be bounded and holomorphic in the bidisc, and suppose
 that the divisor of `F` coincides with the one of `h` near each point of
 `Δ_r = {r < |z₁| = |z₂| < 1}`. Then the divisor of `F` is contained in the divisor of a bounded
-holomorphic function `f ≢ 0`. -/
+holomorphic function `f ≢ 0`. The hypothesis is the equality of the divisors, with multiplicities,
+along `Δ_r`. -/
 theorem theorem2_3 {F h : ℂ × ℂ → ℂ} (hF : DifferentiableOn ℂ F (ball 0 1))
     (hh : COC.IsBoundedHolomorphicOn h (ball 0 1)) (hh0 : ∃ z ∈ ball (0 : ℂ × ℂ) 1, h z ≠ 0)
     {r : ℝ} (hr : r < 1)

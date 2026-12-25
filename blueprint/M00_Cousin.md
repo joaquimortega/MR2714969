@@ -59,5 +59,11 @@ For `K ⊆ D²` compact, **`Solved K`**: there are `N` open, `K ⊆ N ⊆ D²`, 
 `h ≢ 0` bounded, and each point of `Δ_r = {r < |z₁| = |z₂| < 1}` has a neighbourhood where `F` and `h` have the same divisor. By connectedness `F ≢ 0`. Take `A, B` from E. At `p ∈ Δ_r`,
 `F = g h` with `g(p) ≠ 0`, so `g B = A` near `p`: if `A(p) = 0`, all the zeros of `A` near `p` are common zeros, and they are not isolated: contradiction with E. So `A ≠ 0` on `Δ_r`, and `COC.theorem1`
 with the radii `Theorem1.rudinRadius r` gives a bounded `a = c A`, `c` without zeros. `f = h a = c h A = c F B` is bounded, `≢ 0`, and `F` divides it.
-**Difference with the thesis.** The thesis writes `X = X' + X''`, `Y = X' + Y''` with irreducible components and says that `X'' ∩ Δ_r = ∅` because the components would coincide on a curve;
-the intersection of `X''` with `Δ_r` can be a point. Here this is replaced by the argument with isolated zeros. `h ≢ 0` is necessary.
+**Difference with the thesis.** The thesis writes `X = X' + X''`, where `X'` contains the components that meet `Δ_r`. By the hypothesis such a component is also a component of
+`Y`: its intersection with `Δ_r` is a curve, not a point, because `log|z₁/z₂|` is harmonic on it, and a curve determines the component. This is correct for `r ≥ 0`. Here the irreducible
+components, which Mathlib does not have, are replaced by the factorization of E. The only correction to the thesis is that `h ≢ 0` is necessary.
+
+## G. Changes after the review rv8 (binding for the implementation)
+Section 4 of `reviews/rv8_M00.md` (S1 to S11) replaces the longer arguments above: Cousin I in the bidisc from `dbarSolvable_bidisc`; C2 with `∂̄` near compact products; C5 with Cousin I for the
+exhaustion; E1 over the field of meromorphic germs; E3 with Cousin II directly. The first item of Theorem 3.2 is now the local definition of the thesis, `Θ = i∂∂̄ log|f_i|` in `U_i`
+(`IsDivisorCurrent`): existence with `ZB.logCurrent h`, `h` from Theorem 1.3, because `log|h| = log|f_i| + log|g_i|` in `U_i` with a unit `g_i`, whose logarithm is pluriharmonic; uniqueness with a partition of unity.
