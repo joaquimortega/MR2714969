@@ -40,3 +40,18 @@ condition; `dyadic_iff` and `lintegral_localMaximal_weightedMeasure_lt_top_iff` 
   `∫|⟪e_i,k̂_z⟫|²dλ = π∫|e_i|²dm = π`.
 * `ν̃ ∈ L^p(dλ)` ⇒ `A ∈ L^p(dλ)`: `A ≤ Cν̃` pointwise.
 Needed: the space `A²(disc)` with kernel `1/(π(1-z w̄)²)`; look at `MR2538941/WeightedFock/BergmanSpace.lean` and Tau Ceti `HolomorphicFunctions/Bergman/Kernel`.
+
+## Final form of the Lean statements and of the Schatten part (this section is the one to follow)
+`Chapter1/Toeplitz/{Defs,Statements}.lean`. `IsToeplitz ν T` is the formula of the thesis: `f ∈ L²(ν)` and `(T f)(z) = ∫ f(w)(1-z w̄)⁻² dν(w)`.
+1. *Reproducing kernel.* `k_z(w) = 1/(π(1-w z̄)²) ∈ A²`, `⟪k_z, f⟫ = f(z)`, `‖k_z‖² = 1/(π(1-|z|²)²)`.
+2. *`T = π J*J`.* If `A² ⊆ L²(ν)`, the inclusion `J : A² → L²(ν)` is bounded by the closed graph theorem (point evaluations are continuous). Then
+   `(J*J f)(z) = ⟪k_z, J*J f⟫ = ⟪J k_z, J f⟫ = (1/π) ∫ f(w)(1-z w̄)⁻² dν(w)`. So `IsToeplitz ν T ⟺ A² ⊆ L²(ν)` and `T = π J*J`. No Fubini.
+   By `memSchatten_adjoint_comp_self_iff`, `T ∈ S_p ⟺ J ∈ S_{2p}`. Also `ν̃(z) = π ‖J k̂_z‖²`, `k̂_z = k_z/‖k_z‖`.
+3. *(1) ⇒ (4).* `Disc.lintegral_enorm_le_bergmanRatio` for `f²`: `∫|f|² dν ≤ C ∫|f|² A dm`. For `‖f‖ = 1`, Jensen for the probability `|f|² dm`:
+   `(∫|f|² A dm)^p ≤ ∫|f|² A^p dm`. With `|f(z)|² ≤ ‖k_z‖²` this gives `A² ⊆ L²(ν)`, and for an orthonormal basis
+   `∑‖J e_i‖^{2p} ≤ C ∫ ∑|e_i|² A^p dm ≤ C' ∫ A^p dλ < ∞`: `J ∈ S_{2p}` by `memSchatten_iff_forall_hilbertBasis` (`2p ≥ 2`).
+4. *(4) ⇒ (5).* In a basis of singular vectors `e_i` of `J`, `‖J k̂_z‖² = ∑ s_i² |⟪e_i,k̂_z⟫|²`, Jensen (`ofReal_norm_apply_rpow_le` with exponent `2p`) gives
+   `ν̃(z)^p ≤ π^p ∑ s_i^{2p} |⟪e_i,k̂_z⟫|²`, and `∫ |⟪e_i,k̂_z⟫|² dλ = π ∫|e_i|² dm = π`.
+5. *(5) ⇒ (1).* `Disc.bergmanRatio_le_berezin`, pointwise.
+6. *(4) ⇒ (1) as printed:* `dm ≤ dλ`. *(1) ⇒ (4) false:* `ν = dm|_𝔻`, `T = π Id`, and `A²` has infinite dimension.
+7. *(3) ⇒ (1), new.* The argument with random signs above; `p = 1` (`q = ∞`): `f = 1` gives `ν(𝔻) < ∞`, and `∫ ν(D_z)(1-|z|)⁻² dm ≤ C ν(𝔻)` by Fubini.
