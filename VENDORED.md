@@ -33,7 +33,7 @@ library (its "megatheorems") is copied. No statement or proof of the declaration
 * The declarations that needed those files are removed: counterexamples and Reinhardt domains in `CartanThullen`, `Abel`, `CauchyTaylor`
   and `PseudoconvexDomain`; `isPlurisubharmonicOn_iInf_of_antitone` in `Plurisubharmonic/Basic`; and in `PseudoconvexHormander` a Cousin
   splitting and the last section (base cases and sharpness of the constants).
-* The module docstrings are adapted to what is left.
+* The module docstrings are adapted to what is left. Each of the 7 modified files says at the top that it was modified.
 
 ## `OrtegaCerdaMultipliers`
 

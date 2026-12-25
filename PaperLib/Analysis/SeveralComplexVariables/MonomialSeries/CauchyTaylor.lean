@@ -1,3 +1,7 @@
+/-
+From PaperLib (https://github.com/google-deepmind/formal-papers, commit da9b15a), by The Formal
+Papers Authors, Apache 2.0 license. Modified in this repository: see VENDORED.md.
+-/
 module
 
 public import PaperLib.Analysis.SeveralComplexVariables.MonomialSeries.Abel
