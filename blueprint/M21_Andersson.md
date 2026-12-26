@@ -21,3 +21,5 @@ One variable, `v` smooth near `D̄`: `S∂̄v = v-Bv` (Cauchy–Pompeiu for `ζ 
 `EN + NE + P(P'+N) + (P+N)P' - PP' + N(P+N) + ...`; precisely `T₁S₂θ₁₂ = P₁(I-B)₂u`, `S̄₁T̄₂θ₁₂ = (I-B̄)₁P'₂u`, `T₁T̄₂θ₁₂ = P₁P'₂u`, `M₁θ₁₁-M₁B̄₂θ₁₁ = N₁(I-B̄)₂u`, `T̄₁S̄₂θ₂₁ = P'₁(I-B̄)₂u`,
 and the total is `I - (B₁B₂+B̄₁B̄₂-E₁E₂)`. (Exact check of the algebra on 256 monomials; quadrature with the kernels for a random polynomial: error `10^{-13}`, rv5.) Fubini: all the kernels are integrable, uniformly in `z` on compact sets.
 Search in `ZeroSetsBidisk/{Kernels,Potentials}` for the case `n = 1` of the one-variable identities.
+
+For plurisubharmonic `u ∈ L¹(D²)` see `M50_GeneralData.md`, part C.

@@ -16,14 +16,17 @@ namespace BOC end BOC
 namespace BrOC end BrOC
 namespace BrOC.Disc end BrOC.Disc
 namespace BrOC.Harmonic end BrOC.Harmonic
+namespace CategoryTheory end CategoryTheory
 namespace Complex end Complex
 namespace ComplexOrder end ComplexOrder
 namespace ContDiff end ContDiff
+namespace Convexity end Convexity
 namespace ENNReal end ENNReal
 namespace Filter end Filter
 namespace Gauss end Gauss
 namespace GraphCurrent end GraphCurrent
 namespace InnerProductSpace end InnerProductSpace
+namespace Limits end Limits
 namespace LineDeriv end LineDeriv
 namespace Manifold end Manifold
 namespace MeasureTheory end MeasureTheory
@@ -34,9 +37,12 @@ namespace Polynomial end Polynomial
 namespace ProbabilityTheory end ProbabilityTheory
 namespace Real end Real
 namespace RudinShapiro end RudinShapiro
+namespace SSet end SSet
 namespace SchwartzMap end SchwartzMap
 namespace Set end Set
 namespace Tesi.Chapter1 end Tesi.Chapter1
+namespace Tesi.Chapter2 end Tesi.Chapter2
+namespace Tesi.Chapter2.Gauss end Tesi.Chapter2.Gauss
 namespace Tesi.Growth.Sym end Tesi.Growth.Sym
 namespace TopologicalSpace end TopologicalSpace
 namespace Topology end Topology
@@ -416,11 +422,84 @@ universe u v
 
 variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
-/-- If the first Cousin problem is always solvable in `Ω` and `H²(Ω, ℤ) = 0`, the second Cousin
+/-- If the first Cousin problem is always solvable in `Ω` and `Ȟ²(Ω, ℤ) = 0`, the second Cousin
 problem is always solvable. -/
 theorem cousinTwo_of_cechH2Zero {Ω : Set E} (h1 : CousinOne.{u, u} Ω) (h2 : CechH2Zero Ω) :
     CousinTwo.{u, v} Ω := by
   sorry
+
+end Tesi.Cousin
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter0.ComponentsDefs
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public section
+
+open Set Filter Topology
+
+namespace Tesi.Cousin
+
+universe u v
+
+variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E]
+
+/-- `g` is a **regular equation** of `X` at `z`: `g` is holomorphic at `z`, `dg(z) ≠ 0`, and
+`X = {g = 0}` near `z`. The thesis asks for holomorphic coordinates in which `X` is a coordinate
+hyperplane; this is equivalent by the implicit function theorem. -/
+def IsRegularEquation (X : Set E) (z : E) (g : E → ℂ) : Prop :=
+  AnalyticAt ℂ g z ∧ fderiv ℂ g z ≠ 0 ∧ ∀ᶠ w in 𝓝 z, w ∈ X ↔ g w = 0
+
+/-- The set `R(X)` of the regular points of `X`. -/
+def regularPart (X : Set E) : Set E := {z ∈ X | ∃ g, IsRegularEquation X z g}
+
+/-- `X` is an **irreducible hypersurface** of `Ω`: an analytic set of pure dimension `n - 1` whose
+regular part is connected, not empty, and dense in it. -/
+structure IsIrreducibleHypersurface (Ω X : Set E) : Prop where
+  isAnalyticHypersurface : IsAnalyticHypersurface Ω X
+  isConnected : IsConnected (regularPart X)
+  subset_closure : X ⊆ closure (regularPart X)
+
+/-- `(X_i, m_i)` is a **divisor** of `Ω`: distinct irreducible hypersurfaces, finitely many near
+each point of `Ω`, with multiplicities `m_i ≥ 1`. -/
+structure IsDivisor {ι : Type v} (Ω : Set E) (X : ι → Set E) (m : ι → ℕ) : Prop where
+  irreducible : ∀ i, IsIrreducibleHypersurface Ω (X i)
+  injective : Function.Injective X
+  locallyFinite : ∀ p ∈ Ω, ∃ V ∈ 𝓝 p, {i | (X i ∩ V).Nonempty}.Finite
+  one_le : ∀ i, 1 ≤ m i
+
+/-- `f` is a **reduced equation** of `X` at `p`: `X = {f = 0}` near `p`, and `f` divides every
+germ of holomorphic function at `p` that vanishes on `X`. -/
+def IsReducedEquation (X : Set E) (p : E) (f : E → ℂ) : Prop :=
+  AnalyticAt ℂ f p ∧ (∀ᶠ z in 𝓝 p, z ∈ X ↔ f z = 0) ∧
+    ∀ g : E → ℂ, AnalyticAt ℂ g p → (∀ᶠ z in 𝓝 p, z ∈ X → g z = 0) →
+      ∃ h : E → ℂ, AnalyticAt ℂ h p ∧ g =ᶠ[𝓝 p] fun z ↦ h z * f z
+
+/-- `F ∈ H(Ω)` **defines the divisor** `(X_i, m_i)`: its zero set is `⋃ X_i`; at each regular point
+of `X_i` that is in no other `X_j`, `F = h g ^ m_i` with `h ≠ 0`, for the regular equations `g` of
+`X_i`; and at every point `p`, `F` is a unit times the product of the `f_i ^ m_i`, for the `X_i`
+through `p` and their reduced equations `f_i`. -/
+structure DefinesDivisor {ι : Type v} (Ω : Set E) (X : ι → Set E) (m : ι → ℕ) (F : E → ℂ) :
+    Prop where
+  differentiableOn : DifferentiableOn ℂ F Ω
+  zeros : {z ∈ Ω | F z = 0} = ⋃ i, X i
+  order : ∀ i, ∀ z ∈ X i, (∀ j, j ≠ i → z ∉ X j) → ∀ g, IsRegularEquation (X i) z g →
+    ∃ h : E → ℂ, AnalyticAt ℂ h z ∧ h z ≠ 0 ∧ F =ᶠ[𝓝 z] fun w ↦ h w * g w ^ m i
+  local_form : ∀ p ∈ Ω, ∀ s : Finset ι, (∀ i, i ∈ s ↔ p ∈ X i) → ∀ f : ι → E → ℂ,
+    (∀ i ∈ s, IsReducedEquation (X i) p (f i)) →
+      ∃ h : E → ℂ, AnalyticAt ℂ h p ∧ h p ≠ 0 ∧ F =ᶠ[𝓝 p] fun z ↦ h z * ∏ i ∈ s, f i z ^ m i
+
+/-- The **irreducible components** of `X` in `Ω`: the closures of the connected components of the
+regular part. -/
+def irreducibleComponents (Ω X : Set E) : Set (Set E) :=
+  {Y | ∃ z ∈ regularPart X, Y = Ω ∩ closure (connectedComponentIn (regularPart X) z)}
 
 end Tesi.Cousin
 
@@ -443,43 +522,14 @@ namespace Tesi.Cousin
 
 universe u
 
-/-- `H²(Ω, ℤ) = 0` if `Ω` is contractible. -/
+/-- `Ȟ²(Ω, ℤ) = 0` if `Ω` is contractible. -/
 theorem cechH2Zero_of_contractibleSpace {E : Type u} [NormedAddCommGroup E]
     {Ω : Set E} [ContractibleSpace Ω] : CechH2Zero Ω := by
   sorry
 
-/-- `H²(Ω, ℤ) = 0` if `Ω` is convex, for example a ball or a polydisc. -/
+/-- `Ȟ²(Ω, ℤ) = 0` if `Ω` is convex, for example a ball or a polydisc. -/
 theorem cechH2Zero_of_convex {E : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E]
     {Ω : Set E} (hc : Convex ℝ Ω) : CechH2Zero Ω := by
-  sorry
-
-end Tesi.Cousin
-
-end
-
-end
-
-run_cmd do
-  let source := `TesiOrtegaCerda.Chapter0.Principal
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-open Set
-
-public section
-
-namespace Tesi.Cousin
-
-universe u v
-
-variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E]
-
-/-- **Theorem 1.1**: if the second Cousin problem is always solvable, every divisor is
-principal. -/
-theorem theorem1_1 {Ω : Set E} (h : CousinTwo.{u, v} Ω) {ι : Type v} {U : ι → Set E}
-    {f : ι → E → ℂ} (hf : IsCousinDatum Ω U f) : IsPrincipal Ω U f := by
   sorry
 
 end Tesi.Cousin
@@ -519,100 +569,6 @@ theorem theorem1_2_plane {Ω : Set ℂ} : CousinOne.{0, v} Ω := by
 
 /-- **Theorem 1.2** in the bidisc. -/
 theorem theorem1_2_bidisc : CousinOne.{0, v} (ZB.bidisc : Set (ℂ × ℂ)) := by
-  sorry
-
-end Tesi.Cousin
-
-end
-
-end
-
-run_cmd do
-  let source := `TesiOrtegaCerda.Chapter0.CousinTwo
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-open Set Metric Complex Filter
-
-open scoped Topology
-
-public noncomputable section
-
-namespace Tesi.Cousin
-
-universe v
-
-variable {ι : Type v} {U : ι → Set (ℂ × ℂ)} {f : ι → ι → ℂ × ℂ → ℂ}
-
-/-- **Theorem 1.3** in the bidisc: every divisor, given by a Cousin datum, is principal. The general
-theorem, also for analytic sets, is `theorem1_3`; this proof does not use `∂̄` in pseudoconvex sets
-nor cohomology. -/
-theorem theorem1_3_bidisc {ι : Type v} {U : ι → Set (ℂ × ℂ)} {f : ι → ℂ × ℂ → ℂ}
-    (hf : IsCousinDatum (ZB.bidisc : Set (ℂ × ℂ)) U f) :
-    IsPrincipal (ZB.bidisc : Set (ℂ × ℂ)) U f := by
-  sorry
-
-end Tesi.Cousin
-
-end
-
-end
-
-run_cmd do
-  let source := `TesiOrtegaCerda.Chapter0.Currents
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-open Set Metric Complex Filter MeasureTheory
-
-open scoped Topology ContDiff Manifold ComplexConjugate ComplexOrder Distributions
-
-public noncomputable section
-
-namespace Tesi.Cousin
-
-universe v
-
-/-- **Theorem 3.1** in the bidisc: the coefficients of a positive closed current are measures. The
-thesis does not assume that the current is closed. -/
-theorem theorem3_1 (Θ : ZB.ClosedPositiveCurrent) :
-    ∃ (σ : Measure (ℂ × ℂ)) (H : Fin 2 → Fin 2 → ℂ × ℂ → ℂ), ZB.IsDensity Θ σ H := by
-  sorry
-
-/-- **Theorem 3.1** in the bidisc, the inequality
-`|(θ_jk, ψ)|² ≤ (θ_jj, ψ) (θ_kk, ψ)` for `ψ ≥ 0`. -/
-theorem theorem3_1_inequality (Θ : ZB.ClosedPositiveCurrent) {ψ : 𝓓(ZB.bidisc, ℂ)}
-    (hψ : ∀ z, 0 ≤ ψ z) (j k : Fin 2) :
-    ‖Θ.coeff j k ψ‖ ^ 2 ≤ ‖Θ.coeff j j ψ‖ * ‖Θ.coeff k k ψ‖ := by
-  sorry
-
-/-- **Theorem 3.1** in the bidisc: positivity with constant `λ` implies the positivity of
-Definition 3.2, with variable coefficients. The converse is the choice `l_j = λ_j χ`, with `χ = 1`
-on the support of `φ`. -/
-theorem theorem3_1_positive (Θ : ZB.ClosedPositiveCurrent) {φ : 𝓓(ZB.bidisc, ℂ)}
-    (hφ : ∀ z, 0 ≤ φ z) (l : Fin 2 → 𝓓(ZB.bidisc, ℂ)) (ψ : Fin 2 → Fin 2 → 𝓓(ZB.bidisc, ℂ))
-    (hψ : ∀ j k z, ψ j k z = φ z * (l j z * conj (l k z))) :
-    0 ≤ ∑ j, ∑ k, Θ.coeff j k (ψ j k) := by
-  sorry
-
-/-- Each divisor of the bidisc has exactly one current `Θ = i∂∂̄ log|f_i|`. -/
-theorem existsUnique_isDivisorCurrent {ι : Type v} {U : ι → Set (ℂ × ℂ)} {f : ι → ℂ × ℂ → ℂ}
-    (hf : IsCousinDatum (ZB.bidisc : Set (ℂ × ℂ)) U f) :
-    ∃! Θ : ZB.ClosedPositiveCurrent, IsDivisorCurrent U f Θ := by
-  sorry
-
-/-- **Theorem 3.2 (Lelong-Poincaré)** in the bidisc: if `Θ` is the current of a divisor, each
-solution `u` of `i∂∂̄u = Θ` is `log|F|` for a function `F` that defines the divisor. Here `u` is a
-real locally integrable function; the thesis allows a distribution. -/
-theorem theorem3_2 {ι : Type v} {U : ι → Set (ℂ × ℂ)} {f : ι → ℂ × ℂ → ℂ}
-    (hf : IsCousinDatum (ZB.bidisc : Set (ℂ × ℂ)) U f) {Θ : ZB.ClosedPositiveCurrent}
-    (hΘ : IsDivisorCurrent U f Θ) {u : ℂ × ℂ → ℝ} (hu : ZB.IsSolution Θ u) :
-    ∃ F : ℂ × ℂ → ℂ, DifferentiableOn ℂ F ZB.bidisc ∧ (∀ i, SameDivisorOn F (f i) (U i)) ∧
-      (fun z ↦ Real.log ‖F z‖) =ᵐ[volume.restrict (ZB.bidisc : Set (ℂ × ℂ))] u := by
   sorry
 
 end Tesi.Cousin
@@ -737,6 +693,35 @@ end
 end
 
 run_cmd do
+  let source := `TesiOrtegaCerda.Chapter0.Principal
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open Set
+
+public section
+
+namespace Tesi.Cousin
+
+universe u v
+
+variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E]
+
+/-- **Theorem 1.1**: if the second Cousin problem is always solvable, every divisor is
+principal. -/
+theorem theorem1_1 {Ω : Set E} (h : CousinTwo.{u, v} Ω) {ι : Type v} {U : ι → Set E}
+    {f : ι → E → ℂ} (hf : IsCousinDatum Ω U f) : IsPrincipal Ω U f := by
+  sorry
+
+end Tesi.Cousin
+
+end
+
+end
+
+run_cmd do
   let source := `TesiOrtegaCerda.Chapter0.Theorem13
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
@@ -753,13 +738,13 @@ universe u v
 
 variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
 
-/-- **Theorem 1.3** for divisors: if `Ω` is pseudoconvex and `H²(Ω, ℤ) = 0`, every divisor, given by
+/-- **Theorem 1.3** for divisors: if `Ω` is pseudoconvex and `Ȟ²(Ω, ℤ) = 0`, every divisor, given by
 a Cousin datum, is principal. -/
 theorem theorem1_3_divisor {Ω : Set E} (hΩ : IsPseudoconvex Ω) (hH : CechH2Zero Ω) {ι : Type v}
     {U : ι → Set E} {f : ι → E → ℂ} (hf : IsCousinDatum Ω U f) : IsPrincipal Ω U f := by
   sorry
 
-/-- **Theorem 1.3**: if `Ω` is pseudoconvex and `H²(Ω, ℤ) = 0`, every analytic set `X ⊆ Ω` of pure
+/-- **Theorem 1.3**: if `Ω` is pseudoconvex and `Ȟ²(Ω, ℤ) = 0`, every analytic set `X ⊆ Ω` of pure
 dimension `n - 1` is the set of zeros of a function holomorphic in `Ω`. -/
 theorem theorem1_3 {Ω X : Set E} (hΩ : IsPseudoconvex Ω) (hH : CechH2Zero Ω)
     (hX : IsAnalyticHypersurface Ω X) :
@@ -771,6 +756,396 @@ analytic set of pure dimension `n - 1` is the set of zeros of a holomorphic func
 theorem theorem1_3_convex {Ω X : Set E} (hΩ : IsOpen Ω) (hc : Convex ℝ Ω)
     (hX : IsAnalyticHypersurface Ω X) :
     ∃ F : E → ℂ, DifferentiableOn ℂ F Ω ∧ X = {z ∈ Ω | F z = 0} := by
+  sorry
+
+end Tesi.Cousin
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter0.Components.Divisor
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open Set Filter
+
+open scoped Topology
+
+public section
+
+namespace Tesi.Cousin
+
+universe u v
+
+variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E] {ι : Type v} {Ω : Set E}
+  {X : ι → Set E} {m : ι → ℕ} {F : E → ℂ}
+
+/-- **Every divisor comes from a Cousin datum**, in every open set `Ω`: each function of the datum
+defines the divisor in its open set. -/
+theorem IsDivisor.exists_isCousinDatum [FiniteDimensional ℂ E] {Ω : Set E} (hΩ : IsOpen Ω)
+    {ι : Type v} {X : ι → Set E} {m : ι → ℕ} (hX : IsDivisor Ω X m) :
+    ∃ (U : Ω → Set E) (f : Ω → E → ℂ), IsCousinDatum Ω U f ∧
+      ∀ p, DefinesDivisor (U p) (fun i ↦ X i ∩ U p) m (f p) := by
+  sorry
+
+/-- **Theorem 1.3** for divisors given by irreducible hypersurfaces with multiplicities: if `Ω` is
+pseudoconvex and `Ȟ²(Ω, ℤ) = 0`, some `F ∈ H(Ω)` defines the divisor. -/
+theorem theorem1_3_components [FiniteDimensional ℂ E] {Ω : Set E} (hΩ : IsPseudoconvex Ω)
+    (hH : CechH2Zero Ω) {ι : Type v} {X : ι → Set E} {m : ι → ℕ} (hX : IsDivisor Ω X m) :
+    ∃ F : E → ℂ, DefinesDivisor Ω X m F := by
+  sorry
+
+/-- In a convex open set, such as a ball or a polydisc, every divisor is principal. -/
+theorem theorem1_3_components_convex [FiniteDimensional ℂ E] {Ω : Set E} (hΩ : IsOpen Ω)
+    (hc : Convex ℝ Ω) {ι : Type v} {X : ι → Set E} {m : ι → ℕ} (hX : IsDivisor Ω X m) :
+    ∃ F : E → ℂ, DefinesDivisor Ω X m F := by
+  sorry
+
+end Tesi.Cousin
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter0.Components.Irreducible.Spec
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open Set Metric Filter Polynomial
+
+open scoped Topology
+
+public section
+
+namespace Tesi.Cousin
+
+universe u
+
+variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E]
+
+variable {Ω X : Set E}
+
+/-- The irreducible components of an analytic set of pure dimension `n - 1` are irreducible
+hypersurfaces, finitely many near each point, and their union is the set. -/
+theorem irreducibleComponents_spec [FiniteDimensional ℂ E] {Ω X : Set E}
+    (hX : IsAnalyticHypersurface Ω X) :
+    (∀ Y ∈ irreducibleComponents Ω X, IsIrreducibleHypersurface Ω Y) ∧
+      (∀ p ∈ Ω, ∃ V ∈ 𝓝 p, {Y ∈ irreducibleComponents Ω X | (Y ∩ V).Nonempty}.Finite) ∧
+      ⋃₀ irreducibleComponents Ω X = X := by
+  sorry
+
+end Tesi.Cousin
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter0.Components.Irreducible.Multiplicity
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open Set Metric Filter
+
+open scoped Topology
+
+public section
+
+namespace Tesi.Cousin
+
+universe u v
+
+variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E]
+  {ι : Type v} {Ω : Set E} {U : ι → Set E} {f : ι → E → ℂ}
+
+/-- **Every Cousin datum has a divisor** `(X_k, m_k)`: the `X_k` are the irreducible components of
+its zero set, and each `f_i` defines the divisor in `U_i`. -/
+theorem IsCousinDatum.exists_isDivisor [FiniteDimensional ℂ E] {ι : Type v} {Ω : Set E}
+    {U : ι → Set E} {f : ι → E → ℂ} (hf : IsCousinDatum Ω U f) :
+    ∃ m : irreducibleComponents Ω (⋃ i, {z ∈ U i | f i z = 0}) → ℕ,
+      IsDivisor Ω Subtype.val m ∧
+        ∀ i, DefinesDivisor (U i) (fun Y ↦ Y.val ∩ U i) m (f i) := by
+  sorry
+
+end Tesi.Cousin
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter0.Components.Irreducible.Equivalence
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open Set Filter Topology
+
+public section
+
+namespace Tesi.Cousin
+
+universe u v w
+
+variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E]
+
+variable [FiniteDimensional ℂ E] {Ω X : Set E}
+
+variable {ι : Type v} {ι' : Type w} {U : ι → Set E} {V : ι' → Set E} {f : ι → E → ℂ}
+  {g : ι' → E → ℂ}
+
+/-- The multiplicities of the divisor of a Cousin datum are unique. -/
+theorem IsCousinDatum.multiplicity_unique (hf : IsCousinDatum Ω U f)
+    {m m' : irreducibleComponents Ω (⋃ i, {z ∈ U i | f i z = 0}) → ℕ}
+    (hm : ∀ i, DefinesDivisor (U i) (fun Y ↦ Y.val ∩ U i) m (f i))
+    (hm' : ∀ i, DefinesDivisor (U i) (fun Y ↦ Y.val ∩ U i) m' (f i)) : m = m' := by
+  sorry
+
+/-- **Two Cousin data are equivalent if and only if they have the same divisor**: `f_i / g_j` is
+holomorphic without zeros in `U_i ∩ V_j`, for all `i` and `j`, if and only if one divisor, on the
+irreducible components of the zero set, is defined by the `f_i` and by the `g_j`. -/
+theorem IsCousinDatum.equivalent_iff (hf : IsCousinDatum Ω U f) (hg : IsCousinDatum Ω V g) :
+    (∀ i j, SameDivisorOn (f i) (g j) (U i ∩ V j)) ↔
+      ∃ m : irreducibleComponents Ω (⋃ i, {z ∈ U i | f i z = 0}) → ℕ,
+        IsDivisor Ω Subtype.val m ∧ (∀ i, DefinesDivisor (U i) (fun Y ↦ Y.val ∩ U i) m (f i)) ∧
+          ∀ j, DefinesDivisor (V j) (fun Y ↦ Y.val ∩ V j) m (g j) := by
+  sorry
+
+end Tesi.Cousin
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter0.CousinTwo
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open Set Metric Complex Filter
+
+open scoped Topology
+
+public noncomputable section
+
+namespace Tesi.Cousin
+
+universe v
+
+variable {ι : Type v} {U : ι → Set (ℂ × ℂ)} {f : ι → ι → ℂ × ℂ → ℂ}
+
+/-- **Theorem 1.3** in the bidisc: every divisor, given by a Cousin datum, is principal. The general
+theorem, also for analytic sets, is `theorem1_3`; this proof does not use `∂̄` in pseudoconvex sets
+nor cohomology. -/
+theorem theorem1_3_bidisc {ι : Type v} {U : ι → Set (ℂ × ℂ)} {f : ι → ℂ × ℂ → ℂ}
+    (hf : IsCousinDatum (ZB.bidisc : Set (ℂ × ℂ)) U f) :
+    IsPrincipal (ZB.bidisc : Set (ℂ × ℂ)) U f := by
+  sorry
+
+end Tesi.Cousin
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter0.Currents
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open Set Metric Complex Filter MeasureTheory
+
+open scoped Topology ContDiff Manifold ComplexConjugate ComplexOrder Distributions
+
+public noncomputable section
+
+namespace Tesi.Cousin
+
+universe v
+
+/-- **Theorem 3.1** in the bidisc: the coefficients of a positive closed current are measures. The
+thesis does not assume that the current is closed. -/
+theorem theorem3_1 (Θ : ZB.ClosedPositiveCurrent) :
+    ∃ (σ : Measure (ℂ × ℂ)) (H : Fin 2 → Fin 2 → ℂ × ℂ → ℂ), ZB.IsDensity Θ σ H := by
+  sorry
+
+/-- **Theorem 3.1** in the bidisc, the inequality
+`|(θ_jk, ψ)|² ≤ (θ_jj, ψ) (θ_kk, ψ)` for `ψ ≥ 0`. -/
+theorem theorem3_1_inequality (Θ : ZB.ClosedPositiveCurrent) {ψ : 𝓓(ZB.bidisc, ℂ)}
+    (hψ : ∀ z, 0 ≤ ψ z) (j k : Fin 2) :
+    ‖Θ.coeff j k ψ‖ ^ 2 ≤ ‖Θ.coeff j j ψ‖ * ‖Θ.coeff k k ψ‖ := by
+  sorry
+
+/-- **Theorem 3.1** in the bidisc: positivity with constant `λ` implies the positivity of
+Definition 3.2, with variable coefficients. The converse is the choice `l_j = λ_j χ`, with `χ = 1`
+on the support of `φ`. -/
+theorem theorem3_1_positive (Θ : ZB.ClosedPositiveCurrent) {φ : 𝓓(ZB.bidisc, ℂ)}
+    (hφ : ∀ z, 0 ≤ φ z) (l : Fin 2 → 𝓓(ZB.bidisc, ℂ)) (ψ : Fin 2 → Fin 2 → 𝓓(ZB.bidisc, ℂ))
+    (hψ : ∀ j k z, ψ j k z = φ z * (l j z * conj (l k z))) :
+    0 ≤ ∑ j, ∑ k, Θ.coeff j k (ψ j k) := by
+  sorry
+
+/-- Each divisor of the bidisc has exactly one current `Θ = i∂∂̄ log|f_i|`. -/
+theorem existsUnique_isDivisorCurrent {ι : Type v} {U : ι → Set (ℂ × ℂ)} {f : ι → ℂ × ℂ → ℂ}
+    (hf : IsCousinDatum (ZB.bidisc : Set (ℂ × ℂ)) U f) :
+    ∃! Θ : ZB.ClosedPositiveCurrent, IsDivisorCurrent U f Θ := by
+  sorry
+
+/-- **Theorem 3.2 (Lelong-Poincaré)** in the bidisc: if `Θ` is the current of a divisor, each
+solution `u` of `i∂∂̄u = Θ` is `log|F|` for a function `F` that defines the divisor. Here `u` is a
+real locally integrable function; the thesis allows a distribution. -/
+theorem theorem3_2 {ι : Type v} {U : ι → Set (ℂ × ℂ)} {f : ι → ℂ × ℂ → ℂ}
+    (hf : IsCousinDatum (ZB.bidisc : Set (ℂ × ℂ)) U f) {Θ : ZB.ClosedPositiveCurrent}
+    (hΘ : IsDivisorCurrent U f Θ) {u : ℂ × ℂ → ℝ} (hu : ZB.IsSolution Θ u) :
+    ∃ F : ℂ × ℂ → ℂ, DifferentiableOn ℂ F ZB.bidisc ∧ (∀ i, SameDivisorOn F (f i) (U i)) ∧
+      (fun z ↦ Real.log ‖F z‖) =ᵐ[volume.restrict (ZB.bidisc : Set (ℂ × ℂ))] u := by
+  sorry
+
+end Tesi.Cousin
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter0.Singular.Defs
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public noncomputable section
+
+open Convexity
+
+namespace Tesi.Cousin
+
+/-- The `i`-th face of the singular simplex `σ` of dimension `n + 1`: the restriction of `σ` to the
+face of the standard simplex opposite to the vertex `i`. -/
+def singularFace {X : Type*} [TopologicalSpace X] {n : ℕ} (i : Fin (n + 2))
+    (σ : C(StdSimplex ℝ (Fin (n + 2)), X)) : C(StdSimplex ℝ (Fin (n + 1)), X) :=
+  σ.comp ⟨StdSimplex.map i.succAbove, StdSimplex.continuous_map ℝ _⟩
+
+/-- The coboundary of a singular cochain `g`, a function on the singular simplices of dimension
+`n`: `(dg)(σ) = ∑ (-1)^i g(∂_i σ)`. -/
+def singularCoboundary {X : Type*} [TopologicalSpace X] {n : ℕ}
+    (g : C(StdSimplex ℝ (Fin (n + 1)), X) → ℤ) (σ : C(StdSimplex ℝ (Fin (n + 2)), X)) : ℤ :=
+  ∑ i : Fin (n + 2), (-1) ^ (i : ℕ) * g (singularFace i σ)
+
+/-- The second singular cohomology group of `X` with integer coefficients is zero, `H²(X, ℤ) = 0`:
+every singular 2-cocycle is a coboundary. -/
+def SingularH2Zero (X : Type*) [TopologicalSpace X] : Prop :=
+  ∀ g : C(StdSimplex ℝ (Fin 3), X) → ℤ, (∀ σ, singularCoboundary g σ = 0) →
+    ∃ h : C(StdSimplex ℝ (Fin 2), X) → ℤ, ∀ σ, g σ = singularCoboundary h σ
+
+end Tesi.Cousin
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter0.Singular.Cochains
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open Set Convexity CategoryTheory Limits SSet
+
+open scoped Simplicial
+
+public noncomputable section
+
+namespace Tesi.Cousin
+
+universe u v
+
+variable {X : Type u} [TopologicalSpace X]
+
+/-- **F4.** If `H²(X, ℤ) = 0`, a 2-cochain that is a cocycle on the simplices subordinate to an open
+cover is a coboundary on them. -/
+theorem SingularH2Zero.exists_small (h : SingularH2Zero X)
+    {κ : Type v} {V : κ → Set X} (hV : ∀ a, IsOpen (V a)) (hc : ⋃ a, V a = univ)
+    (g : C(StdSimplex ℝ (Fin 3), X) → ℤ)
+    (hg : ∀ σ : C(StdSimplex ℝ (Fin 4), X), (∃ a, range σ ⊆ V a) → singularCoboundary g σ = 0) :
+    ∃ k : C(StdSimplex ℝ (Fin 2), X) → ℤ, ∀ σ : C(StdSimplex ℝ (Fin 3), X),
+      (∃ a, range σ ⊆ V a) → g σ = singularCoboundary k σ := by
+  sorry
+
+/-- `SingularH2Zero X` says that the singular cohomology group `H²(X, ℤ)` is zero: the cohomology
+in degree `2` of the complex `Hom(C_•(X), ℤ)`, `C_•(X)` the complex of singular chains.
+`ULift ℤ` is `ℤ` in the universe of `X`. -/
+theorem singularH2Zero_iff_isZero_homology : SingularH2Zero X ↔
+    IsZero ((((TopCat.toSSet.obj (TopCat.of X)).chainComplex
+      (ModuleCat.of (ULift.{u} ℤ) (ULift.{u} ℤ))).linearYonedaObj (ULift.{u} ℤ)
+        (ModuleCat.of (ULift.{u} ℤ) (ULift.{u} ℤ))).homology 2) := by
+  sorry
+
+/-- Contractible spaces, for example nonempty convex sets, satisfy the condition. -/
+theorem singularH2Zero_of_contractibleSpace [ContractibleSpace X] : SingularH2Zero X := by
+  sorry
+
+/-- Convex sets satisfy the condition. -/
+theorem singularH2Zero_of_convex {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] {C : Set E}
+    (hC : Convex ℝ C) : SingularH2Zero C := by
+  sorry
+
+end Tesi.Cousin
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter0.Singular.Cech
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open Set Convexity Metric
+
+public section
+
+namespace Tesi.Cousin
+
+universe u v
+
+variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E]
+
+/-- If the singular group `H²(Ω, ℤ)` is zero, so is the Čech group. -/
+theorem cechH2Zero_of_singularH2Zero {Ω : Set E} (h : SingularH2Zero Ω) : CechH2Zero Ω := by
+  sorry
+
+variable [FiniteDimensional ℂ E]
+
+/-- **Theorem 1.3**, with singular cohomology: if `Ω` is pseudoconvex and
+`H²(Ω, ℤ) = 0`, every analytic set `X ⊆ Ω` of pure dimension `n - 1` is the set of zeros of a
+function holomorphic in `Ω`. -/
+theorem theorem1_3_singular {Ω X : Set E} (hΩ : IsPseudoconvex Ω) (hH : SingularH2Zero Ω)
+    (hX : IsAnalyticHypersurface Ω X) :
+    ∃ F : E → ℂ, DifferentiableOn ℂ F Ω ∧ X = {z ∈ Ω | F z = 0} := by
+  sorry
+
+/-- **Theorem 1.3** for divisors `(X_i, m_i)`, with singular cohomology. -/
+theorem theorem1_3_components_singular {Ω : Set E} (hΩ : IsPseudoconvex Ω)
+    (hH : SingularH2Zero Ω) {ι : Type v} {X : ι → Set E} {m : ι → ℕ} (hX : IsDivisor Ω X m) :
+    ∃ F : E → ℂ, DefinesDivisor Ω X m F := by
   sorry
 
 end Tesi.Cousin
@@ -1844,55 +2219,7 @@ end
 end
 
 run_cmd do
-  let source := `TesiOrtegaCerda.Chapter2.Andersson.Orthogonal
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-@[expose] public noncomputable section
-
-open MeasureTheory Set Complex Filter Metric
-
-open scoped ComplexConjugate ContDiff Topology ENNReal NNReal
-
-namespace Tesi.Andersson
-
-open ZB
-
-/-- Lebesgue measure on the bidisc. -/
-local notation "μ₂" => volume.restrict (bidisc : Set (ℂ × ℂ))
-
-/-- `Π` is the orthogonal projection of `L²(D²)` on the pluriharmonic functions `f + ḡ`, with `f`,
-`g` in the Bergman space of the bidisc. -/
-theorem pluriharmonicPart_isProjection {u : ℂ × ℂ → ℂ}
-    (hu : MemLp u 2 (volume.restrict ZB.bidisc)) :
-    (∃ f g : ℂ × ℂ → ℂ, DifferentiableOn ℂ f ZB.bidisc ∧ DifferentiableOn ℂ g ZB.bidisc ∧
-      MemLp f 2 (volume.restrict ZB.bidisc) ∧ MemLp g 2 (volume.restrict ZB.bidisc) ∧
-        ∀ z ∈ ZB.bidisc, pluriharmonicPart u z = f z + conj (g z)) ∧
-      ∀ w : ℂ × ℂ → ℂ, DifferentiableOn ℂ w ZB.bidisc → MemLp w 2 (volume.restrict ZB.bidisc) →
-        ∫ z in (ZB.bidisc : Set (ℂ × ℂ)), (u z - pluriharmonicPart u z) * conj (w z) = 0 ∧
-          ∫ z in (ZB.bidisc : Set (ℂ × ℂ)), (u z - pluriharmonicPart u z) * w z = 0 := by
-  sorry
-
-/-- `u - Π u` is orthogonal to every pluriharmonic function `f + ḡ` of `L²(D²)`, where `f` and `g`
-are only assumed holomorphic. -/
-theorem pluriharmonicPart_orthogonal {u f g : ℂ × ℂ → ℂ}
-    (hu : MemLp u 2 (volume.restrict ZB.bidisc)) (hf : DifferentiableOn ℂ f ZB.bidisc)
-    (hg : DifferentiableOn ℂ g ZB.bidisc)
-    (hfg : MemLp (fun z ↦ f z + conj (g z)) 2 (volume.restrict ZB.bidisc)) :
-    ∫ z in (ZB.bidisc : Set (ℂ × ℂ)), (u z - pluriharmonicPart u z) * conj (f z + conj (g z)) =
-      0 := by
-  sorry
-
-end Tesi.Andersson
-
-end
-
-end
-
-run_cmd do
-  let source := `TesiOrtegaCerda.Chapter2.Andersson.Theorem14
+  let source := `TesiOrtegaCerda.Chapter2.Complements.GaussBasic
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
 
@@ -1900,21 +2227,72 @@ section
 
 public noncomputable section
 
-open MeasureTheory Set Complex Filter Metric
+open MeasureTheory Metric Set Filter
 
-open scoped ComplexConjugate ContDiff Topology
+open scoped ENNReal Topology
+
+namespace Tesi.Chapter2
+
+/-- `u : Ω → [-∞, ∞)` is **subharmonic** on `Ω ⊆ ℂ`: it is upper semicontinuous and, for every
+closed disc contained in `Ω`, its value at the centre is at most its mean over the circle. The mean
+is that of `M - u ≥ 0`, for any upper bound `M` of `u` on the circle; it may be infinite. -/
+structure IsSubharmonicOn (Ω : Set ℂ) (u : ℂ → EReal) : Prop where
+  upperSemicontinuousOn : UpperSemicontinuousOn u Ω
+  lt_top : ∀ z ∈ Ω, u z < ⊤
+  submean : ∀ (z : ℂ) (r : ℝ), 0 < r → closedBall z r ⊆ Ω → ∀ M : ℝ,
+    (∀ w ∈ sphere z r, u w ≤ M) →
+      ∫⁻ t in Ioc 0 (2 * Real.pi), ((M : EReal) - u (circleMap z r t)).toENNReal ≤
+        ENNReal.ofReal (2 * Real.pi) * ((M : EReal) - u z).toENNReal
+
+end Tesi.Chapter2
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter2.Andersson.CurrentDefs
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public noncomputable section
+
+open MeasureTheory Set ProbabilityTheory
+
+open scoped ComplexConjugate
 
 namespace Tesi.Andersson
 
-open ZB
+/-- The six integrals of `L[Θ](z)` for a current `θ_jk = H_jk σ` with slices `κ₁` of `θ₁₁`. -/
+def currentSolution (σ : Measure (ℂ × ℂ)) (H : Fin 2 → Fin 2 → ℂ × ℂ → ℂ) (κ₁ : Kernel ℂ ℂ)
+    (z : ℂ × ℂ) : ℂ :=
+  (∫ ζ, (1 / Real.pi : ℝ) * mKer ζ.2 z.2 * H 1 1 ζ ∂σ) +
+    (∫ ζ, (1 / Real.pi : ℝ) * mKer ζ.1 z.1 * H 0 0 ζ ∂σ) +
+    (∫ ζ, (tKer ζ.1 z.1 * sKer ζ.2 z.2 + conj (sKer ζ.1 z.1) * conj (tKer ζ.2 z.2) -
+      tKer ζ.1 z.1 * conj (tKer ζ.2 z.2)) * H 0 1 ζ ∂σ) +
+    (∫ w, (mKer w z.1 : ℂ) ∂(κ₁ z.2)) -
+    (∫ ζ, mKer ζ.1 z.1 * conj (bKer ζ.2 z.2) * H 0 0 ζ ∂σ) +
+    ∫ ζ, conj (tKer ζ.1 z.1) * conj (sKer ζ.2 z.2) * H 1 0 ζ ∂σ
 
-variable {u : ℂ × ℂ → ℂ} {R : ℝ} {z : ℂ × ℂ}
+/-- The integrals of `L[Θ](z)` converge absolutely. -/
+structure HasCurrentSolution (σ : Measure (ℂ × ℂ)) (H : Fin 2 → Fin 2 → ℂ × ℂ → ℂ)
+    (κ₁ : Kernel ℂ ℂ) (z : ℂ × ℂ) : Prop where
+  snd : Integrable (fun ζ ↦ (1 / Real.pi : ℝ) * mKer ζ.2 z.2 * H 1 1 ζ) σ
+  fst : Integrable (fun ζ ↦ (1 / Real.pi : ℝ) * mKer ζ.1 z.1 * H 0 0 ζ) σ
+  mixed : Integrable (fun ζ ↦ (tKer ζ.1 z.1 * sKer ζ.2 z.2 +
+    conj (sKer ζ.1 z.1) * conj (tKer ζ.2 z.2) - tKer ζ.1 z.1 * conj (tKer ζ.2 z.2)) * H 0 1 ζ) σ
+  slice : Integrable (fun w ↦ (mKer w z.1 : ℂ)) (κ₁ z.2)
+  bergman : Integrable (fun ζ ↦ mKer ζ.1 z.1 * conj (bKer ζ.2 z.2) * H 0 0 ζ) σ
+  mixed' : Integrable (fun ζ ↦ conj (tKer ζ.1 z.1) * conj (sKer ζ.2 z.2) * H 1 0 ζ) σ
 
-/-- **Theorem 1.4** (Andersson), with the sign of the kernel `k` corrected. The constant of `Π` is
-`1 / π²` (the thesis prints `1 / π`), and `L` is applied to `i∂∂̄u`. -/
-theorem theorem1_4 {u : ℂ × ℂ → ℂ} {R : ℝ} (hR : 1 < R) (hu : ContDiffOn ℝ 2 u (ball 0 R))
-    {z : ℂ × ℂ} (hz : z ∈ ZB.bidisc) : u z = pluriharmonicPart u z + anderssonSolution u z := by
-  sorry
+/-- `u : Ω → [-∞, ∞)` is **plurisubharmonic**: upper semicontinuous, and subharmonic (or `-∞`) on
+each complex line. -/
+structure IsPlurisubharmonicOn (Ω : Set (ℂ × ℂ)) (u : ℂ × ℂ → EReal) : Prop where
+  upperSemicontinuousOn : UpperSemicontinuousOn u Ω
+  subharmonicOn_line : ∀ z v : ℂ × ℂ,
+    Chapter2.IsSubharmonicOn {l : ℂ | z + l • v ∈ Ω} fun l ↦ u (z + l • v)
 
 end Tesi.Andersson
 
@@ -1986,6 +2364,337 @@ end
 end
 
 run_cmd do
+  let source := `TesiOrtegaCerda.Chapter2.Bounded.Lemma27
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public section
+
+open MeasureTheory Metric Set Filter Laplacian
+
+open scoped ENNReal Topology Real
+
+namespace Tesi.Bounded
+
+variable {u : ℂ × ℂ → ℝ} {r t : ℝ}
+
+/-- **Lemma 2.7** (a formula of Jensen type in the bidisc). -/
+theorem lemma2_7 {u : ℂ × ℂ → ℝ} {r₀ r : ℝ} (hu : ContDiffOn ℝ 2 u (closedBall 0 r))
+    (h0 : 0 ≤ r₀) (hr : r₀ ≤ r) :
+    crossIntegral u r = 2 * (∫ t in r₀..r, t * torusIntegral u t) + crossIntegral u r₀ +
+      4 * ∫ t in r₀..r, (∫ z in ball (0 : ℂ × ℂ) t,
+        ((leviCoeff u 0 0 z).re + (leviCoeff u 1 1 z).re)) / t := by
+  sorry
+
+end Tesi.Bounded
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter2.Andersson.Theorem14
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public noncomputable section
+
+open MeasureTheory Set Complex Filter Metric
+
+open scoped ComplexConjugate ContDiff Topology
+
+namespace Tesi.Andersson
+
+open ZB
+
+variable {u : ℂ × ℂ → ℂ} {R : ℝ} {z : ℂ × ℂ}
+
+/-- **Theorem 1.4** (Andersson), with the sign of the kernel `k` corrected. The constant of `Π` is
+`1 / π²` (the thesis prints `1 / π`), and `L` is applied to `i∂∂̄u`. -/
+theorem theorem1_4 {u : ℂ × ℂ → ℂ} {R : ℝ} (hR : 1 < R) (hu : ContDiffOn ℝ 2 u (ball 0 R))
+    {z : ℂ × ℂ} (hz : z ∈ ZB.bidisc) : u z = pluriharmonicPart u z + anderssonSolution u z := by
+  sorry
+
+end Tesi.Andersson
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter2.Andersson.Current.Theorem14Current
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public noncomputable section
+
+open MeasureTheory Set Filter Metric ProbabilityTheory
+
+open scoped ComplexConjugate Topology ENNReal NNReal ContDiff
+
+namespace Tesi.Andersson
+
+open ZB
+
+variable {u : ℂ × ℂ → ℝ} {Θ : ClosedPositiveCurrent} {σ : Measure (ℂ × ℂ)}
+  {H : Fin 2 → Fin 2 → ℂ × ℂ → ℂ} {κ₁ κ₂ : Kernel ℂ ℂ} {r : ℝ} {φ : ℂ × ℂ → ℂ}
+
+/-- **Theorem 1.4** for `u ∈ L¹(D²)` with `i∂∂̄u = Θ ≥ 0`: for almost every `z` the integrals of
+`L[Θ](z)` converge and `u = Π[u] + L[Θ]`. -/
+theorem theorem1_4_current {Θ : ZB.ClosedPositiveCurrent} {u : ℂ × ℂ → ℝ} (hu : ZB.IsSolution Θ u)
+    (hi : IntegrableOn u ZB.bidisc) {σ : Measure (ℂ × ℂ)} {H : Fin 2 → Fin 2 → ℂ × ℂ → ℂ}
+    (hH : ZB.IsDensity Θ σ H) {κ₁ κ₂ : Kernel ℂ ℂ} (hκ : ZB.IsSlicing Θ κ₁ κ₂) :
+    ∀ᵐ z ∂volume.restrict (ZB.bidisc : Set (ℂ × ℂ)), HasCurrentSolution σ H κ₁ z ∧
+      (u z : ℂ) = pluriharmonicPart (fun ζ ↦ (u ζ : ℂ)) z + currentSolution σ H κ₁ z := by
+  sorry
+
+end Tesi.Andersson
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter2.Complements.GaussMeasure
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public noncomputable section
+
+open MeasureTheory Metric Set Filter Laplacian TopologicalSpace AnalysisToolkit
+
+open scoped ENNReal Topology ContDiff Distributions ComplexOrder
+
+namespace Tesi.Chapter2
+
+open Gauss in
+/-- **Theorem 2.8** (Gauss), first part: the Laplacian, in the sense of distributions, of a
+subharmonic function `u ≢ -∞` of the disc is a positive measure. -/
+theorem theorem2_8_measure {u : ℂ → EReal} (hu : IsSubharmonicOn (ball 0 1) u)
+    (hne : ∃ z ∈ ball (0 : ℂ) 1, u z ≠ ⊥) :
+    ∃ μ : Measure ℂ, (∀ K : Set ℂ, IsCompact K → K ⊆ ball 0 1 → μ K < ⊤) ∧
+      BrOC.IsWeakLaplacian (ball 0 1) (fun z ↦ (u z).toReal) μ := by
+  sorry
+
+end Tesi.Chapter2
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter2.Andersson.Current.Plurisubharmonic
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public noncomputable section
+
+open MeasureTheory Set Filter Metric Laplacian InnerProductSpace ProbabilityTheory
+
+open scoped ComplexConjugate Topology ENNReal NNReal ContDiff Distributions ComplexOrder Manifold
+
+namespace Tesi.Andersson
+
+open ZB Tesi.Chapter2 Tesi.Chapter2.Gauss
+
+variable {Ω : Set ℂ} {v : ℂ → EReal}
+
+/-- `i∂∂̄u ≥ 0` for a plurisubharmonic function, `≠ -∞` almost everywhere and locally integrable. -/
+theorem IsPlurisubharmonicOn.exists_isSolution {u : ℂ × ℂ → EReal}
+    (hu : IsPlurisubharmonicOn ZB.bidisc u)
+    (hne : ∀ᵐ z ∂volume.restrict (ZB.bidisc : Set (ℂ × ℂ)), u z ≠ ⊥)
+    (hi : LocallyIntegrableOn (fun z ↦ (u z).toReal) ZB.bidisc) :
+    ∃ Θ : ZB.ClosedPositiveCurrent, ZB.IsSolution Θ fun z ↦ (u z).toReal := by
+  sorry
+
+/-- **Theorem 1.4** for plurisubharmonic `u ∈ L¹(D²)`: `Θ = i∂∂̄u` is a closed positive current with
+a density and slices, and for almost every `z` the integrals of `L[Θ](z)` converge and
+`u = Π[u] + L[Θ]`. -/
+theorem theorem1_4_psh {u : ℂ × ℂ → EReal} (hu : IsPlurisubharmonicOn ZB.bidisc u)
+    (hne : ∀ᵐ z ∂volume.restrict (ZB.bidisc : Set (ℂ × ℂ)), u z ≠ ⊥)
+    (hi : IntegrableOn (fun z ↦ (u z).toReal) ZB.bidisc) :
+    ∃ (Θ : ZB.ClosedPositiveCurrent) (σ : Measure (ℂ × ℂ)) (H : Fin 2 → Fin 2 → ℂ × ℂ → ℂ)
+      (κ₁ κ₂ : Kernel ℂ ℂ), ZB.IsSolution Θ (fun z ↦ (u z).toReal) ∧ ZB.IsDensity Θ σ H ∧
+      ZB.IsSlicing Θ κ₁ κ₂ ∧ ∀ᵐ z ∂volume.restrict (ZB.bidisc : Set (ℂ × ℂ)),
+        HasCurrentSolution σ H κ₁ z ∧ ((u z).toReal : ℂ) =
+          pluriharmonicPart (fun ζ ↦ ((u ζ).toReal : ℂ)) z + currentSolution σ H κ₁ z := by
+  sorry
+
+end Tesi.Andersson
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter2.Andersson.Orthogonal
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public noncomputable section
+
+open MeasureTheory Set Complex Filter Metric
+
+open scoped ComplexConjugate ContDiff Topology ENNReal NNReal
+
+namespace Tesi.Andersson
+
+open ZB
+
+/-- Lebesgue measure on the bidisc. -/
+local notation "μ₂" => volume.restrict (bidisc : Set (ℂ × ℂ))
+
+/-- `Π` is the orthogonal projection of `L²(D²)` on the pluriharmonic functions `f + ḡ`, with `f`,
+`g` in the Bergman space of the bidisc. -/
+theorem pluriharmonicPart_isProjection {u : ℂ × ℂ → ℂ}
+    (hu : MemLp u 2 (volume.restrict ZB.bidisc)) :
+    (∃ f g : ℂ × ℂ → ℂ, DifferentiableOn ℂ f ZB.bidisc ∧ DifferentiableOn ℂ g ZB.bidisc ∧
+      MemLp f 2 (volume.restrict ZB.bidisc) ∧ MemLp g 2 (volume.restrict ZB.bidisc) ∧
+        ∀ z ∈ ZB.bidisc, pluriharmonicPart u z = f z + conj (g z)) ∧
+      ∀ w : ℂ × ℂ → ℂ, DifferentiableOn ℂ w ZB.bidisc → MemLp w 2 (volume.restrict ZB.bidisc) →
+        ∫ z in (ZB.bidisc : Set (ℂ × ℂ)), (u z - pluriharmonicPart u z) * conj (w z) = 0 ∧
+          ∫ z in (ZB.bidisc : Set (ℂ × ℂ)), (u z - pluriharmonicPart u z) * w z = 0 := by
+  sorry
+
+/-- `u - Π u` is orthogonal to every pluriharmonic function `f + ḡ` of `L²(D²)`, where `f` and `g`
+are only assumed holomorphic. -/
+theorem pluriharmonicPart_orthogonal {u f g : ℂ × ℂ → ℂ}
+    (hu : MemLp u 2 (volume.restrict ZB.bidisc)) (hf : DifferentiableOn ℂ f ZB.bidisc)
+    (hg : DifferentiableOn ℂ g ZB.bidisc)
+    (hfg : MemLp (fun z ↦ f z + conj (g z)) 2 (volume.restrict ZB.bidisc)) :
+    ∫ z in (ZB.bidisc : Set (ℂ × ℂ)), (u z - pluriharmonicPart u z) * conj (f z + conj (g z)) =
+      0 := by
+  sorry
+
+end Tesi.Andersson
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter2.Bounded.Lemma25Main
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Metric Set Filter Laplacian
+
+open scoped Topology Real ComplexConjugate ContDiff
+
+namespace Tesi.Bounded
+
+variable {u : ℂ × ℂ → ℝ}
+
+/-- **Lemma 2.5**, with the sign of the last term corrected, for `Θ = i∂∂̄u` with `u` smooth in
+`ℂ²`: the equation `i∂∂̄v = Θ` has a solution, smooth up to the boundary, with explicit values on
+the torus. The thesis starts from a real form `Θ`, smooth in the closed bidisc; it must be closed.
+For a closed real form `Θ` see `lemma2_5_form`. -/
+theorem lemma2_5 {u : ℂ × ℂ → ℝ} (hu : ContDiff ℝ ∞ u) :
+    ∃ v : ℂ × ℂ → ℝ, ContDiffOn ℝ ∞ v (closedBall 0 1) ∧
+      (∃ G : ℂ × ℂ → ℂ, DifferentiableOn ℂ G (ball 0 1) ∧ ∀ z ∈ ball 0 1, v z = u z + (G z).re) ∧
+        ∀ z ∈ COC.torus 1 1, v z = slicePotential u z + torusTerm u z := by
+  sorry
+
+end Tesi.Bounded
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter2.Bounded.FormDefs
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public noncomputable section
+
+open MeasureTheory Metric Set
+
+open scoped ContDiff ComplexConjugate
+
+namespace Tesi.Bounded
+
+/-- `Θ = i ∑ θ_jk dz_j ∧ dz̄_k` is a closed real `(1,1)`-form with coefficients in `C^∞(D̄²)`, the
+restrictions to the closed bidisc of the functions of `C^∞(ℂ²)`. -/
+structure IsClosedRealForm (θ : Fin 2 → Fin 2 → ℂ × ℂ → ℂ) : Prop where
+  /-- The coefficients are smooth. -/
+  contDiff : ∀ j k, ContDiff ℝ ∞ (θ j k)
+  /-- The form is real. -/
+  conj_symm : ∀ j k, ∀ z ∈ closedBall (0 : ℂ × ℂ) 1, conj (θ j k z) = θ k j z
+  /-- The form is closed: `∂_l θ_jk = ∂_j θ_lk`. The condition `∂̄_l θ_jk = ∂̄_k θ_jl` follows. -/
+  closed : ∀ j k l, ∀ z ∈ closedBall (0 : ℂ × ℂ) 1, ZB.dz l (θ j k) z = ZB.dz j (θ l k) z
+
+/-- `slicePotential` for a form `θ`. -/
+def formSlicePotential (θ : Fin 2 → Fin 2 → ℂ × ℂ → ℂ) (z : ℂ × ℂ) : ℝ :=
+  2 / Real.pi * ((∫ ζ in ZB.disc, Real.log ‖1 - conj ζ * z.1‖ * (θ 0 0 (ζ, z.2)).re) +
+    ∫ ζ in ZB.disc, Real.log ‖1 - conj ζ * z.2‖ * (θ 1 1 (z.1, ζ)).re)
+
+/-- `torusTerm` for a form `θ`. -/
+def formTorusTerm (θ : Fin 2 → Fin 2 → ℂ × ℂ → ℂ) (z : ℂ × ℂ) : ℝ :=
+  1 / (2 * Real.pi ^ 2) * (∫ s₁ in (0)..(2 * Real.pi), ∫ s₂ in (0)..(2 * Real.pi),
+    Complex.log (1 - conj (circleMap 0 1 s₁) * z.1) *
+      Complex.log (1 - circleMap 0 1 s₂ * conj z.2) *
+      (circleMap 0 1 s₁ * conj (circleMap 0 1 s₂) * θ 0 1 (circleMap 0 1 s₁, circleMap 0 1 s₂) -
+        conj (circleMap 0 1 s₁ * conj (circleMap 0 1 s₂) *
+          θ 0 1 (circleMap 0 1 s₁, circleMap 0 1 s₂)))).re
+
+end Tesi.Bounded
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter2.Bounded.Form.Lemma25Form
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open MeasureTheory Metric Set Filter
+
+open scoped ContDiff ComplexConjugate Topology
+
+namespace Tesi.Bounded
+
+variable {θ : Fin 2 → Fin 2 → ℂ × ℂ → ℂ}
+
+/-- **Lemma 2.5** for every closed real form `Θ` with coefficients in `C^∞(D̄²)`, with the sign of
+the last term corrected: `i∂∂̄v = Θ` has a real solution, smooth up to the boundary, with explicit
+values on the torus. -/
+theorem lemma2_5_form {θ : Fin 2 → Fin 2 → ℂ × ℂ → ℂ} (hθ : IsClosedRealForm θ) :
+    ∃ v : ℂ × ℂ → ℝ, ContDiffOn ℝ ∞ v (closedBall 0 1) ∧
+      (∀ z ∈ ball (0 : ℂ × ℂ) 1, ∀ j k, leviCoeff v j k z = θ j k z) ∧
+        ∀ z ∈ COC.torus 1 1, v z = formSlicePotential θ z + formTorusTerm θ z := by
+  sorry
+
+end Tesi.Bounded
+
+end
+
+end
+
+run_cmd do
   let source := `TesiOrtegaCerda.Chapter2.Bounded.Lemma24Slices
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
@@ -2049,70 +2758,6 @@ theorem lemma2_4_blaschke {h : ℂ × ℂ → ℂ} (hh : DifferentiableOn ℂ h 
     (∫⁻ w in ZB.disc, ∫⁻ ζ, ENNReal.ofReal (1 - ‖ζ‖) ∂κ₁ w) < ⊤ ∧
       (∫⁻ w in ZB.disc, ∫⁻ ζ, ENNReal.ofReal (1 - ‖ζ‖) ∂κ₂ w) < ⊤ ∧
         blaschkeMass κ₁ κ₂ < ⊤ := by
-  sorry
-
-end Tesi.Bounded
-
-end
-
-end
-
-run_cmd do
-  let source := `TesiOrtegaCerda.Chapter2.Bounded.Lemma27
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-@[expose] public section
-
-open MeasureTheory Metric Set Filter Laplacian
-
-open scoped ENNReal Topology Real
-
-namespace Tesi.Bounded
-
-variable {u : ℂ × ℂ → ℝ} {r t : ℝ}
-
-/-- **Lemma 2.7** (a formula of Jensen type in the bidisc). -/
-theorem lemma2_7 {u : ℂ × ℂ → ℝ} {r₀ r : ℝ} (hu : ContDiffOn ℝ 2 u (closedBall 0 r))
-    (h0 : 0 ≤ r₀) (hr : r₀ ≤ r) :
-    crossIntegral u r = 2 * (∫ t in r₀..r, t * torusIntegral u t) + crossIntegral u r₀ +
-      4 * ∫ t in r₀..r, (∫ z in ball (0 : ℂ × ℂ) t,
-        ((leviCoeff u 0 0 z).re + (leviCoeff u 1 1 z).re)) / t := by
-  sorry
-
-end Tesi.Bounded
-
-end
-
-end
-
-run_cmd do
-  let source := `TesiOrtegaCerda.Chapter2.Bounded.Lemma25Main
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-public section
-
-open MeasureTheory Metric Set Filter Laplacian
-
-open scoped Topology Real ComplexConjugate ContDiff
-
-namespace Tesi.Bounded
-
-variable {u : ℂ × ℂ → ℝ}
-
-/-- **Lemma 2.5**, with the sign of the last term corrected, for `Θ = i∂∂̄u` with `u` smooth in
-`ℂ²`: the equation `i∂∂̄v = Θ` has a solution, smooth up to the boundary, with explicit values on
-the torus. The thesis starts from a real form `Θ`, smooth in the closed bidisc; it must be closed.
--/
-theorem lemma2_5 {u : ℂ × ℂ → ℝ} (hu : ContDiff ℝ ∞ u) :
-    ∃ v : ℂ × ℂ → ℝ, ContDiffOn ℝ ∞ v (closedBall 0 1) ∧
-      (∃ G : ℂ × ℂ → ℂ, DifferentiableOn ℂ G (ball 0 1) ∧ ∀ z ∈ ball 0 1, v z = u z + (G z).re) ∧
-        ∀ z ∈ COC.torus 1 1, v z = slicePotential u z + torusTerm u z := by
   sorry
 
 end Tesi.Bounded
@@ -2474,38 +3119,6 @@ end
 end
 
 run_cmd do
-  let source := `TesiOrtegaCerda.Chapter2.Complements.GaussBasic
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-public noncomputable section
-
-open MeasureTheory Metric Set Filter
-
-open scoped ENNReal Topology
-
-namespace Tesi.Chapter2
-
-/-- `u : Ω → [-∞, ∞)` is **subharmonic** on `Ω ⊆ ℂ`: it is upper semicontinuous and, for every
-closed disc contained in `Ω`, its value at the centre is at most its mean over the circle. The mean
-is that of `M - u ≥ 0`, for any upper bound `M` of `u` on the circle; it may be infinite. -/
-structure IsSubharmonicOn (Ω : Set ℂ) (u : ℂ → EReal) : Prop where
-  upperSemicontinuousOn : UpperSemicontinuousOn u Ω
-  lt_top : ∀ z ∈ Ω, u z < ⊤
-  submean : ∀ (z : ℂ) (r : ℝ), 0 < r → closedBall z r ⊆ Ω → ∀ M : ℝ,
-    (∀ w ∈ sphere z r, u w ≤ M) →
-      ∫⁻ t in Ioc 0 (2 * Real.pi), ((M : EReal) - u (circleMap z r t)).toENNReal ≤
-        ENNReal.ofReal (2 * Real.pi) * ((M : EReal) - u z).toENNReal
-
-end Tesi.Chapter2
-
-end
-
-end
-
-run_cmd do
   let source := `TesiOrtegaCerda.Chapter2.Complements.Gauss
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
@@ -2534,36 +3147,6 @@ theorem theorem2_8 {u : ℂ → EReal} (hu : IsSubharmonicOn (ball 0 1) u)
         ∫ t in r₀..r, μ.real (ball 0 t) / t ∧
       ∫ t in r₀..r, μ.real (ball 0 t) / t = Real.log (r / r₀) * μ.real (ball 0 r₀) +
         ∫ ζ in ball (0 : ℂ) r \ ball 0 r₀, Real.log (r / ‖ζ‖) ∂μ := by
-  sorry
-
-end Tesi.Chapter2
-
-end
-
-end
-
-run_cmd do
-  let source := `TesiOrtegaCerda.Chapter2.Complements.GaussMeasure
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-public noncomputable section
-
-open MeasureTheory Metric Set Filter Laplacian TopologicalSpace AnalysisToolkit
-
-open scoped ENNReal Topology ContDiff Distributions ComplexOrder
-
-namespace Tesi.Chapter2
-
-open Gauss in
-/-- **Theorem 2.8** (Gauss), first part: the Laplacian, in the sense of distributions, of a
-subharmonic function `u ≢ -∞` of the disc is a positive measure. -/
-theorem theorem2_8_measure {u : ℂ → EReal} (hu : IsSubharmonicOn (ball 0 1) u)
-    (hne : ∃ z ∈ ball (0 : ℂ) 1, u z ≠ ⊥) :
-    ∃ μ : Measure ℂ, (∀ K : Set ℂ, IsCompact K → K ⊆ ball 0 1 → μ K < ⊤) ∧
-      BrOC.IsWeakLaplacian (ball 0 1) (fun z ↦ (u z).toReal) μ := by
   sorry
 
 end Tesi.Chapter2
@@ -3655,6 +4238,102 @@ end
 end
 
 run_cmd do
+  let source := `TesiOrtegaCerda.Chapter3.Interpolation.WeightDefs
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public section
+
+open MeasureTheory
+
+namespace Tesi.Interpolation
+
+/-- `Δψ ≥ δ` in `ℂ` in the sense of distributions, `Δ = ∂²/∂z∂z̄`, for `ψ` with values in
+`[-∞, ∞)`. It is meant for `ψ` locally integrable, such as a subharmonic `ψ ≢ -∞`; then `ψ = -∞`
+only on a null set, where `toReal` is `0`. -/
+def HasLapGE (ψ : ℂ → EReal) (δ : ℝ) : Prop :=
+  ∀ χ : ℂ → ℝ, ContDiff ℝ (⊤ : ℕ∞) χ → HasCompactSupport χ → (∀ z, 0 ≤ χ z) →
+    δ * ∫ z, χ z ≤ ∫ z, (ψ z).toReal * BOC.lap χ z
+
+end Tesi.Interpolation
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter3.OhsawaRegularization
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+@[expose] public section
+
+open MeasureTheory Metric Set Filter AnalysisToolkit BOC
+
+open scoped Topology Laplacian Convolution
+
+noncomputable section
+
+namespace Tesi.Chapter3
+
+/-- `ψ` is a **subharmonic weight on `𝔻` with `Δ̃ψ ≥ δ`**: `ψ` is locally integrable on `𝔻` and
+`(1 - |z|²)² ∂∂̄ψ ≥ δ` in the sense of distributions, that is
+`δ ∫ χ / (1 - |z|²)² ≤ ∫ ψ ∂∂̄χ` for every smooth `χ ≥ 0` with compact support in `𝔻`
+(`∂∂̄ = BOC.lap`, one quarter of the standard Laplacian).  Only the class of `ψ` modulo null sets
+matters. -/
+structure HasInvLapGE (ψ : ℂ → ℝ) (δ : ℝ) : Prop where
+  /-- The weight is locally integrable on the disc. -/
+  locallyIntegrableOn : LocallyIntegrableOn ψ 𝔻
+  /-- The inequality `Δ̃ψ ≥ δ`, tested against nonnegative test functions. -/
+  le_integral : ∀ χ : ℂ → ℝ, ContDiff ℝ (⊤ : ℕ∞) χ → HasCompactSupport χ → tsupport χ ⊆ 𝔻 →
+    (∀ z, 0 ≤ χ z) → δ * ∫ z, χ z / (1 - ‖z‖ ^ 2) ^ 2 ≤ ∫ z, ψ z * lap χ z
+
+end Tesi.Chapter3
+
+end
+
+end
+
+run_cmd do
+  let source := `TesiOrtegaCerda.Chapter3.Interpolation.Prop44General
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+@[expose] public section
+
+open MeasureTheory Metric Set Filter Topology BOC Complex
+
+open scoped ENNReal NNReal
+
+noncomputable section
+
+namespace Tesi.Interpolation
+
+variable {ψ : ℂ → EReal}
+
+/-- **Proposition 4.4**, for every subharmonic weight. If `ψ ≢ -∞` is subharmonic in `ℂ`,
+`Δψ ≥ δ > 0` as a distribution, `2 ≤ p < ∞` and `r > 0`, then `∂̄u = f` has a solution with
+`∫ |u|^p e^{-p ψ̃ / 2} ≤ C ∫ |f|^p e^{-p ψ / 2}`, `ψ̃(z) = sup_{|ζ - z| < r} ψ(ζ)`; the constant `C`
+depends only on `p`, `δ` and `r`. -/
+theorem proposition4_4_subharmonic {p : ℝ} (hp : 2 ≤ p) {δ r : ℝ} (hδ : 0 < δ) (hr : 0 < r) :
+    ∃ C : ℝ, ∀ ψ : ℂ → EReal, Chapter2.IsSubharmonicOn univ ψ → (∃ z, ψ z ≠ ⊥) → HasLapGE ψ δ →
+      ∀ f : ℂ → ℂ, AEStronglyMeasurable f →
+        ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ p * Real.exp (-(p / 2) * (ψ z).toReal)) < ∞ →
+        ∃ u : ℂ → ℂ, IsWeakDbarSol univ u f ∧
+          ∫⁻ z, ENNReal.ofReal (‖u z‖ ^ p * Real.exp (-(p / 2) * (⨆ ζ ∈ ball z r, ψ ζ).toReal)) ≤
+            ENNReal.ofReal C *
+              ∫⁻ z, ENNReal.ofReal (‖f z‖ ^ p * Real.exp (-(p / 2) * (ψ z).toReal)) := by
+  sorry
+
+end Tesi.Interpolation
+
+end
+
+end
+
+run_cmd do
   let source := `TesiOrtegaCerda.Chapter3.Interpolation.SeipWallsten
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
@@ -3740,39 +4419,6 @@ theorem theorem3_2 (hα : 0 < α) (hΓ : Γ ⊆ Bergman.disc) :
   sorry
 
 end Tesi.Interpolation
-
-end
-
-run_cmd do
-  let source := `TesiOrtegaCerda.Chapter3.OhsawaRegularization
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-@[expose] public section
-
-open MeasureTheory Metric Set Filter AnalysisToolkit BOC
-
-open scoped Topology Laplacian Convolution
-
-noncomputable section
-
-namespace Tesi.Chapter3
-
-/-- `ψ` is a **subharmonic weight on `𝔻` with `Δ̃ψ ≥ δ`**: `ψ` is locally integrable on `𝔻` and
-`(1 - |z|²)² ∂∂̄ψ ≥ δ` in the sense of distributions, that is
-`δ ∫ χ / (1 - |z|²)² ≤ ∫ ψ ∂∂̄χ` for every smooth `χ ≥ 0` with compact support in `𝔻`
-(`∂∂̄ = BOC.lap`, one quarter of the standard Laplacian).  Only the class of `ψ` modulo null sets
-matters. -/
-structure HasInvLapGE (ψ : ℂ → ℝ) (δ : ℝ) : Prop where
-  /-- The weight is locally integrable on the disc. -/
-  locallyIntegrableOn : LocallyIntegrableOn ψ 𝔻
-  /-- The inequality `Δ̃ψ ≥ δ`, tested against nonnegative test functions. -/
-  le_integral : ∀ χ : ℂ → ℝ, ContDiff ℝ (⊤ : ℕ∞) χ → HasCompactSupport χ → tsupport χ ⊆ 𝔻 →
-    (∀ z, 0 ≤ χ z) → δ * ∫ z, χ z / (1 - ‖z‖ ^ 2) ^ 2 ≤ ∫ z, ψ z * lap χ z
-
-end Tesi.Chapter3
-
-end
 
 end
 

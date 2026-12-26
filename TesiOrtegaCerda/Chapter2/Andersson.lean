@@ -5,7 +5,9 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
+public import TesiOrtegaCerda.Chapter2.Andersson.Current.Plurisubharmonic
 public import TesiOrtegaCerda.Chapter2.Andersson.Orthogonal
+public import TesiOrtegaCerda.Chapter2.Andersson.PlurisubharmonicDef
 public import TesiOrtegaCerda.Chapter2.Andersson.Theorem14
 
 /-!
@@ -14,4 +16,6 @@ public import TesiOrtegaCerda.Chapter2.Andersson.Theorem14
 * `OneVariable`, `Identities`, `Green`: the integral formulas in one variable.
 * `Formula`, `Theorem14`: the representation of `u` by its pluriharmonic part and by `i∂∂̄u`.
 * `Projection`, `Orthogonal`: the pluriharmonic part is the orthogonal projection in `L²`.
+* `CurrentDefs`, `Current/`: the formula for plurisubharmonic functions of `L¹`.
+* `PlurisubharmonicDef`: comparison with the definition of PaperLib.
 -/

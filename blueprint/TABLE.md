@@ -10,7 +10,8 @@ with the numbers of the thesis. "New" = proved here. The documents `M*.md` conta
 |---|---|---|
 | Thm 1.1: Cousin II solvable ⇒ every divisor is principal | `Cousin.theorem1_1` | new, M00 |
 | Thm 1.2: Cousin I in domains of holomorphy | `Cousin.theorem1_2`; `theorem1_2_pseudoconvex`, `theorem1_2_plane`, `theorem1_2_bidisc`; `∂̄` in pseudoconvex sets: `IsPseudoconvex.dbarSolvable`, with `IsDomainOfHolomorphy.isPseudoconvex` | new, M41 (PaperLib), M00 |
-| Thm 1.3: analytic sets of dimension `n-1` are zero sets if `H²(Ω,ℤ) = 0`; the remark on ball and polydisc | `Cousin.theorem1_3`, `theorem1_3_divisor`, `cousinTwo_of_cechH2Zero`, `IsAnalyticHypersurface.exists_isCousinDatum`; `theorem1_3_convex`, `cechH2Zero_of_contractibleSpace`; `theorem1_3_bidisc` (elementary) | new, M41, M00 |
+| Thm 1.3: analytic sets of dimension `n-1` are zero sets if `H²(Ω,ℤ) = 0`; the remark on ball and polydisc | `Cousin.theorem1_3`, `theorem1_3_divisor`, `cousinTwo_of_cechH2Zero`, `IsAnalyticHypersurface.exists_isCousinDatum`; `theorem1_3_singular`, `theorem1_3_components_singular`, `cechH2Zero_of_singularH2Zero`, `singularH2Zero_iff_isZero_homology`, `singularH2Zero_of_convex` (singular cohomology), `theorem1_3_convex`, `cechH2Zero_of_contractibleSpace`; `theorem1_3_bidisc` (elementary) | new, M41, M50, M00 |
+| Thm 1.3 for divisors `(X_i, m_i)`; the irreducible components are hypersurfaces; divisors and Cousin data | `Cousin.theorem1_3_components`, `theorem1_3_components_convex`, `irreducibleComponents_spec`, `IsCousinDatum.exists_isDivisor`, `IsDivisor.exists_isCousinDatum`, `IsCousinDatum.equivalent_iff`, `multiplicity_unique` | new, M50, M51 |
 | Thm 3.1: coefficients of positive `(1,1)`-currents (closed currents of the bidisc) | `Cousin.theorem3_1`, `theorem3_1_positive`, `theorem3_1_inequality` | new, M00 |
 | Thm 3.2: Lelong–Poincaré, in the bidisc | `Cousin.theorem3_2`, `existsUnique_isDivisorCurrent` | new, M00 |
 
@@ -38,13 +39,14 @@ with the numbers of the thesis. "New" = proved here. The documents `M*.md` conta
 | Result | Lean | Origin |
 |---|---|---|
 | Thm 1.1, Cor 1.2, Thm 1.3 (Charpentier) | `Chapter2.theorem1_1`, `theorem1_1_slices`, `corollary1_2`, `theorem1_3`, `theorem1_3_remark` | library |
-| Thm 1.4 (Andersson's formula, quoted; `u` of class `C²` near the closed bidisc) | `Andersson.theorem1_4`, `pluriharmonicPart_isProjection`, `pluriharmonicPart_orthogonal` | new, M21 |
+| Thm 1.4 (Andersson's formula, quoted), for plurisubharmonic `u ∈ L¹(𝔻²)`, almost everywhere; for `u` of class `C²` near the closed bidisc, everywhere | `Andersson.theorem1_4_psh`, `theorem1_4_current`, `IsPlurisubharmonicOn.exists_isSolution`; `theorem1_4`, `pluriharmonicPart_isProjection`, `pluriharmonicPart_orthogonal` | new, M50; M21 |
 | Prop 1.5, Prop 1.6, Lemma 1.7 | `Chapter2.proposition1_5`, `proposition1_6`, `lemma1_7` | library |
 | Thm 2.1 | `Chapter2.theorem2_1`, `theorem2_1_rudin`, `theorem2_1_chee` | library |
 | Prop 2.2, in `Dⁿ`, and Rudin's theorem (divisors given by a function) | `Torus.proposition2_2`, `proposition2_2_nhds`, `rudin_polydisc`, `rudin_polydisc_nhds` | new, M22 |
 | Thm 2.3 | `Alexander.theorem2_3`, `exists_coprime_factorization` | new, M00 |
 | Lemma 2.4 | `Bounded.lemma2_4_slices`, `lemma2_4_blaschke` | new, M24 |
-| Lemmas 2.5 (for `Θ = i∂∂̄u`), 2.6, 2.7, Thm 2.1' (general currents) | `Bounded.lemma2_5`, `lemma2_6`, `lemma2_7`, `theorem2_1_prime` | new, M24 |
+| Lemma 2.5, for closed real forms with coefficients in `C^∞(D̄²)`; for `Θ = i∂∂̄u` | `Bounded.lemma2_5_form`; `lemma2_5` | new, M50; M24 |
+| Lemmas 2.6, 2.7, Thm 2.1' (general currents) | `Bounded.lemma2_6`, `lemma2_7`, `theorem2_1_prime` | new, M24 |
 | Thm 2.8 (Gauss) | `Chapter2.theorem2_8`, `theorem2_8_measure`, `theorem2_8_log` | new, M40 |
 | Example: a variety of infinite area | `Chapter2.example_infiniteArea`, `exists_innerFunction_not_finiteBlaschke` | new, M40 |
 | Example: finite area (corrected) | `Chapter2.example_finiteArea*` | library and new |
@@ -63,7 +65,7 @@ with the numbers of the thesis. "New" = proved here. The documents `M*.md` conta
 | §3, growth of the constant `c_r` | `Chapter3.xiConst_div_log_tendsto` | new |
 | Thm 4.1, 4.3 | `Interpolation.theorem4_1`, `theorem4_3`, `theorem4_3_avg` | new, M31 |
 | Thm 4.2 (Berndtsson, quoted) | `Chapter3.theorem4_2`: one variable, finitely many logarithmic poles | library |
-| Prop 4.4 (weights of class `C²`) | `Interpolation.proposition4_4` | new, M31 |
+| Prop 4.4, for every subharmonic weight and discs of any radius; for weights of class `C²` | `Interpolation.proposition4_4_subharmonic`; `proposition4_4` | new, M50; M31 |
 | Thm 4.5 (false as printed, with the hypothesis of 3.4 a) corrected) | `Chapter3.theorem4_5` (corrected), `theorem4_5_printed_false` | library |
 | Thm 4.6 (Berndtsson, quoted) | not formalized (see `README.md`); not needed for 4.5 | |
 | Thm 6.1, Lemma 6.2, Prop 6.3, Lemmas 6.4–6.6 | `Bergman.theorem6_1`, `lemma6_2`, `proposition6_3`, `lemma6_4`, `lemma6_5_sum`, `lemma6_5_count`, `lemma6_6`, `exists_interpolatesWith` | new, M36 |

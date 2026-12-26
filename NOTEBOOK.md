@@ -10,8 +10,10 @@ The details and the corrected arguments are in the documents of `blueprint/`.
 - **Theorem 3.2, proof. Misprint:** `μ` is pluriharmonic, not only plurisubharmonic; `u` must be real.
 - **Theorem 1.2. Clarification:** `Ω` need not be connected. The solvability of `∂̄` (Hörmander) is proved for pseudoconvex sets of any finite-dimensional complex normed space.
 - **Definition 1.1. Gap:** the local equation `f` must not vanish identically on any open set; otherwise `X = Ω` would be allowed.
-- **Theorem 1.3. Gap:** the thesis states without proof that Cousin I and `H²(Ω,ℤ) = 0` give Cousin II, and it does not say why an analytic set of pure dimension `n-1` has local equations that form a Cousin datum (they must be reduced: `f` and `f²` have the same zeros). Both steps are proved: the first with logarithms on balls; the second with Weierstrass' theorems, the square-free part of a polynomial and Riemann's extension theorem. `H²` is Čech cohomology.
-- **Remark after Theorem 1.3. Gap:** that a ball and a polydisc have `H² = 0` is proved for contractible sets, with an explicit homotopy operator on Čech cocycles.
+- **Theorem 1.3. Gap:** the thesis states without proof that Cousin I and `H²(Ω,ℤ) = 0` give Cousin II, and it does not say why an analytic set of pure dimension `n-1` has local equations that form a Cousin datum (they must be reduced: `f` and `f²` have the same zeros). Both steps are proved: the first with logarithms on balls; the second with Weierstrass' theorems, the square-free part of a polynomial and Riemann's extension theorem. The thesis does not say which cohomology `H²` is: the theorem is proved for the singular one (`theorem1_3_singular`), and the proof passes to Čech cohomology (`cechH2Zero_of_singularH2Zero`).
+- **§1, irreducible components. Gap:** the thesis states without proof that the closures of the connected components of `R(X)` are analytic sets of pure dimension `n-1`, finitely many near each compact set, and that divisors `(X_k, m_k)` and classes of Cousin data correspond. Proved: `irreducibleComponents_spec`,
+  `IsCousinDatum.exists_isDivisor`, `theorem1_3_components`; also that two Cousin data are equivalent if and only if they have the same divisor (`IsCousinDatum.equivalent_iff`), that its multiplicities are unique (`multiplicity_unique`), and that every divisor comes from a Cousin datum (`IsDivisor.exists_isCousinDatum`): the correspondence holds in every open set `Ω`, without conditions. The hypothesis that the `X_i` are irreducible is not needed for Theorem 1.3.
+- **Remark after Theorem 1.3. Gap:** that a ball and a polydisc have `H² = 0` is proved for contractible sets, with an explicit homotopy operator on Čech cocycles. For singular cohomology it is `singularH2Zero_of_contractibleSpace`, from Tau Ceti.
 - **Theorem 1.3 in the bidisc** has also an elementary proof (`theorem1_3_bidisc`), with Cousin's original method. In Proposition 2.2 of chapter 2 the formal statement starts from a function `H` with the given divisor; by the general theorem this is no restriction in `Dⁿ`.
 - **§1. Misprints:** "X ∈ Ω" must be `X ⊂ Ω`; "U_i ∩ U_j ≠ 0" must be `≠ ∅`. **Theorem 1.2, proof:** `w|_{U_i}` must be `ω|_{U_i}`.
 - **Definition 2.2. Gap:** a plurisubharmonic function must be upper semicontinuous, with values in `[-∞, ∞)`.
@@ -43,6 +45,10 @@ The details and the corrected arguments are in the documents of `blueprint/`.
 
 ## Chapter 2
 - **§1, kernels (32)-(33). Error of sign** in the kernel `k`; and `L[∂∂̄u]` must be `L[i∂∂̄u]`. The constant of the projection `Π` is `1/π²`.
+- **Theorem 1.4. Clarification:** for `u ∈ PSH(𝔻²) ∩ L¹(𝔻²)` the formula holds for almost every `z`, and the term `M₁I₂` is an integral over the slice of `θ₁₁`, which exists for almost every `z₂`. The thesis states the operator without saying in what sense it acts on a current.
+  It also says that the formula holds for functions of `L¹(𝔻²)`; for `u` neither plurisubharmonic nor smooth, `i∂∂̄u` need not be a measure, and nothing is formalized.
+- **Lemma 2.5. Clarification:** the form must be closed (the statement does not say it). In the hypothesis, `C^∞(D̄²)` means restrictions of functions of `C^∞(ℂ²)`; in the conclusion, that all the derivatives are continuous up to the boundary (`ContDiffOn`). Both notions agree by the
+  extension theorem of Whitney and Seeley, not formalized. **Gap:** the proof starts from a solution that is smooth up to the boundary, and does not prove that there is one; it is constructed in `M50_GeneralData.md`, B.
 - **Lemma 1.7. Gap:** it needs `p > 1`. **Misprint:** the exponent in `|D_z²|`, it is `|D_z|`.
 - **Lemma 2.4. Clarification:** `M, N ≥ 0`; the mass of a slice is `π/2` times the number of zeros.
 - **Lemma 2.5, (71), (72). Error of sign** in the term with `Δ`, for the orientation used in the proof (the statement gives none). The formal proof is new, with Fourier series on the torus; the corrected thesis keeps the original proof, which is right after the change of sign.
@@ -87,7 +93,8 @@ The details and the corrected arguments are in the documents of `blueprint/`.
 - **Theorem 3.3, proof. Errors:** `ν' ⋆ E` need not converge; a factor `1/(1-|z|²)` and the bound of `∂g_r`; wrong references to 3.4. **Theorem 3.4, proof. Gap:** `z ↦ φ_z(ζ)` is not an automorphism.
 - **Theorem 4.1, proof. Errors:** `ψ = φ + πv`, and `φ_r` for `φ` with the averaged hypothesis; some exponents.
 - **Theorem 4.3, proof. Error:** the weight is `(2/p)φ + πv`, and the estimate with `ψ̃` does not give `f ∈ F^p_φ`; `ψ̃` must be replaced by `(2/p)φ`. The formal proof uses MR1655834, for `1 ≤ p < ∞`.
-- **Proposition 4.4. Clarification:** formalized for `ψ ∈ C²`, `Δψ ≥ δ`, with radius 1 in `ψ̃`.
+- **Proposition 4.4. Clarification:** formalized for every subharmonic `ψ ≢ -∞` with `Δψ ≥ δ` in the sense of distributions, and with any radius `r` in `ψ̃` (`proposition4_4_subharmonic`); the constant depends on `p`, `δ`, `r`. The thesis proves it by interpolation, which needs the canonical
+  solution for the weight; for a general weight the formal proof regularizes `ψ` and passes to the limit, so the solution need not be the canonical one.
 - **Theorem 4.5, proof. Gap:** the weight has logarithmic poles, and Theorem 4.6 is for smooth weights.
 - **Proposition 6.3. Clarification:** the separation constant is `1/(KM(Γ))` with the `K` of Lemma 6.2.
 

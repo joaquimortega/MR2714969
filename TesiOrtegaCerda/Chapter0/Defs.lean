@@ -13,7 +13,7 @@ public import ZeroSetsBidisk.Defs
 
 The definitions of §1 of chapter 0, for an open set `Ω` of a complex normed space: the first and
 the second Cousin problem, Cousin data, and principal divisors; domains of holomorphy, pseudoconvex
-sets, analytic sets of pure dimension `n - 1`, and the condition `H²(Ω, ℤ) = 0`.
+sets, analytic sets of pure dimension `n - 1`, and the condition `Ȟ²(Ω, ℤ) = 0`.
 -/
 
 open Set Complex MeasureTheory

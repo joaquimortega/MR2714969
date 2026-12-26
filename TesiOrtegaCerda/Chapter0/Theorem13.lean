@@ -13,10 +13,10 @@ import TesiOrtegaCerda.Chapter0.Hypersurface
 import TesiOrtegaCerda.Chapter0.Principal
 
 /-!
-# Theorem 1.3 in pseudoconvex sets with `H²(Ω, ℤ) = 0`
+# Theorem 1.3 in pseudoconvex sets with `Ȟ²(Ω, ℤ) = 0`
 
 Blueprint `M41_CousinGeneral.md`, E. The second Cousin problem is solved with the first one and the
-condition `H²(Ω, ℤ) = 0`; with Theorem 1.1, every divisor is principal. An analytic set of pure
+condition `Ȟ²(Ω, ℤ) = 0`; with Theorem 1.1, every divisor is principal. An analytic set of pure
 dimension `n - 1` is the set of zeros of a Cousin datum.
 -/
 
@@ -30,13 +30,13 @@ universe u v
 
 variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
 
-/-- **Theorem 1.3** for divisors: if `Ω` is pseudoconvex and `H²(Ω, ℤ) = 0`, every divisor, given by
+/-- **Theorem 1.3** for divisors: if `Ω` is pseudoconvex and `Ȟ²(Ω, ℤ) = 0`, every divisor, given by
 a Cousin datum, is principal. -/
 theorem theorem1_3_divisor {Ω : Set E} (hΩ : IsPseudoconvex Ω) (hH : CechH2Zero Ω) {ι : Type v}
     {U : ι → Set E} {f : ι → E → ℂ} (hf : IsCousinDatum Ω U f) : IsPrincipal Ω U f :=
   theorem1_1 (cousinTwo_of_cechH2Zero (theorem1_2_pseudoconvex hΩ) hH) hf
 
-/-- **Theorem 1.3**: if `Ω` is pseudoconvex and `H²(Ω, ℤ) = 0`, every analytic set `X ⊆ Ω` of pure
+/-- **Theorem 1.3**: if `Ω` is pseudoconvex and `Ȟ²(Ω, ℤ) = 0`, every analytic set `X ⊆ Ω` of pure
 dimension `n - 1` is the set of zeros of a function holomorphic in `Ω`. -/
 theorem theorem1_3 {Ω X : Set E} (hΩ : IsPseudoconvex Ω) (hH : CechH2Zero Ω)
     (hX : IsAnalyticHypersurface Ω X) :

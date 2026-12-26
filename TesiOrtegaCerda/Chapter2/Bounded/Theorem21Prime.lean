@@ -12,10 +12,10 @@ import CharpentierOrtegaCerda.Basic
 /-!
 # Theorem 2.1'
 
-A closed positive current of the bidisc which is pluriharmonic near the tori
-`|z₁| = r₁ n`, `|z₂| = r₂ n` and satisfies the Blaschke condition has a potential which is
-negative and integrable. It is the limit of the potentials given by Lemma 2.6 for the dilated
-currents.
+A closed positive current of the bidisc whose coefficient `θ₁₂` vanishes near the tori
+`|z₁| = r₁ n`, `|z₂| = r₂ n`, whose slices have bounded mass there, and which satisfies the Blaschke
+condition has a potential which is negative and integrable. It is the limit of the potentials given
+by Lemma 2.6 for the dilated currents.
 -/
 
 public section

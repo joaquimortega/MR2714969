@@ -394,7 +394,7 @@ private lemma exists_coboundary {X ι : Type u} [TopologicalSpace X] [Contractib
     simp only [hc'] at this ⊢
     omega
 
-/-- `H²(Ω, ℤ) = 0` if `Ω` is contractible. -/
+/-- `Ȟ²(Ω, ℤ) = 0` if `Ω` is contractible. -/
 theorem cechH2Zero_of_contractibleSpace {E : Type u} [NormedAddCommGroup E]
     {Ω : Set E} [ContractibleSpace Ω] : CechH2Zero Ω := by
   intro ι U c hU hcov hc hcoc
@@ -420,7 +420,7 @@ theorem cechH2Zero_of_contractibleSpace {E : Type u} [NormedAddCommGroup E]
     rw [hext, hext, hext]
     exact heq x y w z ⟨⟨hzx, hy⟩, hw⟩
 
-/-- `H²(Ω, ℤ) = 0` if `Ω` is convex, for example a ball or a polydisc. -/
+/-- `Ȟ²(Ω, ℤ) = 0` if `Ω` is convex, for example a ball or a polydisc. -/
 theorem cechH2Zero_of_convex {E : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E]
     {Ω : Set E} (hc : Convex ℝ Ω) : CechH2Zero Ω := by
   rcases Ω.eq_empty_or_nonempty with rfl | hne

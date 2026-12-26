@@ -94,4 +94,4 @@ Files in `TesiOrtegaCerda/Chapter3/Interpolation/`; `proposition4_4` is proved i
   solution (`isWeakDbarSol_of_limit`).
 * NOTEBOOK (error of the thesis): the signs of the exponents of the weights in 4.4 are missing.
 * NOTEBOOK (deviations): `ψ̃` is the supremum over the radius `1` (the thesis: the unspecified `ε₀/2` of Theorem 4.2; a larger radius gives a weaker conclusion);
-  `δ ≤ Δψ` with `ψ ∈ C²` (the thesis: `ψ` subharmonic with `Δψ > δ`).
+  `δ ≤ Δψ` with `ψ ∈ C²` (the thesis: `ψ` subharmonic with `Δψ > δ`). Both restrictions are removed in `M50_GeneralData.md`, part A.

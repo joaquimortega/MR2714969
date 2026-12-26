@@ -71,3 +71,5 @@ Lemma 2.4: one-variable Jensen on the slices, without 2.7 (rv4 B.4); it gives th
 * SIMPLIFICATION (Theorem 2.1'): the solutions of the dilated currents converge along one
   ultrafilter (`exists_tendstoUniformlyOn_ultrafilter`), so no diagonal subsequence is needed; the
   equation passes to the limit by uniform convergence of the potentials themselves.
+
+Lemma 2.5 for general forms is in `M50_GeneralData.md`, part B.

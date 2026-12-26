@@ -9,7 +9,7 @@ Used: PaperLib (`VENDORED.md`), Tau Ceti (Weierstrass preparation and division, 
 - **Pseudoconvex**: `Ω` open with a continuous plurisubharmonic exhaustion `ψ : Ω → ℝ` (`ψ(z) ≤` the mean of `ψ` on every circle whose closed affine disc is in `Ω`; `{ψ ≤ c}` compact).
 - **`Ȟ²(Ω,ℤ) = 0`** (`CechH2Zero`): for every open cover `(U_i)` and every cocycle of locally constant functions `c_{ijk} : U_i ∩ U_j ∩ U_k → ℤ`, `c_{jkl} - c_{ikl} + c_{ijl} - c_{ijk} = 0`, there are a
   refinement `V_a ⊆ U_{τ(a)}` and locally constant `b_{aa'}` with `c_{τ(a)τ(a')τ(a'')} = b_{a'a''} - b_{aa''} + b_{aa'}`. This says that the direct limit of the groups `H²(𝒰,ℤ)` is zero. For open sets of `ℂⁿ` it is the
-  usual `H²(Ω,ℤ)` (a standard fact, not formalized).
+  usual `H²(Ω,ℤ)` (a standard fact, not formalized; that `Ȟ²(Ω,ℤ) = 0` if the singular group is zero is proved in `M50_GeneralData.md`, part F).
 - **Analytic set of pure dimension `n-1`** (Definition 1.1 of the thesis, with `X ⊂ Ω`): every `p ∈ Ω` has a neighbourhood `V ⊆ Ω` and `f ∈ H(V)`, not identically zero on any nonempty open subset of `V`, with `X ∩ V = {f = 0}`. The empty set is allowed. The condition on the open subsets is not written in the thesis; it is implied by "dimension `n-1`", and without it `X = Ω` would qualify.
 
 The thesis speaks of a "domini" `Ω`. Here `Ω` need not be connected. If `Ω` is not open it has no open covers, and the statements on the Cousin problems and on `Ȟ²` are empty.
@@ -69,3 +69,5 @@ Let `E = E' × ℂ` be the coordinates of step 1. For a monic polynomial with co
 - The remark after Theorem 1.3 (ball and polydisc): a convex open set is pseudoconvex (PaperLib: it is holomorphically convex) and contractible or empty, so C applies: `cechH2Zero_of_convex`, `theorem1_3_convex`.
 - The thesis passes from `H²(Ω,ℤ) = 0` to Cousin II without proof ("Si sabem que …"); B is the standard argument.
 - The review `reviews/rv13_M41.md` found no false or empty statement; its three gaps (dimension 0 in D, the empty set in E, `theorem1_3_convex` missing in the scaffold) are repaired above.
+
+Divisors `(X_i, m_i)`: `M50_GeneralData.md`, part D, and `M51_Components.md`. Singular cohomology: `M50_GeneralData.md`, part F.

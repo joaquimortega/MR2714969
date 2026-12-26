@@ -9,11 +9,11 @@ public import TesiOrtegaCerda.Chapter0.Defs
 import CharpentierOrtegaCerda.Laurent.Log
 
 /-!
-# The second Cousin problem from the first one and `H²(Ω, ℤ) = 0`
+# The second Cousin problem from the first one and `Ȟ²(Ω, ℤ) = 0`
 
 Let `f_ij` be the data of a second Cousin problem. On the cover by small balls, the intersections
 are convex, so `f_ij = exp(2πi h_ij)`; the sums `h_jk - h_ik + h_ij` are an integer 2-cocycle. Since
-`H²(Ω, ℤ) = 0` the logarithms can be corrected, on a refinement, to an additive cocycle, which the
+`Ȟ²(Ω, ℤ) = 0` the logarithms can be corrected, on a refinement, to an additive cocycle, which the
 first Cousin problem solves. The exponentials of the solution are glued back to the original cover.
 
 ## Implementation notes
@@ -134,7 +134,7 @@ private theorem exists_of_refinement {ι : Type*} {κ : Type*} {Ω : Set E} {U :
     rw [hg i a z ⟨hz.1, ha⟩, hg j a z ⟨hz.2, ha⟩, mul_div_mul_right _ _ ((he a).2 z ha),
       eq_div_iff ((hf j (s a)).2 z ⟨hz.2, hs⟩), hmul' i j (s a) z ⟨hz, hs⟩]
 
-/-- If the first Cousin problem is always solvable in `Ω` and `H²(Ω, ℤ) = 0`, the second Cousin
+/-- If the first Cousin problem is always solvable in `Ω` and `Ȟ²(Ω, ℤ) = 0`, the second Cousin
 problem is always solvable. -/
 theorem cousinTwo_of_cechH2Zero {Ω : Set E} (h1 : CousinOne.{u, u} Ω) (h2 : CechH2Zero Ω) :
     CousinTwo.{u, v} Ω := by

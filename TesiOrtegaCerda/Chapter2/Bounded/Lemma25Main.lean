@@ -784,7 +784,7 @@ private theorem cf2_rest_eq_zero (hu : ContDiff ℝ ∞ u) (m n : ℤ) : cf2 (re
 /-- **Lemma 2.5**, with the sign of the last term corrected, for `Θ = i∂∂̄u` with `u` smooth in
 `ℂ²`: the equation `i∂∂̄v = Θ` has a solution, smooth up to the boundary, with explicit values on
 the torus. The thesis starts from a real form `Θ`, smooth in the closed bidisc; it must be closed.
--/
+For a closed real form `Θ` see `lemma2_5_form`. -/
 theorem lemma2_5 {u : ℂ × ℂ → ℝ} (hu : ContDiff ℝ ∞ u) :
     ∃ v : ℂ × ℂ → ℝ, ContDiffOn ℝ ∞ v (closedBall 0 1) ∧
       (∃ G : ℂ × ℂ → ℂ, DifferentiableOn ℂ G (ball 0 1) ∧ ∀ z ∈ ball 0 1, v z = u z + (G z).re) ∧

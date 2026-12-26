@@ -34,14 +34,21 @@ No finding (build and `#lint` are clean).
 Six new files (`CechH2`, `Contractible`, `DomainOfHolomorphy`, `Hypersurface`, `Reduced`, `Theorem13`) under the same rules. The old
 `theorem1_2`, with the solvability of `∂̄` as hypothesis, is now `theorem1_2_of_dbarSolvable`; the other old statements did not change.
 
+## General data (M50, M51; added on 26 December 2026)
+* New: `Foundations/Dilation`, `Chapter0/{SquarefreePart,ComponentsDefs,Components/,Singular/}`, `Chapter2/Bounded/{FormDefs,Form/}`, `Chapter2/Andersson/{CurrentDefs,Current/,PlurisubharmonicDef}`,
+  `Chapter3/{SubharmonicPlane,Interpolation/{WeightDefs,Prop44Radius,Prop44General}}`. No old statement of a main theorem changed.
+* Duplicates: the private lemmas of `Reduced` on the square-free part, needed again for the components, are in `SquarefreePart`. `Andersson.IsPlurisubharmonicOn` is equivalent to the definition of PaperLib (`isPlurisubharmonicOn_iff`).
+* Left: `subharmonic_scale` (`SubharmonicPlane`) is a case of `isSubharmonicOn_affine` (`Current/Plurisubharmonic`).
+* One proof of more than 100 lines was split. `Current/Plurisubharmonic` uses `import all` of `Complements/GaussMeasure`, for a definition that is not exposed there.
+
 ## Mechanical checks on the final tree
 * `scripts/lbuild TesiOrtegaCerda TesiOrtegaCerdaChallenge TesiOrtegaCerdaSolution`: no error; the only warnings are the intended
   `sorry`s of the challenge file. The library is linted with the Mathlib standard set (`weak.linter.mathlibStandardSet`,
   `unusedVariables.analyzeTactics`, `longFile = 1500`).
-* `#lint in TesiOrtegaCerda`, 14 linters: 0 errors in 2036 declarations, plus 1167 automatically generated ones.
-* `#print axioms` of the 144 main theorems: `propext`, `Classical.choice`, `Quot.sound`.
+* `#lint in TesiOrtegaCerda`, 14 linters: 0 errors in 2560 declarations, plus 1361 automatically generated ones.
+* `#print axioms` of the 163 main theorems: `propext`, `Classical.choice`, `Quot.sound`.
 * No `sorry`, `axiom`, `native_decide`, `set_option`, `nolint`, `maxHeartbeats` or `have _ :=` in the library.
 * No line has more than 100 characters; the longest file has 1108 lines. `scripts/check_binders.py`: 0 binders to review.
-* `scripts/check_constants.sh`: the 494 constants in the statements of the 144 main theorems are the same in the challenge file and in
+* `scripts/check_constants.sh`: the 586 constants in the statements of the 163 main theorems are the same in the challenge file and in
   the library.
-* `lake comparator` accepts the 144 theorems, in one run (`comparator/last_run.log`).
+* `lake comparator` accepts the 163 theorems, in one run (`comparator/last_run.log`).

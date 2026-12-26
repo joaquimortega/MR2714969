@@ -1,7 +1,8 @@
 # Blueprint
 
 [`TABLE.md`](TABLE.md) gives the Lean declaration of every numbered result of the thesis. Each new module has a document with its
-definitions, statements and detailed proofs; they were reviewed (`../reviews/`) before the implementation.
+definitions, statements and detailed proofs; they were reviewed (`../reviews/`) before the implementation, except `M51_Components.md`:
+it was written with the implementation, from the sketch in M50, and reviewed after it (`../reviews/rv17_final_general.md`).
 
 | Document | Content | Lean |
 |---|---|---|
@@ -15,6 +16,8 @@ definitions, statements and detailed proofs; they were reviewed (`../reviews/`) 
 | [`M31_Interpolation.md`](M31_Interpolation.md) | chapter 3, §§2–5 | `Chapter3/Interpolation/` |
 | [`M36_BergmanNecessity.md`](M36_BergmanNecessity.md) | chapter 3, §6 | `Chapter3/Bergman` |
 | [`M41_CousinGeneral.md`](M41_CousinGeneral.md) | chapter 0, Theorems 1.2 and 1.3 in every domain of holomorphy | `Chapter0/` |
+| [`M50_GeneralData.md`](M50_GeneralData.md) | general data in 4.4 of chapter 3, 1.4 and 2.5 of chapter 2, 1.3 of chapter 0 (divisors with components; singular cohomology) | `Chapter3/Interpolation/Prop44General`, `Chapter2/Bounded/Form/`, `Chapter2/Andersson/Current/`, `Chapter0/Components/`, `Chapter0/Singular/` |
+| [`M51_Components.md`](M51_Components.md) | chapter 0: the irreducible components of a hypersurface | `Chapter0/Components/Irreducible/` |
 | [`M40_Complements.md`](M40_Complements.md) | Gauss' theorem, the examples of chapter 2, Ohsawa's theorem | `Chapter2/Complements/`, `Chapter3/Ohsawa` |
 
 Where the implementation departed from a document, the section "Implementation notes" of the document or the header of the Lean file
